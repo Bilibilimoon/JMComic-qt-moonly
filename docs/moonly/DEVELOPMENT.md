@@ -1,0 +1,280 @@
+# JMComic-qt-moonly 开发文档
+
+- 文档版本：v0.1（2026-12-20 初建）
+- 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
+- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；本文所有 `path:line` 以该提交为准
+- 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
+
+## 0. 文档定位与维护约定
+
+- **定位**：本 fork 的唯一开发主文档，记录“为什么做、现状如何、代码在哪、怎么改、怎么验”。需求方案与决策以本文为准。
+- **先读再动**：任何 agent 接手前先读完本文（至少 §0、§1、§5、§6），不要重复已否决的路线（见 §1.2）。
+- **完成后必须更新**（与代码同一轮提交/同一轮工作内）：
+  1. §5 需求状态表（状态、方案要点、验证结果、下一步）；
+  2. §7 变更记录/开发日志（日期、改了什么、验证到哪一步、已知问题）；
+  3. 若行号/结论失效，顺手改正文与 §8 接手清单。
+- **证据标注规则**：
+  - `path:line` / 符号名均来自对 HEAD `cddebc3` 源码的**只读静态阅读**，属于 `[源码证据]`；行号会随提交漂移，改代码后请更新引用。
+  - 运行时结论必须写明是否**实际跑过**：没跑过写 `[未实跑]` / `[待验证]`；尚未写的方案写 `[设计/未实现]`。
+  - 禁止把推测写成事实；不确定处写“待确认”，并在 §5 标出需要用户拍板的点。
+- **状态词汇**（§5 统一）：`待确认` → `已确认-未实现` → `实现中` → `已实现-待验证` → `已完成`；取消写 `已取消` 并记原因。
+- **当前验证局限**：调研时系统 Python 的 pip 列表只有 pillow，未见 PySide6 / jmcomic / curl_cffi。之后已在仓库内建 `.venv`（Python 3.11）并安装 `src/requirements_nosr.txt`，实跑了 `script/build_qrc.py` 与 offscreen 导入/实例化（见 §7）。**完整 GUI、登录联网、下载、打包仍未实跑**；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
+
+## 1. 项目速览
+
+### 1.1 身份、分支与提交
+
+| 项 | 值 | 证据 |
+|---|---|---|
+| 上游 | `tonquer/JMComic-qt`（remote `upstream`） | `git remote -v` |
+| 本 fork | `Bilibilimoon/JMComic-qt-moonly`（remote `origin`） | `git remote -v` |
+| 本地分支 | `main` = 上游镜像；`moonly` = 个人开发分支（当前检出） | `git branch -a` |
+| HEAD | `cddebc33cc7e18825d91c7d4df43feae6e80e7ff` / 2026-12-14 10:54:39 +0800 / PR #256 | `git log -1` |
+| 分支指向 | 本地 `main`/`moonly`、`origin/main`、`upstream/main` 当前都指向 `cddebc3` | `git rev-parse` |
+| 克隆深度 | **浅克隆**：`--is-shallow-repository`=true，`rev-list --count HEAD`=1，存在 `.git/shallow`；上次完整历史下载遇网络中断，**待补全** | `git rev-parse` / `.git/shallow` |
+
+- 应用版本常量：`src/config/config.py:29-31` 的 `UpdateVersion`/`RealVersion` = `v1.3.8`，`VersionTime` = 2026-11-27。
+- 分支约定：日常开发提交到 `moonly`；`main` 仅作上游镜像同步（如需改动以 lead 决策为准）。
+
+### 1.2 背景与已否决路线
+
+- 上一个 fork 错选 `hect0x7/JMComic-Crawler-Python`（Python 爬虫库）作基础，**已换到本仓库**（PySide6/Qt 桌面客户端）。
+- 误 fork 的库 fork `Bilibilimoon/JMComic-moonly` 保留，但**不是本开发对象**，不要往那里写功能。
+- 本仓库的 `jmcomic==2.6.20` **只用于解密接口响应**：`src/server/req.py:443-444`（`ServerReq.ParseData` → `JmCryptoTool.decode_resp_data`）、`src/server/user_handler.py:1314-1315`（`GetJmServerReq`）。搜索、详情、章节、下载全部走自写 `ServerReq` + `curl_cffi`。**不要重走“用 jmcomic 库爬取/下载”的路线**。
+
+## 2. 环境、依赖与运行/构建
+
+### 2.1 依赖（Python 3.11）
+
+- Python 3.11：README 标 3.11+，CI 用 3.11（`.github/workflows/CI.yml:19-22`）。
+- `src/requirements.txt`（完整）：PySide6==6.9.3、sr-vulkan>=2.2.1、sr-vulkan-model-waifu2x/realcugan/realesrgan、pillow(+jxl/avif 插件)、bs4、lxml、pycryptodomex、Pysocks、natsort、curl_cffi（>=0.13.0,<=0.16.4）、**jmcomic==2.6.20**、webdavclient3、tqdm、pysmb、smbprotocol、cachetools。
+- `src/requirements_nosr.txt`：去掉 sr-vulkan 系列（不要超分）；`start.py:35-47` 捕获 import 失败 → `config.CanWaifu2x=False`，`main_view.py:276-291` 会禁用/关闭相关开关。
+- `requirements_macos.txt` / `requirements_win7.txt` 为平台或旧版备选，别改错文件。
+- 新增第三方依赖必须同步 `requirements*.txt`；优先标准库 + 现有依赖（R1/R2/R3 均不需要新包）。`[实跑]` 已用 `requirements_nosr.txt` 在 `.venv` 安装成功（见 §7）；未装 sr-vulkan 超分依赖。
+
+### 2.2 生成物与构建脚本（改 UI/文案前必读）
+
+- **资源**：`python script/build_qrc.py` 用 `pyside6-rcc` 把 `res/images.qrc`（含 `tr/tr_en.qm`、`tr/tr_hk.qm`）编成 `src/images_rc.py`（gitignore）。`src/start.py:58` `import images_rc` → **源码运行前必须先跑**。
+- **UI**：`script/build_ui.py` 遍历 `ui/*.ui`，用 `pyside6-uic` 生成 `src/interface/ui_*.py`（硬编码 `pyside6-uic.exe`，在 `script/` 下运行）。`src/interface/` 是生成物，不要手改；优先改 `.ui` 后重生成，或按 `setting_view.py:101-125` `InitBackupSection` 的先例用代码追加控件（避开 `.ui` 冲突，也免重生成）。
+- **翻译**：`python script/build_translate.py` 用 `lupdate`/`lrelease` 从 `src/tools/str.py`、`ui/` 生成 `translate/*.ts` 与 `res/tr/tr_{en,hk}.qm`；HK 未译条目用 `langconv` 简转繁（`script/build_translate.py:77`）。改 `Str` 要补 `translate/str_en.ts` 英文。
+- **CI**：`.github/workflows/CI.yml` 只打包：Windows（PyInstaller `-F -w` + zip）、Ubuntu AppImage、macOS universal2 dmg；**无测试、无 lint**。`release.yml` 由 tag 触发。仓库无 `pyproject.toml`/pytest/ruff 配置。
+- **打包**：Windows 命令见 CI 47-56（`pyinstaller --hidden-import=_cffi_backend --collect-all curl_cffi -F -w -i icon.ico start.py`）；新代码放 `src/` 会被收集，新增数据文件要进 qrc 或 `--add-data`；`-w` 无控制台，调试看 `logs/`。
+
+### 2.3 从源码启动（Windows）
+
+```powershell
+# 仓库根目录；Python 3.11 环境
+pip install -r src\requirements.txt      # 或 requirements_nosr.txt（不要超分）
+python script\build_qrc.py                # 生成 src/images_rc.py
+cd src
+python start.py
+```
+
+- 首次启动若 `Setting.SavePath` 为空或 `IsInitSave==0`，先弹 `DownloadDirView` 选下载目录（`main_view.py:303-307`），再进登录页。
+- **Windows 的配置目录是相对 cwd 的 `data`**：`data/config.ini`、`data/download.db` 等（`config/setting.py:363-371`；只有 macOS/Linux 走 XDG）。请 `cd src` 再启动，数据落 `src/data/`（已 gitignore）。`[源码证据，未实跑]`
+- 本机现状（2026-12-20）：仓库内 `.venv`（gitignore）已装好 `requirements_nosr.txt`（清华源）；`src/images_rc.py` 已生成；offscreen 已能导入并实例化 `DownloadSomeView`。**还没启动完整 GUI、没联网登录**。源码启动用 `..\.venv\Scripts\python.exe start.py`（cwd=`src`）。
+
+### 2.4 手测清单（没有自动化测试）
+
+- 启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → “下载”。
+- 失败复现：断网/关代理；或临时加日志（不提交）；`Setting.LogIndex=2` 时看 `logs/` 请求日志。
+- 观察点：是否 3 个并发请求；`totalLabel` 的 `(成功/总数)`；按钮禁用/恢复；重复点“获取信息”；切换页面/`Clean` 后是否串台；退出登录（`requestGeneration+1`）后是否卡死。
+- 每轮手测在 §7 记一行：日期、操作、结果、未覆盖项。
+
+## 3. 架构地图与关键调用链
+
+### 3.1 目录职责
+
+| 路径 | 职责 / 关键文件 |
+|---|---|
+| `src/start.py` | 入口：Setting/Log 初始化 → QApplication → QLocalServer 单例 → `QtOwner.SetApp` → `MainView()` + `main.Init()` → `app.exec()` |
+| `src/component/` | 通用控件：`list/comic_list_widget.py`（封面网格/右键/多选）、`widget/comic_item_widget.py`、`widget/animation_stack_widget.py`（切换动画后调 `SwitchCurrent`）、对话框/滚动/导航/托盘 |
+| `src/config/` | `config.py` 常量（`ResetDownloadCnt=3`、`ResetDownloadCntDefault=2`、`SavePathDir="commies"`、`CachePathDir="cache"`，8-16）、`setting.py` 可持久化设置、`global_config.py` 远端配置（域名/`Ver=92`） |
+| `src/interface/` | `ui/*.ui` 生成的 UI 类（`pyside6-uic`）；`ui_main.py` 把各 view addWidget 到 `subStackWidget` |
+| `src/server/` | 请求层：`req.py`（`ServerReq` 及 ~50 个子类）、`server.py`（`Server` 单例/asyncio 队列/worker）、`user_handler.py`（`@handler(req.X)` 响应处理器）、`async_loop.py`、`session_pool.py`、`error.py`、`res.py` |
+| `src/task/` | `qt_task.py`（`QtTaskBase`/`QtTaskQObject` 信号/`TaskBase`）、`task_http.py`（`AddHttpTask`）、`task_download.py`（下载队列）、`task_cache.py`（缓存+发 `DownloadBookReq`）、`task_waifu2x.py`、`task_local.py`、`task_upload.py`（NAS，含 zip/cbz） |
+| `src/tools/` | `book.py`（`BookInfo`/`BookPageInfo`/`BookEps`/`BookMgr`）、`tool.py`（解析、`SaveDownloadPicture`、`GetCanSaveName`、`ParseBookInfo2`、`GetComicInfoXml`）、`str.py`（枚举+翻译字典）、`status.py`、`log.py`、`singleton.py` |
+| `src/view/` | 页面控制器：`download/`（本任务主战场）、`setting/`、`info/`、`user/`、`tool/`、`read/`、`search/` 等 |
+| `src/qt_owner.py` | 全局中介：`OpenSomeDownload`(534-536)、`OpenBookInfo`、`downloadView`、`ShowMsg`、`requestGeneration`(95,124-131) |
+| `res/ ui/ translate/ script/ lib/ .github/` | 资源（图标/主题/`tr/*.qm`/各平台打包）、`.ui` 源、`.ts` 源、构建脚本、qjpegxl/qavif DLL、CI/release 工作流 |
+
+### 3.2 启动链与页面切换
+
+- `src/start.py:60-104`：`Setting.Init()` → `InitLoadSetting()` → `Log.Init()` → `QApplication` → 单实例检查 → `QtOwner().SetApp/InitIcons` → `MainView()`/`main.Init()` → `app.exec()`。
+- `main_view.Init`（`main_view.py:222-310`）：helpView.Init → **downloadView.Init**（启动 1s/60s 定时器）→ nasView.Init → **`Server().Init()`**（asyncio 线程/队列）→ SR 初始化 → TaskMulti.Start → DownloadDirView/OpenLoginView → TaskCache.Init。
+- `SwitchWidget(widget, **kwargs)`（`main_view.py:402-424`）→ `SwitchWidgetByIndex` → 切换动画结束后才调 `SwitchCurrent(**kwargs)`（`animation_stack_widget.py:39-43`）。
+
+### 3.3 请求层（Server / asyncio / 信号 / 回调）
+
+- `ServerReq`（`req.py:22`）：`url/method/params`、`resetCnt=0`、`resetUrl=[]`、`timeout`；`__init__` 依赖 `QtOwner()` 的 user/language/echConfig/dohIpDict，按 host 判定 `isApi/isImg/isRegister` 并设超时/代理/DoH。
+- `Server` 单例（`server.py:109`）：`Init()` 启动 `AsyncLoopRunner`，队列 = `in`×8（`config.SpeedThreadNum`）、`download`×`max(1, Setting.MultiNum=5)`、`speed`×8；`Send(req, backParam=taskId)` → 入队；`_Send`（250-286）循环 → `_SendAttempt`（288-329，curl_cffi session）→ 失败 `ClassifyRequestError` → `_InvokeHandler`（242-248，按 `req.__class__.__name__` 查 `Server.handler`，`@handler` 注册，26-31）。
+- 回调：handler 在 `finally` 里 `TaskBase.taskObj.taskBack.emit(backParam, pickle.dumps(data))`；`TaskHttp.AddHttpTask` 注册 `taskId/cleanFlag/requestGen` → `QtTaskQObject.taskBack`（`Signal(int, bytes)`）→ `TaskHttp.HandlerTask`：`_TakeTask` → `pickle.loads` → `requestGeneration` 校验（登出后丢弃）→ `callBack(data)` 或 `callBack(data, backParam)`。**回调内异常只 Log**；`_TakeTask` 后 taskId 失效。
+- `Server._Send` 的 `resetCnt/resetUrl` 是**备用 URL 切换**（无退避），不是通用重试；详见 §4.1。
+- `BookMgr`（`tools/book.py:260`）：纯内存 dict `bookId→BookInfo`；`GetBook/UpdateBookInfo/UpdateBookEps`；**不持久化**；`GetBookInfoReq2Handler` 解析成功后 `UpdateBookInfo`。
+- 配置系统：`Setting`（QSettings `data/config.ini`）、`GlobalConfig`（远端下发，存 `Other/GlobalConfig`）；速查表见 §3.6。
+
+### 3.4 封面多选 → 批量下载 → 获取信息
+
+1. `comic_list_widget.SelectMenuBook`（101-207）：普通模式右键“多选模式”→`OpenBatch`（48-55）；批量模式“全选”→`BatchAll`（66-89）、“批量下载”→“`OpenBookDownloadAll`”（502-510）收集选中 `w.id` → `QtOwner().OpenSomeDownload(allBooks)`（`qt_owner.py:534-536`）→ `SwitchWidget(downloadSomeView, bookList=...)` → 动画后 `DownloadSomeView.SwitchCurrent`（`download_some_view.py:68-74`）= `Clean()` + `AddBookInfo(bookList)`。**只填表，不自动获取信息**。
+2. `AddBookInfo` → `AddTable` → `SomeItem`；点“获取信息”（`loadInfoButton`）→ `Start` → `StartGetBookInfo`×3 → `AddHttpTask(GetBookInfoReq2(bookId), OpenBookBack, bookId)`；结果写回表，`completeNum` 归零 → `SetEnable(True)`。
+3. `Download`（`download_some_view.py:277-295`）：确认框 → 对每本 `epsLen>0` 取 `list(bookInfo.pageInfo.epsInfo.keys())` → `QtOwner().downloadView.AddDownload(bookId, epsIds)`；不切页。`DownloadView` 的 1s `QTimer.TimeOutHandler` 按 `Setting.MultiNum` 启动 `DownloadStatus.StartItemDownload`。
+4. 其它入口：`DownloadSomeEditView` 批量输入（正则 `jm(\d+)`，转小写、上限 1000，`download_some_edit_view.py:31-45`）；`DownloadSomeOutputView` 输出 4 种格式；`DownloadView` 页的“批量下载”按钮 `someDownButton.clicked` 会以 `bookList=False` 调 `OpenSomeDownload` → **不清空已有列表**（`download_view.py:95`）。
+5. `DownloadAllView`（标题也叫“批量下载”）是旧窗口：`qt_owner.OpenDownloadAll`（444-446）**无调用者**，属孤儿代码；不要把它和 `DownloadSomeView` 混淆。
+
+### 3.5 下载落盘链
+
+`DownloadStatus.StartItemDownload`（`download_status.py:171-181`）→ `DownloadItem.GetDownloadPath()` → `AddDownloadBook` → `TaskDownload.DownloadBook`（线程队列）→ `HandlerDownload`（`task_download.py:220-364`）：`GetBookInfoReq2` → `ReadBookInfoReq2` → `GetBookEpsScrambleReq2` → 逐页 `AddDownloadTask(url, savePath)` → `TaskCache.AddDownloadFromCache` → `Server().Download(DownloadBookReq)`（`task_cache.py:367-387`、`req.py:513-563`）→ `DownloadBookHandler` 流式接收 + 解密/拼图 → `ToolUtil.SaveDownloadPicture`（写盘 + `DownloadConvertFmt` 图片格式转换，`tool.py:557-581`）→ `DownloadCompleteCallBack` → `DownloadItem.DownloadSucCallBack` 推进页码/章节 → 完成 `SetNewStatus(task, Success)`。
+
+- 状态：`DownloadItem.Success/Downloading/Waiting/Pause/Error/Converting/ConvertSuccess`（`download_item.py:17-24`），显示走 `Str.GetStr`。
+- 已有重试（可参考，非通用）：`DownloadItem.DownloadFailCallBack` 单页 3 次（250-264）；`TaskDownload.HandlerDownload` 元数据 10 次 + 50 次防死循环（240-260）；`DownloadView.failTimer` 60s 重下（需 `Setting.IsReDownload`，`download_view.py:53-55,674-683`）；`DownloadBookReq` 的 `_3x4` 备用地址与 `TryRetrySpacePic`（`req.py:538-563`）。
+- 下载记录：`download.db`（`download_db.py:22-55` 表 `download`/`download_eps`；SQLite，`Setting.GetStatePath()`）。
+
+### 3.6 配置系统速查
+
+| 想找什么 | 位置 |
+|---|---|
+| 所有设置定义 | `src/config/setting.py:99-257`（`SettingValue(tag, default, isNeedReset, des)`） |
+| 读取/写入 | `setting.py:265-297`（`InitLoadSetting` / `SaveSettingV` / `SaveSetting`，QSettings INI `tag/name`，缺省取默认 → 老配置兼容） |
+| 路径 | `setting.py:363-395`：Windows → 相对 cwd 的 `data`；缓存 = `<SavePath>/cache`；日志 = `logs/` |
+| 设置页绑定 | `setting_view.py:392-453` `_CreateSettingBindings()`（`BindCheck/BindRadio/BindSpin/BindLine`，`setting_binding.py`） |
+| 回填 | `setting_view.py:566-579`（`InitSetting` → `_LoadSettingBindings`，`QSignalBlocker` 防误写） |
+| 全局远端配置 | `global_config.py:160-236`（`Other/GlobalConfig`，`Ver` 比较后加载） |
+| 配置备份 zip | `setting_view.py:128-137`（含 `config.ini`，新 Setting 自动纳入，无需另改） |
+
+## 4. R1/R2/R3/R4 实现要点与约束（源码证据）
+
+### 4.1 R1：批量下载“获取信息”自动重试
+
+现状（`src/view/download/download_some_view.py`）：
+- 状态：`SomeItem`（25-31）`bookId,title,rowCount,st,epsLen`；`allBookInfo`、`loadingBook`、`completeNum`、`order`（47-51）。
+- `Start()`（153-166）：`SetEnable(False)`；`loadingBook=[]`；`completeNum=0`；**只把 `epsLen<=0` 的书**放入 `loadingBook` 并计数；**连续调用 `StartGetBookInfo()` 恰好 3 次** → 固定 3 并发（无设置项）。已 `epsLen>0` 的书不重取，旧 `st` 不清。
+- `StartGetBookInfo()`（177-197）：`completeNum<=0` → `SetEnable(True)`+`UpdateTotalLabel()` 返回；`loadingBook` 空 → return；`pop(0)`；若 `BookMgr` 已有且 `epsInfo` 非空 → 本地命中（减计数、写表、递归补位）；否则 `AddHttpTask(GetBookInfoReq2(bookId), OpenBookBack, bookId)`。
+- `OpenBookBack(raw, bookId)`（199-227）：**先 `completeNum -= 1`**；`st==Ok` 再查 `BookMgr`：无书 → `Str.NotFoundBook`；无 `epsInfo` → `Str.SpaceEps`；否则写 `st=Ok/title/epsLen=len(epsInfo)`；非 Ok 直接 `item.st=st`；然后 `UpdateTable`+`StartGetBookInfo()`。`raw["st"]` 缺键会抛异常并被 `TaskHttp.HandlerTask` 吞掉 → `completeNum` 永不归零。
+- `Clean()`（168-175）不清 `completeNum`、不取消在途任务；`SwitchCurrent` 带 `bookList` 时只 `Clean`+`AddBookInfo`，不 Start。`UpdateTotalLabel`（267-275）只按 `epsLen>0` 统计 `(suc/total)`；`Download()`（277-295）只处理 `epsLen>0`，`suc<=0` 静默 return。
+- `GetBookInfoReq2`（`server/req.py:712-726`）：`GET {GlobalConfig.GetApiUrl()}/album/?lang=CN|TW&comicName=&id=<bookId>`；默认 API 域 `https://www.cdnbtd.cc`（`global_config.py:44-47,160-179`）；**`resetCnt=0`、`resetUrl=[]` → 实际只尝试 1 次，没有重试**（`server.py:250-286,292`）。处理器 `GetBookInfoReq2Handler`（`user_handler.py:610-643`）：HTTP≠200 或 JSON `code≠200` → `Status.Error`；解析异常 → `ParseError`；成功 → `BookMgr.UpdateBookInfo`。
+- 失败状态值（`tools/str.py`、`tools/status.py`、`server/error.py:17-31`）：网络类 `1005 NetError`、`1021 TimeOut`、`1022 ConnectErr`、`1024 ResetErr`、`1034 DnsError`、`1035 EchError`、`1036 SNIError`、`1023 SSLErr`；`1003 Error`（HTTP 非 200 / API code≠200）；`1010 ParseError`；`1027 OfflineModel`；语义类 `1009 NotFoundBook`、`1031 SpaceEps`。全部可由 `Str.GetStr(st)` 显示（`Str.Reload` 有映射）；`1037 Resetting` 已有文案“正在重试”。
+
+设计要点（**未实现，等用户确认轮次/次数/间隔**）：
+1. `SomeItem` 加 `retryCount`（如 `retryCount=0`）；`Start()` 对 `epsLen<=0` 清零；只在 `OpenBookBack` 失败分支决定是否重试。可重试 = 网络类 + `ParseError`（可选 `Status.Error` 的 5xx/429，但当前 handler 未保留 HTTP 码）；**不重试** = `NotFoundBook`、`SpaceEps`、`OfflineModel`。
+2. 退避用 `QTimer.singleShot`（或一个 QTimer tick）1s→2s→4s，上限 2-3 次；到点把 bookId `append` 回 `loadingBook` 队尾再 `StartGetBookInfo()`；期间 `item.st = Str.Resetting`（或新增 `Str` 枚举）并 `UpdateTable`。**不 sleep、不放并发**（保持 3 槽）。
+3. `completeNum` 改成“未终态计数”：只终态减（或在调度重试时立刻补回），保持 `completeNum == 排队 + 在途 + 等待重试`；否则中途归零会提前 `SetEnable(True)`，重试回调再减成负数。
+4. 防串台/卡死：`Start`、`Clean` 时 `self._loadSeq += 1`；定时器回调和 `OpenBookBack` 先校验 seq 与 `bookId in allBookInfo`；`Clean` 要停止挂起的 QTimer、重置 `completeNum`；建议一轮超时兜底（`requestGeneration` 变化会丢回调 `task_http.py:51-55`，回调异常被吞 60-61）。
+5. 先例：`local_favorite_view.py:337-388` 的 `updateRetryMap`（逐书 <2 次 + 回队尾，串行、无延迟）；`DownloadView` 的 1s `QTimer` 泵（`download_view.py:49-55`）。
+
+### 4.2 R2：下载文件名可选加 JM 号
+
+- 命名唯一落点：`DownloadItem.GetDownloadPath()`（`download_item.py:267-309`）+ `GetConvertPath()`（355-378）+ 358 行 `savePath.replace("original","waifu2x")` fallback。链路：`DownloadSomeView.Download` → `DownloadView.AddDownload` → `DownloadStatus.StartItemDownload` → `GetDownloadPath` → `TaskDownload` → `SaveDownloadPicture`。
+- 现状格式：`<SavePath>/commies/` 下——`SaveNameType=0` → `<title>/{original,waifu2x}/<epsTitle>/0001.<ext>`；`1` → `[<author>]<title>/...`；`2` → `<author>/<title>/...`（无作者 `default/`）。章节内文件名 = 4 位序号（`curPreDownloadIndex+1`），落盘时按实际图片格式补扩展名（`GetPictureName`，`tool.py:638-646`）。**任何路径都没有 JM 号**（JM 只在 UI 文案：`book_info_view.py:323/378`、`download_view.py:547`、批量输入/输出）。
+- `ToolUtil.GetCanSaveName`（`tool.py:486-488`）：删 `\ / : * ? " < > |` 等、去尾点空格，**截断到 83 字符**（`[:254//3-1]`）→ 建议 `[JM{bookId}] {title}` 前缀（拼完再 `GetCanSaveName`），避免被截掉。
+- 兼容：`savePath` 已入 `download.db`（`download_db.py:90-105`），**之后不再重算** → 旧记录不受开关影响；不要改名/搬迁既有目录（续传依赖同路径）。`DelRecordingAndFile` 用 `commonpath` 校验（`download_view.py:565-581`）；NAS 上传用 `downloadInfo.savePath`（`nas_item.py:155`）；本地阅读靠导入下载目录，均不依赖固定书名。
+- 加开关（详见 §3.6）：`Setting.SaveNameWithJM = SettingValue("DownloadSetting", 0, False)` → `setting_view._CreateSettingBindings()` 加 `BindCheck(...)` → 控件（代码追加或改 `ui/ui_setting_new.ui` 重生成）。
+- 约束：三种 `SaveNameType` 与 `convertPath` 两段（272-305）抽同一 helper；`[JM{id}]` 前缀；只改书名目录、不动章节目录与图片名（`[设计/待确认]`）。
+
+### 4.3 R3：下载后 EPUB 导出
+
+- 现状：**全仓没有 epub/pdf/cbz 导出，也没有 PDF 库**（requirements 无）。相关只有：`TaskUpload.MakeZipFile`（NAS 上传打 zip/cbz，`task_upload.py:137-207`，cbz 附 `ComicInfo.xml`：`tool.py:1539-1579`）与 `download_format_widget.py`（**图片格式转换规则** `Setting.DownloadConvertFmt`，不是电子书：41-43、122-159；`qt_owner.py:133-185`、`tool.py:557-581`）。
+- 可用数据：`DownloadItem` 的 `bookId/title/author/savePath/epsIds/epsInfo{epsId→epsTitle,picCnt,curPreDownloadIndex}`（DB 持久化 `download_db.py:22-55,122-172`）；图片在 `task.savePath/<GetCanSaveName(epsTitle)>/0001.<ext>`，扩展名不定 → 扫目录按 `AllUseFormat`（`tool.py:52-53`）。`BookMgr` 的 `pageInfo.des`/`tagList` 等仅本进程有（重启即空）；封面缓存 `<Setting.GetCachePath()>/cover/<bookId>.<ext>`。
+- 触发点：`DownloadStatus.SetNewStatus(task, task.Success)`（`download_status.py:22-42`）收口所有成功路径 → `QTimer.singleShot(0, ...)` 延后执行；`SetNewStatus` 同状态提前 return（不重复触发）。重启恢复的 `Success` 不走这里 → 在 `DownloadView.SelectMenu`（`download_view.py:292-384`）加“导出 EPUB”手动项。
+- 方案：新模块 `src/tools/epub_export.py` 或 `src/task/task_epub.py`，只用 `zipfile` + 已有 Pillow：`mimetype` 第一条 `ZIP_STORED` → `META-INF/container.xml` → `OEBPS/content.opf`（`dc:title/creator/language/identifier`，有 `BookMgr` 时加 `dc:description`/`dc:subject`）→ `nav.xhtml`(+`toc.ncx`) → 每章 XHTML + `images/`；webp/gif/jxl/avif 用 Pillow 转 JPEG/PNG（动图取首帧）；后台线程导出 → 临时文件 + `os.replace` → 主线程 `QtOwner().ShowMsg`；失败不改下载状态。新增 `Setting.EpubAfterDownload`（默认 0）+ 可选导出目录。
+- 待用户确认：自动导出还是仅手动、输出位置、整本/单章、图片转码兼容、是否补抓元数据。`[待讨论]`
+
+### 4.4 R4：MCP 服务（较后阶段）
+
+- 可复用：`server.req` 请求类（搜索 836 / 详情 712 / 章节 767 / scramble 730 / 评论 1063,1082,1100 / 收藏 950-1007 / 登录 605 / 历史 1113 / 签到 1222 / 热词 1244）、`user_handler` 解析、`Server` 的 asyncio 队列、`BookMgr`、`jmcomic.JmCryptoTool`。
+- 依赖坑：`ServerReq.__init__` 读 `QtOwner()` 的 user/language/echConfig/dohIpDict；`tools/book.py` 顶层 import `server.server` → 连带 import PySide6 widgets → **“无 GUI”仍需装 PySide6（可 offscreen）**，纯 headless 需解耦（注入配置、延迟 import）。
+- 登录态：`LoginReq2`→`LoginReq2Handler` 返回带 `jwttoken`+cookie 的 `User` → `QtOwner().SetUser/SetLogin`；**token/cookie 只在内存**；自动登录是 UI 的 QTimer（`login_new_widget.py:19-63`）；`ServerReq` 自动加 `Authorization: Bearer`（`req.py:77-81`）。
+- 下载：无单一函数；`TaskDownload.DownloadBook` 与 Qt 信号/`DownloadStatus` 强绑定 → app 进程内可 `QtOwner().downloadView.AddDownload(bookId, epsIds)`；独立进程需重写顺序调用或同步驱动。
+- 放置：新建 `src/server/mcp/`（不要放 view）。建议 in-process 嵌 GUI 进程共享登录/Server/BookMgr；非 GUI 线程调 Qt 对象须 `QTimer.singleShot(0,...)`/信号回主线程；只监听 `127.0.0.1`；注意路径校验与凭据安全；独立进程与 GUI 同写 `download.db` 有锁冲突风险。`[可行性分析，未实现]`
+
+## 5. 当前个性化需求清单与状态
+
+> 状态：`待确认` / `已确认-未实现` / `实现中` / `已实现-待验证` / `已完成` / `已取消`。推进后**必须**更新此表。
+
+| 编号 | 需求 | 状态 | 方案 / 结论 | 下一步 / 待确认 |
+|---|---|---|---|---|
+| R1 | 批量下载窗口“获取信息”失败后有限次自动重试 | **已提交用户确认**（4 问待答）；**未开始实现** | 提案：按轮次，全部号码首轮后仅重试失败项；每本最多 2 轮重试（共 3 次尝试），间隔 1s→2s；只重试网络/超时/DNS/TLS/解析/接口错误，**不重试** `NotFoundBook`/`SpaceEps`/`OfflineModel`；重试中状态列“正在重试 (1/2)”；常量写文件顶部；保持 3 并发；`Clean`/重开用轮次 token+定时器清理 + `completeNum` 终态记账 | 用户拍板：次数（2 轮？）、间隔（1s/2s？）、不重试集合、常量 vs 设置项；确认后实现并测 |
+| R2 | 下载文件名称可选加 JM 号 | 待确认/设计 | 见 §4.2：`Setting.SaveNameWithJM` + `DownloadItem.GetDownloadPath` 统一 `[JM{id}] {title}` 前缀（防 83 字截断）；旧记录不改名 | 确认：只改书名目录还是也改章节/文件名；命名格式；默认开关 |
+| R3 | 下载后可选导出 EPUB | 待讨论方案 | 见 §4.3：无现成实现；`zipfile`+Pillow 新模块；`SetNewStatus(Success)` 触发 + 右键手动；数据 `DownloadItem`+`epsInfo`+本地图片 | 确认：自动/手动、输出目录、图片转码、元数据是否补网络请求 |
+| R4 | MCP 服务 | 较后阶段（未开始） | 见 §4.4；优先 in-process；`src/server/mcp/` | R1-R3 稳定后再启动 |
+
+- 已确定前提：R1-R4 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 方案已提交用户确认（轮次/次数/间隔等待定），在确认前不要自行选定参数开始实现。
+
+## 6. 开发约定与坑
+
+### 6.1 硬约定
+
+- 只改需要改的，不改无关代码/不整体格式化（fork 要跟 upstream 同步，diff 越小越好）。优先代码追加（`InitBackupSection` 先例）而非改 `.ui`；必须改 `.ui` 时同步重生成 `src/interface/ui_*.py`。
+- 新字符串走 `Str` 枚举 + `Str.Reload` 的 `strDict`（`Str.CheckStr` 会校验一一对应，`str.py:633-644`）；补 `translate/str_en.ts`（HK 由脚本自动简转繁）。已有可复用：`Str.Resetting`（正在重试）。
+- 新设置：`SettingValue("分类", 默认值, 是否需重启)`；即时生效的开关用 `isNeedReset=False`；不改已有 key 名/默认值。
+- 保持 `original`/`waifu2x` 目录结构与编号规则；旧 `download.db` 记录必须仍可读/继续（加列用 `download_db.py:62-75` 的 `_EnsureColumns` 式兼容）。
+- 不引新第三方依赖：能标准库/已有 Pillow 解决就自己做。
+- `[未实跑]` / `[待验证]` 标记必须保留到实际跑过再改。
+
+### 6.2 Qt / 线程 / 信号
+
+- 请求回调经 `QtTaskQObject.taskBack` 信号进入 `TaskHttp.HandlerTask` → `callBack`；回调里直接操作表格控件（实际在 GUI 线程）。代码未显式 `Qt.QueuedConnection` → 新代码不要从后台线程直接改控件；不要假设回调一定送达。
+- `TaskHttp.HandlerTask` 在 `requestGeneration` 变化（登出）时丢弃回调，回调异常只 Log → 依赖回调推进的状态（`completeNum`）必须加兜底/超时，回调代码加 `try/except`。
+- 定时用 `QTimer.singleShot` 或 QTimer，**别 sleep**；定时器回调校验 `seq`/`bookId` 有效性；`Clean`/重开要 stop 定时器或让旧回调失效。
+- `AddHttpTask` 的 `cleanFlag` 默认绑 `QtTaskBase.__taskFlagId`（视图实例）；视图可 `ClearTask()` 取消。`DownloadSomeView` 目前没调。
+- `Server().Init()` 在 `main_view.Init` 才启动（asyncio 线程/队列）；早于它的 `AddHttpTask` 会由 `AsyncLoopRunner.Enqueue` 缓冲。
+
+### 6.3 状态 / 数据
+
+- `completeNum` 是“未终态计数”，不是“在途数”；任何重试改动必须维持 `completeNum == 排队 + 在途 + 等待重试` 的未完成书数，**只终态减**。`Clean()` 目前不清它、不取消在途任务——做 R1 时一并处理。
+- `completeNum>0` 但 `loadingBook` 空且无在途 = 现有代码会静默卡死（按钮一直禁用）。加超时/计数核对兜底。
+- `SwitchCurrent(bookList)` 只 `Clean`+`AddBookInfo` 不 `Start`；`DownloadView.someDownButton` 的 `clicked(bool)` → `bookList=False` → 不清空已有列表。别误以为点按钮就自动开始。
+- `DownloadSomeView` 表格无右键菜单（`SelectMenu` 空）；表头 `Sort` 后 `rowCount` 由 `UpdateTableRow` 维护；更新行用 `UpdateTable(bookId)`。
+- `BookMgr` 不持久化：重启后详情/标签/简介丢失，只能用 `DownloadItem` 与本地文件。`DownloadItem.savePath` 入 DB 后固定 → 命名改动只影响新下载。
+- **易混**：`DownloadStatus.DownloadStCallBack` 里 `st == Str.Success` 是“章节元数据取到”（`download_status.py:194-200`），不是整本完成；整本完成看 `SetNewStatus(task, task.Success)`。
+
+### 6.4 其他坑
+
+- `GetCanSaveName` 83 字符截断（`tool.py:486-488`）；Windows 保留名（CON/NUL…）未处理；`author` 用 `&` 拼接。
+- `DownloadSomeEditView` 只识别 `jm(\d+)`（先转小写），最多 1000 个；输出 4 种 mode（`download_some_output_view.py:39-41`）。
+- `Setting.GetCachePath()` Windows 下 = `<SavePath>/cache`；`SavePath` 为空时下载 `DownloadInit` 返回 Error。
+- `download_format_widget` 不是“导出格式”，是图片格式转换（`DownloadConvertFmt`）；别把 EPUB 设置混进去。
+- PyInstaller `-w` 无控制台；调试看 `logs/`（`Setting.LogIndex=2`）和 `QtOwner().ShowMsg`。
+- 文档行号会随提交漂移：改代码后刷新本文引用。
+
+## 7. 变更记录 / 开发日志
+
+> 新记录加在最上面（倒序）；格式：`日期 | 类型 | 摘要 | 验证`。未验证的明确写“未实跑”。
+
+| 日期 | 类型 | 摘要 | 验证 |
+|---|---|---|---|
+| 2026-12-20 | 环境 | 建 `.venv`（Python 3.11），清华源装 `src/requirements_nosr.txt`：PySide6 6.9.3、jmcomic 2.6.20、curl_cffi 0.16.3 等（未装 sr-vulkan） | `pip` exit 0；`import PySide6, jmcomic` 输出版本 OK |
+| 2026-12-20 | 环境 | 运行 `script/build_qrc.py` 生成 `src/images_rc.py`；offscreen 导入 `DownloadSomeView` 并实例化 + `AddBookInfo(['123','456'])`（2 行）；只产生字体目录告警 | 各命令 exit 0；`totalLabel` 为空因未调 `Str.Reload`，状态列为空同理 |
+| 2026-12-20 | 文档 | 建立 `docs/moonly/DEVELOPMENT.md`：项目速览、环境/构建、架构与调用链、R1-R4 要点、需求状态、约定与坑、接手清单 | 只读静态调研；**未运行项目** |
+| 2026-12-20 | 调研 | 确认需求背景：误 fork 的 `hect0x7/JMComic-Crawler-Python` 路线已废弃，改用本仓库；`jmcomic==2.6.20` 仅 `JmCryptoTool` 解密 | `git remote -v`；`src/server/req.py:443-444`、`user_handler.py:1314-1315` |
+| 2026-12-20 | 环境 | 记录 HEAD `cddebc3`（2026-12-14）与浅克隆（`rev-list --count HEAD`=1，`.git/shallow`）；完整历史待补 | `git rev-parse --is-shallow-repository` |
+| 待补 | 环境 | 补全 git 历史（上次完整下载遇网络中断） | 未做 |
+| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息） | 未做（依赖/导入/实例化已通过） |
+
+## 8. 给下一个 agent 的接手清单
+
+- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1 参数未定前不要直接实现）。
+- [ ] 查 git：`git status`、`git log -1`；当前应在 `moonly`；不要动 `main`/upstream，不要 force push。
+- [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
+- [ ] 从 R1 开始：先与 lead/用户确认“次数/间隔/状态文案”；按 §4.1 改 `download_some_view.py`（+`SomeItem`），加 `_loadSeq`/定时器清理/`completeNum` 终态记账；按 §2.4 手测；完成后更新 §5 状态与 §7 日志。
+- [ ] R2：确认命名格式/范围；改 `setting.py` 新 `SettingValue` + `setting_view.py` 绑定（+控件）+ `download_item.GetDownloadPath` helper；手测 3 种 `SaveNameType` × 开关。
+- [ ] R3：先和用户讨论 §4.3 待确认项；新建独立导出模块；在 `SetNewStatus(Success)` 与下载页右键接入；用阅读器验证 EPUB。
+- [ ] MCP 前先读 §4.4；协议逻辑不要写进 `view/`。
+- [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
+- [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
+
+## 附录 A：关键文件快速索引
+
+| 想改什么 | 去哪里 |
+|---|---|
+| 批量下载窗口 / 自动重试 | `src/view/download/download_some_view.py`（Start 153 / StartGetBookInfo 177 / OpenBookBack 199 / Download 277） |
+| 下载命名 | `src/view/download/download_item.py:267-309,355-378`；`src/tools/tool.py:486-488` |
+| 下载状态机 / 完成触发 | `src/view/download/download_status.py`（SetNewStatus 22、DownloadCompleteCallBack 235） |
+| 下载入库 / 恢复 | `src/view/download/download_view.py`（AddDownload 196、Init 138）、`download_db.py` |
+| 请求 / 底层重试 | `src/server/server.py:250-286`、`src/server/req.py:712-726`、`src/server/error.py` |
+| 请求回调 | `src/task/task_http.py`、`src/task/qt_task.py`、`src/server/user_handler.py` |
+| 设置项 / 设置界面 | `src/config/setting.py`、`src/view/setting/setting_view.py`、`ui/ui_setting_new.ui` |
+| 封面多选批量入口 | `src/component/list/comic_list_widget.py:101-207,502-510`；`src/qt_owner.py:534-536` |
+| 文件 / 字符串工具 | `src/tools/tool.py`、`src/tools/str.py` |
+| 本地阅读 / NAS zip 参考 | `src/view/tool/local_read_view.py`、`src/task/task_upload.py:137-207` |
+| 构建 / CI | `script/*.py`、`.github/workflows/CI.yml` |
