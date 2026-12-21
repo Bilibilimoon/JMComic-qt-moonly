@@ -77,10 +77,10 @@ python start.py
 ### 2.4 自动化测试与手测清单
 
 - **自动化测试（2026-12-20 起）**：`tests/test_download_some_retry.py`（R1，27 用例；unittest + offscreen + 伪造 `AddHttpTask`/`BookMgr`，不联网、配置写临时目录，且用 symbol 级隔离避免污染真实 `data/`）。仓库根目录运行：
-  `$env:QT_QPA_PLATFORM='offscreen'; .\.venv\Scripts\python.exe -m unittest discover -s tests -v`
+- **自动化测试（2026-12-20 起）**：`tests/test_download_some_retry.py`（R1，27 用例）+ `tests/test_download_name_jm.py`（R2，21 用例）；unittest + offscreen + 伪造接口/临时目录隔离，不联网、不读写真实 `data/`。仓库根目录运行：
   预期末尾 `Ran 27 tests ... OK`；stderr 的 `QFontDatabase: Cannot find font directory ...` 是本机 `.venv` 无字体目录的环境告警，不影响结果。
-- **手测（R1，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。
-- 手测观察点：是否 3 并发；失败后是否等 1s 显示“正在重试 (1/2)”、`(成功/总数)`；设置页改 0/1/2/3 是否生效；按钮禁用/恢复；重复点“获取信息”；切换页面/`Clean` 后是否串台；退出登录（`requestGeneration+1`）后是否卡死。
+  预期末尾 `Ran 48 tests ... OK`（R1 27 + R2 21）；stderr 的 `QFontDatabase: Cannot find font directory ...` 是本机 `.venv` 无字体目录的环境告警，不影响结果。
+- **手测（R1/R2，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。R2：设置 → 下载与缓存 → 保存命名方式下方新开关“下载目录名带 JM 号（默认勾选）”；新下载一本书看 `commies/[JMxxxxx] 书名/original/...`、章节目录与图片名不变；关开关再下一本恢复旧目录；NAS 上传看远端书名目录/整本 zip 名带 JM（按书名建目录时章节 zip 不加）；下载页右键“添加本地书籍”看多章节书书架标题带前缀。
 - 每轮手测在 §7 记一行：日期、操作、结果、未覆盖项。
 
 ## 3. 架构地图与关键调用链
@@ -195,6 +195,25 @@ python start.py
 - 风险：同名不同 bookId 的旧目录（无前缀）可能串书；开开关后分目录；“长书名比关时少约 11 字”；书名本身含 `[JM...]` 只做拼接；前缀以 `[` 开头，Default/AuthorAndTitle 分支避开 Windows 保留名（AuthorDir 的 author 既有风险不变）。
 - 待用户确认（4 问）：① 加在哪层（建议仅书名目录）；② 格式（建议 `[JM{id}] {title}` 前缀）；③ 默认开关（建议默认关）；④ 旧目录是否迁移（建议不改名、不迁移）。附带确认：本地阅读书架标题保持带前缀、NAS 远端目录不变。
 
+**用户确认（2026-12-21，ask_user_question）**：① 仅书名目录（章节/图片文件名不动）；② 格式 `[JM{bookId}] {title}`；③ **默认开**；④ 现在**不迁移**旧目录/旧记录，但用户说“之后…需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去” → 记为 §5 的 R2-后续，本次不做；⑤ 附带：**NAS 远端目录/zip 名也加 JM 号**；**本地书架标题保留 JM 前缀**（多章节书取书名目录 basename，默认开启后自然带前缀 → 不改代码，只验证）。
+- **补充确认（2026-12-21 21:01）**：NAS 章节 zip 不加 JM（`dir_index==1` 时目录下仍是 `第01话.zip`，只有书名目录和整本 zip 名带 JM）；NAS 书名只用 `[JM{id}] 书名`，不跟随 SaveNameType、不加作者。
+R2 实现约定（2026-12-21，待实现）：
+- `Setting.SaveNameWithJM = SettingValue("DownloadSetting", 1, False)`（**默认 1=开**，即时生效）；设置页 `frame_15` 的 `verticalLayout_19` 中 `saveNameButton2` 之后动态追加 `QCheckBox`（如 `saveNameWithJMBox`，文案“下载目录名带 JM 号（如 [JM422866] 作品名）”）+ `BindCheck`；不改 `.ui`。
+- `download_item.py` 抽模块级纯函数（如 `BuildBookDirName(title, author, bookId, saveNameType, withJM)`）：`withJM=False` 必须与旧结果逐字一致；`withJM=True`：=0 `[JM{id}] 书名`、=1 `[JM{id}] [作者]书名`（无作者同 0）、=2 `作者|default/[JM{id}] 书名`；拼完再 `GetCanSaveName`（≤83，前缀在最前）；章节目录与图片名不变。
+- `GetDownloadPath` 在路径为空时计算（同时设 `savePath`/`convertPath`）；若 `savePath` 已有（旧记录）而 `convertPath` 空 → 由 `os.path.dirname(savePath)/waifu2x` 推导（不重新按新开关拼，旧记录不串目录）；`GetConvertPath` fallback 改 `os.path.join(os.path.dirname(self.savePath), "waifu2x")`。
+- `nas_item.py:165-177`：`bookName = [JM{id}] 书名`（遵循 SaveNameWithJM；**不加作者**，NAS 原命名一直只用 title）；`desPath=cache/zip/<bookName>`；book 级 zip/cbz 名 `<bookName>.zip`/`<bookName>_<idx+1>.zip`；`dir_index==1` 的远端书名目录 `<bookName>/`、其中章节 zip 仍 `<epsTitle>.zip`；`dir_index==0/2` 的 `upPath` 规则不变；关开关时与旧名逐字一致。
+- 本地书架：`task_local.py:363` 多章节书标题取 basename（带 `[JM...] `）；不改展示逻辑，用临时目录测试确认。
+
+实现（2026-12-21，impl-r1；verify-r1 独立验证）：
+- `setting.py:186`：`SaveNameWithJM = SettingValue("DownloadSetting", 1, False)`（默认 1=开，无 min/max）。
+- `download_item.py:16`：模块级纯函数 `BuildBookDirName(title, author, bookId, saveNameType, withJM=False)`。`withJM=False` 与旧输出逐字一致；`withJM=True` 先拼 `[JM{bookId}] ` 再 `GetCanSaveName`（≤83 字符），前缀不会被截掉：=0 `[JM{id}] 书名`、=1 有作者 `[JM{id}] [作者]书名`（无作者同 0）、=2 `作者|default/[JM{id}] 书名`；空/非法标题开启时得 `[JM{id}]`（不丢前缀）。
+- `GetDownloadPath`（`:296`）：`savePath` 为空时用 helper 一次算 `commies/<bookDir>/original` 与 `.../waifu2x`（同一书名目录）；旧记录 `savePath` 已有而 `convertPath` 空 → `os.path.join(os.path.dirname(savePath), "waifu2x")` 推导（不按当前开关重拼）；已有路径不覆盖。`GetConvertPath`（`:364`）fallback 改为 `dirname(savePath)/waifu2x`（修复书名含 `original` 被误替换），且只要 `savePath` 存在（即使 `Setting.SavePath` 为空）就能推导。
+- `setting_view.py:169`：`InitSaveNameWithJMOption()`（`__init__` 在 `:48` 调）→ `frame_15.verticalLayout_19` 中 `saveNameButton2` 之后加 `QCheckBox` `saveNameWithJMBox`（文案“下载目录名带 JM 号（如 [JM422866] 作品名）”，tooltip 说明仅书名目录/默认开可关/旧目录旧记录不变）；`_CreateSettingBindings`（`:467`）加 `BindCheck(Setting.SaveNameWithJM, self.saveNameWithJMBox)`；复用 InitSetting 回填/即时保存/持久化；未改 .ui。
+- `nas_item.py:126` `GetNextParams`：`withJM = bool(Setting.SaveNameWithJM.value)`；开时 `bookName = BuildBookDirName(title, "", bookId, Default, True)`（只用书名、不加作者、不跟随 SaveNameType）；关时严格旧 `GetCanSaveName(title)`（空书名不回退 bookId）。`desPath = cache/zip/<bookName>`；整本 zip/cbz 为 `<bookName>.zip` 或 `<bookName>_<idx+1>.zip`；`dir_index==1` 的 `upPath = nasInfo.path + "/" + bookName + "/"`，其内章节 zip 仍 `<epsTitle>.zip`（不加 JM）；`dir_index==0/2` 的 upPath 不变；cbz 仍 `.zip→.cbz`。
+- 本地阅读：生产代码未改；`TaskLocal.ParseBookInfoByDirRecursion` 对 `<tmp>/[JM123] 书名/第1话|第2话/...` 返回 `title == "[JM123] 书名"`（单章节目录仍取章节目录名，原行为）；见 `tests/test_download_name_jm.py` 的 `LocalReadJMNameTest`。
+- 测试：新增 `tests/test_download_name_jm.py` 21 用例（helper 3 模式×作者×开关矩阵且与旧逻辑逐字对比、非法字符/超长/空标题、`GetDownloadPath`/`GetConvertPath`、旧记录不重算、设置默认开/旧配置/持久化、设置页 checkbox 绑定/回填/重开/R1 控件、NAS 3 dir_index×开/关×首章/非首章×zip/cbz 24 组、本地阅读标题）；`[实跑]` 全套 `Ran 48 tests OK`（27 R1 + 21 R2，约 2.6s）。
+- 用户确认过的旧目录策略：本次**不迁移、不改名**；旧本子以后另做整理（见 §5 R2-后续）。
+
 ### 4.3 R3：下载后 EPUB 导出
 
 - 现状：**全仓没有 epub/pdf/cbz 导出，也没有 PDF 库**（requirements 无）。相关只有：`TaskUpload.MakeZipFile`（NAS 上传打 zip/cbz，`task_upload.py:137-207`，cbz 附 `ComicInfo.xml`：`tool.py:1539-1579`）与 `download_format_widget.py`（**图片格式转换规则** `Setting.DownloadConvertFmt`，不是电子书：41-43、122-159；`qt_owner.py:133-185`、`tool.py:557-581`）。
@@ -218,12 +237,13 @@ python start.py
 | 编号 | 需求 | 状态 | 方案 / 结论 | 下一步 / 待确认 |
 |---|---|---|---|---|
 | R1 | 批量下载窗口“获取信息”失败后有限次自动重试 | **已实现-待验证**（2026-12-20 实现；27 离线用例 + 独立验证 PASS；真机手测待做） | 已确认方案见 §4.1「设计」；实现细节见 §4.1「实现」：`Setting.GetInfoRetryCount`（默认 2，0..10，设置页“下载与缓存”可调）；重试中状态“正在重试 (r/max)”；只重试临时性失败 | 用户真机手测（设置页改次数、断网看重试）→ 无问题则标“已完成”；有 bug 回修 |
-| R2 | 下载文件名称可选加 JM 号 | **待用户确认**（design-r2 设计调研完成，未实现） | 见 §4.2「设计调研」：`Setting.SaveNameWithJM`（默认关）+ `DownloadItem.GetDownloadPath` 抽 helper，`[JM{id}] {title}` 前缀加在书名目录；旧记录不改名不迁移 | 向用户确认 4 问：加在哪层、格式、默认开关、旧目录是否迁移；确认后实现 |
+| R2 | 下载文件名称可选加 JM 号 | **已实现-待验证**（2026-12-21 实现；27+21=48 离线用例 + 独立验证 PASS；真机手测待做） | 确认：仅书名目录、`[JM{id}] 作品名`、**默认开**、旧目录/旧记录本次不迁移、NAS 远端目录/整本 zip 加 JM（章节 zip 不加）、本地书架标题保留前缀。实现见 §4.2「实现」：`Setting.SaveNameWithJM` + `BuildBookDirName` + `GetDownloadPath/GetConvertPath` + `setting_view` checkbox + `nas_item` | 用户真机手测（新下载目录名带 JM、设置页开关、NAS 上传、本地书架标题）→ 无问题则标“已完成”；有 bug 回修。旧本子整理见 R2-后续 |
+| R2-后续 | 重新整理现有下载的本子（旧目录/旧记录加 JM 号） | **待排期**（2026-12-21 用户提出以后需要；本次不做） | 用户原话：“现在先暂时不动旧目录，但是之后我应该会需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去”。需另设计迁移/整理方案（改名、download.db 更新、续传路径、重名/中断） | R2 完成后再与用户讨论；不要擅自改旧目录 |
 | R3 | 下载后可选导出 EPUB | 待讨论方案 | 见 §4.3：无现成实现；`zipfile`+Pillow 新模块；`SetNewStatus(Success)` 触发 + 右键手动；数据 `DownloadItem`+`epsInfo`+本地图片 | 确认：自动/手动、输出目录、图片转码、元数据是否补网络请求 |
 | R4 | MCP 服务 | 较后阶段（未开始） | 见 §4.4；优先 in-process；`src/server/mcp/` | R1-R3 稳定后再启动 |
 
 - 已确定前提：R1-R4 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）。
-- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 设计调研完成、待用户确认；R3 待讨论；R4 较后。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 方案已确认（2026-12-21）实现中；R2-后续（旧下载整理）待排期；R3 待讨论；R4 较后。
 
 ## 6. 开发约定与坑
 
@@ -256,6 +276,7 @@ python start.py
 ### 6.4 其他坑
 
 - `GetCanSaveName` 83 字符截断（`tool.py:486-488`）；Windows 保留名（CON/NUL…）未处理；`author` 用 `&` 拼接。
+- **既有小坑（R2 验证发现，未修）**：`nas_item.py` 的 cbz 改名用 `desFile.replace(".zip", ".cbz")`；若书名本身含 `.zip`（如 `my.zip 书`），会把书名部分也改成 `.cbz`（开/关 JM 都如此）。改它会影响旧行为，暂未动；以后可改为只替换结尾（`if desFile.endswith(".zip"): desFile = desFile[:-4] + ".cbz"`）。
 - `DownloadSomeEditView` 只识别 `jm(\d+)`（先转小写），最多 1000 个；输出 4 种 mode（`download_some_output_view.py:39-41`）。
 - `Setting.GetCachePath()` Windows 下 = `<SavePath>/cache`；`SavePath` 为空时下载 `DownloadInit` 返回 Error。
 - `download_format_widget` 不是“导出格式”，是图片格式转换（`DownloadConvertFmt`）；别把 EPUB 设置混进去。
@@ -268,6 +289,8 @@ python start.py
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-21 | R2 实现 | impl-r1 按用户 2026-12-21 确认实现：`Setting.SaveNameWithJM`（默认 1）+ `BuildBookDirName` helper + `GetDownloadPath/GetConvertPath`（dirname 推导修复）+ 设置页 `saveNameWithJMBox`（frame_15、默认勾选）+ `nas_item.py` 书名目录/整本 zip 名；新增 `tests/test_download_name_jm.py` 21 用例；lead 复核 | `unittest`: 48 tests OK；未做真机手测 |
+| 2026-12-21 | R2 验证 | verify-r1 独立验证 **PASS**：48 tests 复跑；旧 oracle 对比 4776 组、JM 矩阵 15065 checks、DownloadItem 集成 661 checks、NAS 6559 checks、设置 138 checks、本地阅读、静态范围；无阻塞缺陷。记录项：F1 既有 cbz+标题含 `.zip` 的 `replace` 误替换（非 R2 引入，未改）；F2 超长 bookId 前缀截断；F5 AuthorDir 保留名风险（既有） | 验证脚本在 `%TEMP%\jm-r2-verify\`（仓库外）；验证后仓库源文件未变 |
 | 2026-12-20 | R1 验证 | verify-r1 独立验证 **PASS**：复跑 27 tests OK；20 个对抗场景 + 200 seeds fuzz + 真实 `TaskHttp` 回调链 + 设置 8 项检查 + compileall/import；未发现阻塞缺陷。非阻塞观察：O1 跨轮旧回调（真实 `HandlerTask._TakeTask` 原子消费，不可达）、O2 登出丢回调无超时（原有限制）、O3 `SwitchCurrent(bookList=False)` 原语义保留、O4 新控件文案硬编码中文（同备份区先例） | `verify-r1` 报告 2026-12-20；验证前后 `git diff` 一致 |
 | 2026-12-20 | R1 实现 | impl-r1 实现 R1：`download_some_view.py` 轮次重试（间隔 1s 递增、3 并发、token 防串台、状态“正在重试 (r/max)”）；`setting.py` 新 `Setting.GetInfoRetryCount`（默认 2，0..10）；`setting_view.py` 下载区新数值框；新增 `tests/test_download_some_retry.py` 27 用例。lead 复核 + verify-r1 独立验证 | `unittest`: 27 tests OK；未做真机手测 |
 | 2026-12-20 | R2 设计 | design-r2 只读设计调研：命名统一落点、`[JM{id}] {title}` 前缀、`SaveNameWithJM`、旧数据兼容、风险、4 个待确认问题（见 §4.2） | 只读；待用户确认 |
@@ -278,16 +301,17 @@ python start.py
 | 2026-12-20 | 调研 | 确认需求背景：误 fork 的 `hect0x7/JMComic-Crawler-Python` 路线已废弃，改用本仓库；`jmcomic==2.6.20` 仅 `JmCryptoTool` 解密 | `git remote -v`；`src/server/req.py:443-444`、`user_handler.py:1314-1315` |
 | 2026-12-20 | 环境 | 记录 HEAD `cddebc3`（2026-12-14）与浅克隆（`rev-list --count HEAD`=1，`.git/shallow`）；完整历史待补 | `git rev-parse --is-shallow-repository` |
 | 待补 | 环境 | 补全 git 历史（上次完整下载遇网络中断） | 未做 |
-| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息）；R1 真机手测 | 未做（依赖/导入/实例化/27 离线测试已通过） |
+| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息）；R1/R2 真机手测 | 未做（依赖/导入/实例化/48 离线测试已通过） |
 
 ## 8. 给下一个 agent 的接手清单
 
-- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1 已确认并实现；R2 方案待用户确认，未确认前不要直接实现）。
+- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1、R2 已确认并实现；R3 方案待与用户讨论，未确认前不要直接实现）。
 - [ ] 查 git：`git status`、`git log -1`；当前应在 `moonly`；不要动 `main`/upstream，不要 force push。
 - [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
 - [x] R1（2026-12-20 已实现；27 离线用例通过；待用户真机手测）：代码见 §4.1「实现」；新提交后 §4.1「现状」的旧行号可能再漂移，以函数名为准。
-- [ ] R2：先向用户确认 §4.2「设计调研」的 4 问；确认后改 `setting.py`（`Setting.SaveNameWithJM`）+ `setting_view.py` + `download_item.GetDownloadPath` 的 helper + 新增测试；手测 3 种 SaveNameType × 开关。
-- [ ] R3：先和用户讨论 §4.3 待确认项；新建独立导出模块；在 `SetNewStatus(Success)` 与下载页右键接入；用阅读器验证 EPUB。
+- [x] R2（2026-12-21 已实现；48 离线用例 + 独立验证 PASS；待用户真机手测）：见 §4.2「实现」；行号以当前提交为准。
+- [ ] R2-后续：旧本子整理（旧目录/旧记录加 JM 号）——用户 2026-12-21 明确要求“加到计划里”，尚未排期/设计；不要擅自改旧目录。
+- [ ] R3：先和用户讨论 §4.3 待确认项（design-r3 调研中/待问用户）；新建独立导出模块；在 `SetNewStatus(Success)` 与下载页右键接入；用阅读器验证 EPUB。
 - [ ] MCP 前先读 §4.4；协议逻辑不要写进 `view/`。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
@@ -297,7 +321,7 @@ python start.py
 | 想改什么 | 去哪里 |
 |---|---|
 | 批量下载窗口 / 自动重试 | `src/view/download/download_some_view.py`（R1 后：Start 185 / StartGetBookInfo 296 / OpenBookBack 327 / Download 457；实现说明见 §4.1） |
-| 下载命名 | `src/view/download/download_item.py:267-309,355-378`；`src/tools/tool.py:486-488` |
+| 下载命名 / JM 号 | `src/view/download/download_item.py`（`BuildBookDirName` 16-42、`GetDownloadPath` 296、`GetConvertPath` 364）；`src/view/nas/nas_item.py:126-190`；`Setting.SaveNameWithJM` `setting.py:186`；`setting_view.py:169` |
 | 下载状态机 / 完成触发 | `src/view/download/download_status.py`（SetNewStatus 22、DownloadCompleteCallBack 235） |
 | 下载入库 / 恢复 | `src/view/download/download_view.py`（AddDownload 196、Init 138）、`download_db.py` |
 | 请求 / 底层重试 | `src/server/server.py:250-286`、`src/server/req.py:712-726`、`src/server/error.py` |

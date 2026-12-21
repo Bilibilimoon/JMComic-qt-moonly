@@ -145,9 +145,8 @@ class NasUploadItem(QtTaskBase):
         if self.curPreUpIndex not in downloadInfo.epsInfo:
             return Str.CvWaitDown, params
         epsInfo = downloadInfo.epsInfo[self.curPreUpIndex]
-        from view.download.download_item import DownloadItem
+        from view.download.download_item import DownloadItem, DownloadEpsItem, BuildBookDirName, SaveNameType
         assert isinstance(downloadInfo, DownloadItem)
-        from view.download.download_item import DownloadEpsItem
         assert isinstance(epsInfo, DownloadEpsItem)
         if not epsInfo.epsTitle:
             return Str.CvWaitDown, params
@@ -162,18 +161,26 @@ class NasUploadItem(QtTaskBase):
         if nasInfo.is_waifu2x:
             srcDir = os.path.join(downloadInfo.convertPath, ToolUtil.GetCanSaveName(epsInfo.epsTitle))
 
-        desPath = os.path.join(os.path.join(Setting.GetCachePath(), "zip"), ToolUtil.GetCanSaveName(downloadInfo.title))
+        # NAS 原命名一直只用书名（不加作者）；带 JM 号时同样只在最前拼 [JM{bookId}]，遵循 SaveNameWithJM
+        withJM = bool(Setting.SaveNameWithJM.value)
+        if withJM:
+            bookName = BuildBookDirName(downloadInfo.title, "", downloadInfo.bookId,
+                                        SaveNameType.Default, True)
+        else:
+            # 关闭时严格保持旧 NAS 命名：书名清洗后为空也不套用下载目录的 bookId 回退
+            bookName = ToolUtil.GetCanSaveName(downloadInfo.title)
+        desPath = os.path.join(os.path.join(Setting.GetCachePath(), "zip"), bookName)
 
         if self.curPreUpIndex == 0:
-            desFile = os.path.join(desPath, "{}.zip".format(ToolUtil.GetCanSaveName(downloadInfo.title)))
+            desFile = os.path.join(desPath, "{}.zip".format(bookName))
         else:
-            desFile = os.path.join(desPath, "{}_{}.zip".format(ToolUtil.GetCanSaveName(downloadInfo.title),
+            desFile = os.path.join(desPath, "{}_{}.zip".format(bookName,
                                                                self.curPreUpIndex + 1))
         # 不单独新增目录
         if nasInfo.dir_index == 0:
             upPath = nasInfo.path + "/"
         elif nasInfo.dir_index == 1:
-            upPath = nasInfo.path + "/" + ToolUtil.GetCanSaveName(downloadInfo.title) + "/"
+            upPath = nasInfo.path + "/" + bookName + "/"
             desFile = os.path.join(desPath, "{}.zip".format(ToolUtil.GetCanSaveName(epsInfo.epsTitle)))
         else :
             tick = int(time.time())

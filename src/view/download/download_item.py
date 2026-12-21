@@ -13,6 +13,35 @@ class SaveNameType:
     AuthorDir = 2
 
 
+def BuildBookDirName(title, author, bookId, saveNameType, withJM=False):
+    """按 SaveNameType 生成书名目录名（纯函数，不读 Setting）。
+
+    withJM=False 时与旧的 GetDownloadPath 命名逐字一致；
+    withJM=True 时把 "[JM{bookId}] " 拼在最前，再整体 GetCanSaveName（前缀不会被 83 字符截断掉）。
+    返回相对路径；AuthorDir 模式可能含 "作者/书名" 或 "default/书名" 两层。
+    """
+    safeTitle = ToolUtil.GetCanSaveName(title) or str(bookId)
+    safeAuthor = ToolUtil.GetCanSaveName(author) if author else ""
+    jmPrefix = "[JM{}] ".format(bookId) if withJM else ""
+
+    if saveNameType == SaveNameType.AuthorDir:
+        # 作者名单独目录：作者|default/<书名目录>
+        if withJM:
+            bookName = ToolUtil.GetCanSaveName(jmPrefix + title) or safeTitle
+        else:
+            bookName = safeTitle
+        return os.path.join(safeAuthor or "default", bookName)
+
+    if saveNameType == SaveNameType.AuthorAndTitle:
+        # 作者和书名同一目录：[作者]书名；带 JM 号时前缀在最前（无作者同 Default）
+        if safeAuthor:
+            return ToolUtil.GetCanSaveName(jmPrefix + "[{}]".format(author) + title) or safeTitle
+        return ToolUtil.GetCanSaveName(jmPrefix + title) or safeTitle
+
+    # Default（以及未知模式，沿用旧逻辑的默认分支）：书名
+    return ToolUtil.GetCanSaveName(jmPrefix + title) or safeTitle
+
+
 class DownloadItem(QtTaskBase):
     Success = Str.Success
     Downloading = Str.Downloading
@@ -269,40 +298,20 @@ class DownloadItem(QtTaskBase):
         if not self.curDownloadEpsInfo.epsTitle:
             return self.curDownloadEpsInfo.epsId, 0, "", True
 
-        safeTitle = ToolUtil.GetCanSaveName(self.title) or str(self.bookId)
-        safeAuthor = ToolUtil.GetCanSaveName(self.author) if self.author else ""
-
+        # 新记录：两条路径都为空时用同一书名目录一次算出 savePath 与 convertPath
         if not self.savePath and Setting.SavePath.value:
             path = os.path.join(Setting.SavePath.value, config.SavePathDir)
-            path2 = os.path.join(path, safeTitle)
-            self.savePath = os.path.join(path2, "original")
-            if Setting.SaveNameType.value == SaveNameType.AuthorAndTitle:
-                if safeAuthor:
-                    dirName = ToolUtil.GetCanSaveName("[{}]".format(self.author) + self.title) or safeTitle
-                    path2 = os.path.join(path, dirName)
-                    self.savePath = os.path.join(path2, "original")
-            elif Setting.SaveNameType.value == SaveNameType.AuthorDir:
-                if safeAuthor:
-                    path2 = os.path.join(path, os.path.join(safeAuthor, safeTitle))
-                else:
-                    path2 = os.path.join(path, os.path.join("default", safeTitle))
-                self.savePath = os.path.join(path2, "original")
+            bookDirName = BuildBookDirName(self.title, self.author, self.bookId,
+                                           Setting.SaveNameType.value,
+                                           bool(Setting.SaveNameWithJM.value))
+            bookPath = os.path.join(path, bookDirName)
+            self.savePath = os.path.join(bookPath, "original")
+            if not self.convertPath:
+                self.convertPath = os.path.join(bookPath, "waifu2x")
 
-        if not self.convertPath and Setting.SavePath.value:
-            path = os.path.join(Setting.SavePath.value, config.SavePathDir)
-            path2 = os.path.join(path, safeTitle)
-            self.convertPath = os.path.join(path2, "waifu2x")
-            if Setting.SaveNameType.value == SaveNameType.AuthorAndTitle:
-                if safeAuthor:
-                    dirName = ToolUtil.GetCanSaveName("[{}]".format(self.author) + self.title) or safeTitle
-                    path2 = os.path.join(path, dirName)
-                    self.convertPath = os.path.join(path2, "waifu2x")
-            elif Setting.SaveNameType.value == SaveNameType.AuthorDir:
-                if safeAuthor:
-                    path2 = os.path.join(path, os.path.join(safeAuthor, safeTitle))
-                else:
-                    path2 = os.path.join(path, os.path.join("default", safeTitle))
-                self.convertPath = os.path.join(path2, "waifu2x")
+        # 旧记录 savePath 已入库但 convertPath 为空：不能按当前开关重拼书名目录，只从父目录推导
+        if not self.convertPath and self.savePath:
+            self.convertPath = os.path.join(os.path.dirname(self.savePath), "waifu2x")
 
         convertPath = os.path.join(self.savePath, ToolUtil.GetCanSaveName(self.curDownloadEpsInfo.epsTitle))
         savePath = os.path.join(convertPath, "{:04}".format(self.curDownloadEpsInfo.curPreDownloadIndex + 1))
@@ -354,8 +363,9 @@ class DownloadItem(QtTaskBase):
 
     def GetConvertPath(self):
 
-        if not self.convertPath and Setting.SavePath.value:
-            self.convertPath = self.savePath.replace("original", "waifu2x")
+        if not self.convertPath and self.savePath:
+            # 基于目录推导，避免书名里含 original 时被误替换
+            self.convertPath = os.path.join(os.path.dirname(self.savePath), "waifu2x")
             # path = os.path.join(Setting.SavePath.value, config.SavePathDir)
             # path2 = os.path.join(path, ToolUtil.GetCanSaveName(self.title))
             # self.convertPath = os.path.join(path2, "waifu2x")

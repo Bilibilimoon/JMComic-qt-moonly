@@ -44,6 +44,8 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
 
         # 先追加“获取信息失败重试次数”控件，再创建/连接绑定，使其纳入统一的保存与回填机制
         self.InitDownloadRetrySection()
+        # 同样在创建绑定前追加“下载目录名带 JM 号”开关
+        self.InitSaveNameWithJMOption()
         self._settingBindings = self._CreateSettingBindings()
         self._modelBindings = (
             (Setting.LookModelName, self.readModelName),
@@ -161,6 +163,25 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         # 实例化后即使尚未调用 InitSetting，数值框也先显示当前生效值
         try:
             self.infoRetrySpin.setValue(int(Setting.GetInfoRetryCount.value))
+        except Exception:
+            pass
+
+    def InitSaveNameWithJMOption(self):
+        """在“下载与缓存”的命名方式单选之后追加“下载目录名带 JM 号”开关
+
+        用代码追加而不是改 .ui 文件：放在 frame_15 的 verticalLayout_19 末尾（saveNameButton2 之后）。
+        """
+        self.saveNameWithJMBox = QtWidgets.QCheckBox(self.frame_15)
+        self.saveNameWithJMBox.setObjectName("saveNameWithJMBox")
+        self.saveNameWithJMBox.setText("下载目录名带 JM 号（如 [JM422866] 作品名）")
+        self.saveNameWithJMBox.setToolTip(
+            "开启后，仅书名目录会带 JM 号（如 [JM422866] 作品名）；章节目录、图片文件名不变。\n"
+            "默认开启，可随时关闭；关闭后新下载恢复原命名。\n"
+            "旧目录/旧记录不变（不迁移、不改名），继续按原路径使用。")
+        self.verticalLayout_19.addWidget(self.saveNameWithJMBox)
+        # 实例化后即使尚未调用 InitSetting，也先显示当前生效值
+        try:
+            self.saveNameWithJMBox.setChecked(bool(Setting.SaveNameWithJM.value))
         except Exception:
             pass
 
@@ -443,6 +464,7 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
             BindRadio(Setting.IsHttpProxy, self.proxyGroup, (self.proxy0, self.proxy1, self.proxy2, self.proxy3)),
             BindRadio(Setting.SaveNameType, self.saveNameGroup,
                       (self.saveNameButton0, self.saveNameButton1, self.saveNameButton2)),
+            BindCheck(Setting.SaveNameWithJM, self.saveNameWithJMBox),
             BindRadio(Setting.ShowCloseType, self.showCloseButtonGroup, (self.showCloseButton0, self.showCloseButton1)),
             BindCheck(Setting.IsUseScaleFactor, self.mainScaleBox),
             BindCheck(Setting.IsUpdate, self.checkBox_IsUpdate),

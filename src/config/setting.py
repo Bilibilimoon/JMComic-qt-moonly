@@ -182,6 +182,8 @@ class Setting:
     IsInitSave = SettingValue("DownloadSetting", 0, False)
     SavePath = SettingValue("DownloadSetting", "", False)
     SaveNameType = SettingValue("DownloadSetting", 0, False)
+    # 新下载的书名目录是否带 [JM{bookId}] 前缀（默认 1=开；不影响旧记录/旧目录）
+    SaveNameWithJM = SettingValue("DownloadSetting", 1, False)
     IsOpenMemCache = SettingValue("DownloadSetting", 1, False)
     MemCacheSize = SettingValue("DownloadSetting", 512, False)
     IsOpenDiskCache = SettingValue("DownloadSetting", 0, False)
