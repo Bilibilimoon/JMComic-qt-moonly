@@ -6,7 +6,7 @@ from config import config
 
 
 class SettingValue:
-    def __init__(self, tag, defaultV, isNeedReset, des=None):
+    def __init__(self, tag, defaultV, isNeedReset, des=None, minV=None, maxV=None):
         self.tag = tag                 # 分类
         self._value = defaultV          # 生效值
         self.setV = defaultV           # 设置的值
@@ -15,6 +15,8 @@ class SettingValue:
         self.des = des          # 描述
         self.autoValue = 0      # 选自动时，自动生效的值
         self.name = ""
+        self.minV = minV        # 可选下限（仅数值类型设置生效）
+        self.maxV = maxV        # 可选上限（仅数值类型设置生效）
 
     def __lt__(self, other):
         raise OverflowError
@@ -31,8 +33,22 @@ class SettingValue:
     def value(self):
         return self._value
 
+    def _ClampValue(self, value):
+        # 只有显式声明了上下限的设置才参与数值夹取；无界设置保持原值与原类型（如 bool 开关）
+        if self.minV is None and self.maxV is None:
+            return value
+        if isinstance(value, bool):
+            value = int(value)
+        if isinstance(value, int):
+            if self.minV is not None and value < self.minV:
+                value = self.minV
+            if self.maxV is not None and value > self.maxV:
+                value = self.maxV
+        return value
+
     def InitValue(self, value, name):
         value = self.GetSettingV(value, self.defaultV)
+        value = self._ClampValue(value)
         self._value = value
         self.setV = value
         self.name = name
@@ -86,6 +102,7 @@ class SettingValue:
         return self.des[self._value]
 
     def SetValue(self, value):
+        value = self._ClampValue(value)
         if self.setV == value and self._value == value:
             return
 
@@ -171,6 +188,8 @@ class Setting:
     DiskCacheSize = SettingValue("DownloadSetting", 10240, False)
     DiskCacheDay = SettingValue("DownloadSetting", 30, False)
     DownloadConvertFmt = SettingValue("DownloadSetting", "", False)
+    # 获取信息失败自动重试次数：0=不重试，默认 2，范围 0..10；无需重启，下次点“获取信息”时生效
+    GetInfoRetryCount = SettingValue("DownloadSetting", 2, False, minV=0, maxV=10)
 
     # Waifu2x设置
     SelectEncodeGpu = SettingValue("Waifu2xSetting", "", True)

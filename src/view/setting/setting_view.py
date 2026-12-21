@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QFileDialog, QScroller, QScrollerProperties, QTool
 
 from config import config
 from config.setting import Setting, SettingValue
+from component.box.wheel_spin_box import WheelSpinBox
 from interface.ui_setting_new import Ui_SettingNew
 from qt_owner import QtOwner
 from tools.log import Log
@@ -41,6 +42,8 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         for index in range(1, self.fontSize.count()):
             self.fontSize.setItemData(index, self.fontSize.itemText(index))
 
+        # 先追加“获取信息失败重试次数”控件，再创建/连接绑定，使其纳入统一的保存与回填机制
+        self.InitDownloadRetrySection()
         self._settingBindings = self._CreateSettingBindings()
         self._modelBindings = (
             (Setting.LookModelName, self.readModelName),
@@ -123,6 +126,43 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         hLayout.addWidget(self.importConfigButton)
         hLayout.addStretch(1)
         self.verticalLayout_4.addWidget(frame)
+
+    def InitDownloadRetrySection(self):
+        """在“下载与缓存”区块末尾追加“获取信息失败重试次数”设置行
+
+        与 InitBackupSection 相同，用代码追加控件而不是改 .ui 文件，避免与上游界面改动冲突。
+        """
+        frame = QtWidgets.QFrame(self.scrollAreaWidgetContents)
+        frame.setObjectName("infoRetryFrame")
+        frame.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
+        frame.setFrameShadow(QtWidgets.QFrame.Shadow.Raised)
+        hLayout = QtWidgets.QHBoxLayout(frame)
+        hLayout.setContentsMargins(14, 12, 14, 12)
+        hLayout.setSpacing(10)
+
+        self.infoRetryFrame = frame
+        self.infoRetryLabel = QtWidgets.QLabel("获取信息失败重试次数", frame)
+        self.infoRetryLabel.setObjectName("infoRetryLabel")
+        self.infoRetrySpin = WheelSpinBox(frame)
+        self.infoRetrySpin.setObjectName("infoRetrySpin")
+        self.infoRetrySpin.setMinimumWidth(100)
+        self.infoRetrySpin.setRange(0, 10)
+        self.infoRetrySpin.setValue(2)
+        tip = ("批量下载窗口点击“获取信息”失败时，每本书最多自动重试的轮数"
+               "（0 表示不重试，默认 2，最多 10）。\n"
+               "仅重试网络、超时、解析等临时性失败；未找到书籍、空白章节、离线模式不重试。\n"
+               "第 1 次重试前等待 1 秒，第 2 次等待 2 秒……无需重启，下次点“获取信息”时生效。")
+        self.infoRetryLabel.setToolTip(tip)
+        self.infoRetrySpin.setToolTip(tip)
+        hLayout.addWidget(self.infoRetryLabel)
+        hLayout.addWidget(self.infoRetrySpin)
+        hLayout.addStretch(1)
+        self.verticalLayout_4.addWidget(frame)
+        # 实例化后即使尚未调用 InitSetting，数值框也先显示当前生效值
+        try:
+            self.infoRetrySpin.setValue(int(Setting.GetInfoRetryCount.value))
+        except Exception:
+            pass
 
     @staticmethod
     def GetBackupFileMap():
@@ -447,6 +487,7 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
             BindSpin(Setting.MemCacheSize, self.memBox, after_save=lambda: self._UpdateTaskCacheSetting()),
             BindSpin(Setting.DiskCacheSize, self.diskBox, after_save=lambda: self._UpdateTaskCacheSetting()),
             BindSpin(Setting.DiskCacheDay, self.diskDayBox, after_save=lambda: self._UpdateTaskCacheSetting()),
+            BindSpin(Setting.GetInfoRetryCount, self.infoRetrySpin),
             BindSpin(Setting.LookScale, self.readScale, float),
             BindSpin(Setting.CoverLookScale, self.coverScale, float),
             BindSpin(Setting.DownloadScale, self.downScale, float),

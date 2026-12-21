@@ -2,7 +2,7 @@
 
 - 文档版本：v0.1（2026-12-20 初建）
 - 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
-- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；本文所有 `path:line` 以该提交为准
+- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1 改动前文件行号以该提交为准；R1 后 `download_some_view.py`/`setting.py` 行号见 §4.1「实现」，其余未动文件仍按 `cddebc3`。
 - 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
 
 ## 0. 文档定位与维护约定
@@ -18,7 +18,7 @@
   - 运行时结论必须写明是否**实际跑过**：没跑过写 `[未实跑]` / `[待验证]`；尚未写的方案写 `[设计/未实现]`。
   - 禁止把推测写成事实；不确定处写“待确认”，并在 §5 标出需要用户拍板的点。
 - **状态词汇**（§5 统一）：`待确认` → `已确认-未实现` → `实现中` → `已实现-待验证` → `已完成`；取消写 `已取消` 并记原因。
-- **当前验证局限**：调研时系统 Python 的 pip 列表只有 pillow，未见 PySide6 / jmcomic / curl_cffi。之后已在仓库内建 `.venv`（Python 3.11）并安装 `src/requirements_nosr.txt`，实跑了 `script/build_qrc.py` 与 offscreen 导入/实例化（见 §7）。**完整 GUI、登录联网、下载、打包仍未实跑**；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
+- **当前验证局限**：调研时系统 Python 的 pip 列表只有 pillow，未见 PySide6 / jmcomic / curl_cffi。之后已在仓库内建 `.venv`（Python 3.11）并安装 `src/requirements_nosr.txt`，实跑了 `script/build_qrc.py` 与 offscreen 导入/实例化（见 §7）。R1 的 27 个离线用例已通过（§2.4）；**完整 GUI、登录联网、下载、打包仍未实跑**；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
 
 ## 1. 项目速览
 
@@ -74,11 +74,13 @@ python start.py
 - **Windows 的配置目录是相对 cwd 的 `data`**：`data/config.ini`、`data/download.db` 等（`config/setting.py:363-371`；只有 macOS/Linux 走 XDG）。请 `cd src` 再启动，数据落 `src/data/`（已 gitignore）。`[源码证据，未实跑]`
 - 本机现状（2026-12-20）：仓库内 `.venv`（gitignore）已装好 `requirements_nosr.txt`（清华源）；`src/images_rc.py` 已生成；offscreen 已能导入并实例化 `DownloadSomeView`。**还没启动完整 GUI、没联网登录**。源码启动用 `..\.venv\Scripts\python.exe start.py`（cwd=`src`）。
 
-### 2.4 手测清单（没有自动化测试）
+### 2.4 自动化测试与手测清单
 
-- 启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → “下载”。
-- 失败复现：断网/关代理；或临时加日志（不提交）；`Setting.LogIndex=2` 时看 `logs/` 请求日志。
-- 观察点：是否 3 个并发请求；`totalLabel` 的 `(成功/总数)`；按钮禁用/恢复；重复点“获取信息”；切换页面/`Clean` 后是否串台；退出登录（`requestGeneration+1`）后是否卡死。
+- **自动化测试（2026-12-20 起）**：`tests/test_download_some_retry.py`（R1，27 用例；unittest + offscreen + 伪造 `AddHttpTask`/`BookMgr`，不联网、配置写临时目录，且用 symbol 级隔离避免污染真实 `data/`）。仓库根目录运行：
+  `$env:QT_QPA_PLATFORM='offscreen'; .\.venv\Scripts\python.exe -m unittest discover -s tests -v`
+  预期末尾 `Ran 27 tests ... OK`；stderr 的 `QFontDatabase: Cannot find font directory ...` 是本机 `.venv` 无字体目录的环境告警，不影响结果。
+- **手测（R1，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。
+- 手测观察点：是否 3 并发；失败后是否等 1s 显示“正在重试 (1/2)”、`(成功/总数)`；设置页改 0/1/2/3 是否生效；按钮禁用/恢复；重复点“获取信息”；切换页面/`Clean` 后是否串台；退出登录（`requestGeneration+1`）后是否卡死。
 - 每轮手测在 §7 记一行：日期、操作、结果、未覆盖项。
 
 ## 3. 架构地图与关键调用链
@@ -154,12 +156,27 @@ python start.py
 - `GetBookInfoReq2`（`server/req.py:712-726`）：`GET {GlobalConfig.GetApiUrl()}/album/?lang=CN|TW&comicName=&id=<bookId>`；默认 API 域 `https://www.cdnbtd.cc`（`global_config.py:44-47,160-179`）；**`resetCnt=0`、`resetUrl=[]` → 实际只尝试 1 次，没有重试**（`server.py:250-286,292`）。处理器 `GetBookInfoReq2Handler`（`user_handler.py:610-643`）：HTTP≠200 或 JSON `code≠200` → `Status.Error`；解析异常 → `ParseError`；成功 → `BookMgr.UpdateBookInfo`。
 - 失败状态值（`tools/str.py`、`tools/status.py`、`server/error.py:17-31`）：网络类 `1005 NetError`、`1021 TimeOut`、`1022 ConnectErr`、`1024 ResetErr`、`1034 DnsError`、`1035 EchError`、`1036 SNIError`、`1023 SSLErr`；`1003 Error`（HTTP 非 200 / API code≠200）；`1010 ParseError`；`1027 OfflineModel`；语义类 `1009 NotFoundBook`、`1031 SpaceEps`。全部可由 `Str.GetStr(st)` 显示（`Str.Reload` 有映射）；`1037 Resetting` 已有文案“正在重试”。
 
-设计要点（**未实现，等用户确认轮次/次数/间隔**）：
-1. `SomeItem` 加 `retryCount`（如 `retryCount=0`）；`Start()` 对 `epsLen<=0` 清零；只在 `OpenBookBack` 失败分支决定是否重试。可重试 = 网络类 + `ParseError`（可选 `Status.Error` 的 5xx/429，但当前 handler 未保留 HTTP 码）；**不重试** = `NotFoundBook`、`SpaceEps`、`OfflineModel`。
-2. 退避用 `QTimer.singleShot`（或一个 QTimer tick）1s→2s→4s，上限 2-3 次；到点把 bookId `append` 回 `loadingBook` 队尾再 `StartGetBookInfo()`；期间 `item.st = Str.Resetting`（或新增 `Str` 枚举）并 `UpdateTable`。**不 sleep、不放并发**（保持 3 槽）。
-3. `completeNum` 改成“未终态计数”：只终态减（或在调度重试时立刻补回），保持 `completeNum == 排队 + 在途 + 等待重试`；否则中途归零会提前 `SetEnable(True)`，重试回调再减成负数。
-4. 防串台/卡死：`Start`、`Clean` 时 `self._loadSeq += 1`；定时器回调和 `OpenBookBack` 先校验 seq 与 `bookId in allBookInfo`；`Clean` 要停止挂起的 QTimer、重置 `completeNum`；建议一轮超时兜底（`requestGeneration` 变化会丢回调 `task_http.py:51-55`，回调异常被吞 60-61）。
-5. 先例：`local_favorite_view.py:337-388` 的 `updateRetryMap`（逐书 <2 次 + 回队尾，串行、无延迟）；`DownloadView` 的 1s `QTimer` 泵（`download_view.py:49-55`）。
+设计（**用户已确认 2026-12-20**；已实现 2026-12-20）：
+1. **范围**：只改“获取信息”；不动下载逻辑。只重试失败项；**不重试** `NotFoundBook`/`SpaceEps`/`OfflineModel`；其余失败（网络/超时/DNS/TLS/解析/接口 `Status.Error`）可重试。
+2. **轮次与间隔**：首轮处理全部 `epsLen<=0` 的号码；本轮全部有结果后，若仍有可重试失败项 → 等 1 秒 → 只重试这些失败项（第 1 次重试）→ 再等 2 秒 → 仍失败的重试（第 2 次）……**每次重试间隔比上次多加 1 秒**；默认每本最多 **2 轮重试**（首次 + 2 次重试 = 最多 3 次尝试）。重试轮数由设置项 `Setting.GetInfoRetryCount` 控制（`DownloadSetting` 分类，默认 2；0=不重试；设置页“下载与缓存”可调，无需重启）。
+3. **状态显示**：重试等待/进行期间状态列显示 `正在重试 (r/max)`（`Str.Resetting` 已有“正在重试”文案 + 计数），最终失败保留最后错误状态；`(成功/总数)` 随成功数更新；期间 `SetEnable(False)`，结束/停止后 `SetEnable(True)`。
+4. **并发**：保持 3 个槽位（每轮照旧先调 `StartGetBookInfo()` 3 次）；不 sleep，不卡界面。
+5. **completeNum / 防串台**：用轮次计数/终态记账保证“重试调度后不会提前归零或提前 `SetEnable(True)`”；`Start`/`Clean`/`SwitchCurrent(bookList)` 用轮次 token 使旧回调/旧定时器失效并停掉 `QTimer`；`Clean()` 重置 `completeNum`/`loadingBook`/轮次；重开“获取信息”从第 1 轮重新计数。
+6. 先例：`local_favorite_view.py:337-388` 的 `updateRetryMap`；`DownloadView` 的 1s `QTimer` 泵（`download_view.py:49-55`）。
+7. **验证**：新增 `tests/test_download_some_retry.py`（unittest + offscreen + 伪造 `AddHttpTask`/`BookMgr`）覆盖：首轮全成功不重试；临时失败重试成功；重试耗尽停止；不可重试集合不重试；可配置轮数（含 0）；`Clean`/`SwitchCurrent`/重开不串台；状态列/总数/按钮。
+
+实现（2026-12-20，impl-r1；verify-r1 独立验证；行号以工作区最终文件为准）：
+- 常量（`download_some_view.py:26-34`）：`INFO_RETRY_INTERVAL_STEP_MS=1000`（实际等待 `基准×轮次`，即 1s、2s、…；测试 patch 小值）、`INFO_RETRY_MIN=0`、`INFO_RETRY_MAX=10`、`INFO_RETRY_DEFAULT=2`、`INFO_NO_RETRY_STATUS=(Str.NotFoundBook, Str.SpaceEps, Str.OfflineModel)`。
+- `SomeItem` 新增 `retrying/retryRound/retryMax`；`UpdateTable`（`:143`）在 `retrying` 时显示 `Str.GetStr(Str.Resetting) + " (r/max)"`，否则显示 `Str.GetStr(st)`；`Start()`（`:185`）重置这些标记、读取 `Setting.GetInfoRetryCount.value`（夹 0..10）作 `_retryMax`。
+- 新增状态：`_loadSeq`（批次令牌）、`_retryMax/_retryRound`、`_retryPending`、`_roundPending`（本轮已发未回数）、`_inflight`（在途 bookId 集合）、单发 `_retryTimer` + `_retryTimerToken`。`completeNum` 只在成功或终态失败（不可重试/重试耗尽）时减；重试等待/进行期间保持 >0。
+- 流程：`StartGetBookInfo()`（`:296`）取队首；本地 `BookMgr` 命中直接成功；否则 `AddHttpTask(req.GetBookInfoReq2(bookId), partial(self.OpenBookBack, token=self._loadSeq), bookId)`。`OpenBookBack(raw, bookId, token=None)`（`:327`）：token 不匹配 / 重复 / 非在途 → 直接丢弃；成功 → 写 title/epsLen 并扣数；可重试失败 → `_retryPending.append`（暂不扣 completeNum）；不可重试 → 显错并扣数；`raw` 非 dict 或缺合法 `st` → 按 `Str.ParseError` 可重试；`Ok` 但 `BookMgr` 无数据/无章节 → `NotFoundBook`/`SpaceEps`。
+- `_OnRoundDrained()`（`:264`）：本轮 `_roundPending==0` 且无排队后决策。还可重试且 `_retryRound < _retryMax` → `_retryRound += 1`、pending 项状态“正在重试 (r/max)”、`_retryTimer.start(1000×r)`；到点 `_OnRetryTimeout()`（`:247`）只把 `_retryPending` 重新入队并泵 3 次（保持 3 并发）。轮次耗尽 → pending 项转终态（扣 `completeNum`、恢复最后错误）、清零、`UpdateTotalLabel()`、`SetEnable(True)`；`completeNum` 不一致时有 Log.Warn 并归零兜底。
+- `_CancelLoadTasks()`（`:230`）：`_loadSeq += 1`、停表、清 `loadingBook/completeBook/_retryPending/_inflight/_roundPending/completeNum`；`Start()` 与 `Clean()` 都调用。`Clean()` 另 `SetEnable(True)`；`SwitchCurrent(bookList)` 沿用 `Clean()+AddBookInfo()`；`AddBookInfo` 末尾补 `UpdateTotalLabel()`。
+- 兼容：旧式 `OpenBookBack(raw, bookId)` 直接调用仍可用（token=None）；`Download()` 未改（仍只看 `epsLen>0`）。
+- 设置：`setting.py` 的 `SettingValue` 增加可选 `minV/maxV` 与 `_ClampValue`（仅显式有界设置才夹取；无界设置行为/类型不变 → `IsForbidTag/IsForbidCategory/IsForbidTitle` 仍为 bool）；新增 `Setting.GetInfoRetryCount = SettingValue("DownloadSetting", 2, False, minV=0, maxV=10)`（`:188`）。
+- 设置页：`setting_view.py` 新增 `InitDownloadRetrySection()`（`:130`；`__init__` 在 `_CreateSettingBindings()` 之前调用；在下载区末尾、备份区之前追加 `infoRetryFrame`：`infoRetryLabel`“获取信息失败重试次数” + `infoRetrySpin` WheelSpinBox 0..10 + tooltip），`_CreateSettingBindings` 加 `BindSpin(Setting.GetInfoRetryCount, self.infoRetrySpin)`；沿用既有即时保存/回填。文案为硬编码简体（与 `InitBackupSection` 一致，不参与多语言）；tooltip 说明“无需重启，下次点‘获取信息’时生效”。
+- 测试：`tests/test_download_some_retry.py` 27 用例（unittest + offscreen，临时配置隔离，不联网）覆盖 §2.4；`[实跑]` `Ran 27 tests in ~2.3s OK`（lead 重跑确认）。
+- 未做/已知限制：未做联网真机手测；`TaskHttp.HandlerTask` 在登出（`requestGeneration` 变化）时丢弃回调，极端情况仍可能停在禁用态（原有限制）；回调异常路径按 `ParseError` 处理且不重试。
 
 ### 4.2 R2：下载文件名可选加 JM 号
 
@@ -169,6 +186,14 @@ python start.py
 - 兼容：`savePath` 已入 `download.db`（`download_db.py:90-105`），**之后不再重算** → 旧记录不受开关影响；不要改名/搬迁既有目录（续传依赖同路径）。`DelRecordingAndFile` 用 `commonpath` 校验（`download_view.py:565-581`）；NAS 上传用 `downloadInfo.savePath`（`nas_item.py:155`）；本地阅读靠导入下载目录，均不依赖固定书名。
 - 加开关（详见 §3.6）：`Setting.SaveNameWithJM = SettingValue("DownloadSetting", 0, False)` → `setting_view._CreateSettingBindings()` 加 `BindCheck(...)` → 控件（代码追加或改 `ui/ui_setting_new.ui` 重生成）。
 - 约束：三种 `SaveNameType` 与 `convertPath` 两段（272-305）抽同一 helper；`[JM{id}]` 前缀；只改书名目录、不动章节目录与图片名（`[设计/待确认]`）。
+
+设计调研（design-r2，2026-12-20；**待用户确认**，未实现）：
+- 唯一改动点：`DownloadItem.GetDownloadPath()`（`download_item.py:267-309`）。把 272-305 的三种 `SaveNameType` 分支抽成纯函数（如 `BuildBookDirName(title, author, bookId, saveNameType, withJM)`）；`GetDownloadPath` 用返回值同时拼 `commies/<bookDir>/original` 与 `commies/<bookDir>/waifu2x`（同时设 `savePath`/`convertPath`）；`GetConvertPath` 维持只读。附带：旧 fallback `savePath.replace("original","waifu2x")`（`:358`）有误替换隐患，建议顺手改 `os.path.join(os.path.dirname(self.savePath), "waifu2x")`。
+- 候选命名（前缀拼在整段书名前，再 `GetCanSaveName`）：`[JM{bookId}] {title}`。`SaveNameType=0` → `commies/[JM{id}] 书名/{original,waifu2x}/章节/0001.jpg`；`=1` → `commies/[JM{id}] [作者]书名/...`（无作者同 0）；`=2` → `commies/{作者|default}/[JM{id}] 书名/...`；章节目录与图片名不动；waifu2x 兄弟目录自动跟随同一书名目录。
+- 设置：`Setting.SaveNameWithJM = SettingValue("DownloadSetting", 0, False)`（默认 0=关，即时生效）；设置页放在 `frame_15` 的 `verticalLayout_19` 末尾（`saveNameButton2` 之后），用动态追加 `QCheckBox` + `BindCheck`（不改 .ui；文案硬编码简体，同 `InitBackupSection` 先例）。
+- 兼容：`savePath/convertPath` 入 DB 后不重算 → 旧记录/旧目录不受开关影响；开关只影响之后第一次算路径的新任务。多章节书导入本地阅读时书架标题取书名目录 basename，会带 `[JMxxx] ` 前缀（`task_local.py:363`）；NAS 远端目录/zip 名仍用原 `title`（`nas_item.py:165-177`）不变。
+- 风险：同名不同 bookId 的旧目录（无前缀）可能串书；开开关后分目录；“长书名比关时少约 11 字”；书名本身含 `[JM...]` 只做拼接；前缀以 `[` 开头，Default/AuthorAndTitle 分支避开 Windows 保留名（AuthorDir 的 author 既有风险不变）。
+- 待用户确认（4 问）：① 加在哪层（建议仅书名目录）；② 格式（建议 `[JM{id}] {title}` 前缀）；③ 默认开关（建议默认关）；④ 旧目录是否迁移（建议不改名、不迁移）。附带确认：本地阅读书架标题保持带前缀、NAS 远端目录不变。
 
 ### 4.3 R3：下载后 EPUB 导出
 
@@ -192,13 +217,13 @@ python start.py
 
 | 编号 | 需求 | 状态 | 方案 / 结论 | 下一步 / 待确认 |
 |---|---|---|---|---|
-| R1 | 批量下载窗口“获取信息”失败后有限次自动重试 | **已提交用户确认**（4 问待答）；**未开始实现** | 提案：按轮次，全部号码首轮后仅重试失败项；每本最多 2 轮重试（共 3 次尝试），间隔 1s→2s；只重试网络/超时/DNS/TLS/解析/接口错误，**不重试** `NotFoundBook`/`SpaceEps`/`OfflineModel`；重试中状态列“正在重试 (1/2)”；常量写文件顶部；保持 3 并发；`Clean`/重开用轮次 token+定时器清理 + `completeNum` 终态记账 | 用户拍板：次数（2 轮？）、间隔（1s/2s？）、不重试集合、常量 vs 设置项；确认后实现并测 |
-| R2 | 下载文件名称可选加 JM 号 | 待确认/设计 | 见 §4.2：`Setting.SaveNameWithJM` + `DownloadItem.GetDownloadPath` 统一 `[JM{id}] {title}` 前缀（防 83 字截断）；旧记录不改名 | 确认：只改书名目录还是也改章节/文件名；命名格式；默认开关 |
+| R1 | 批量下载窗口“获取信息”失败后有限次自动重试 | **已实现-待验证**（2026-12-20 实现；27 离线用例 + 独立验证 PASS；真机手测待做） | 已确认方案见 §4.1「设计」；实现细节见 §4.1「实现」：`Setting.GetInfoRetryCount`（默认 2，0..10，设置页“下载与缓存”可调）；重试中状态“正在重试 (r/max)”；只重试临时性失败 | 用户真机手测（设置页改次数、断网看重试）→ 无问题则标“已完成”；有 bug 回修 |
+| R2 | 下载文件名称可选加 JM 号 | **待用户确认**（design-r2 设计调研完成，未实现） | 见 §4.2「设计调研」：`Setting.SaveNameWithJM`（默认关）+ `DownloadItem.GetDownloadPath` 抽 helper，`[JM{id}] {title}` 前缀加在书名目录；旧记录不改名不迁移 | 向用户确认 4 问：加在哪层、格式、默认开关、旧目录是否迁移；确认后实现 |
 | R3 | 下载后可选导出 EPUB | 待讨论方案 | 见 §4.3：无现成实现；`zipfile`+Pillow 新模块；`SetNewStatus(Success)` 触发 + 右键手动；数据 `DownloadItem`+`epsInfo`+本地图片 | 确认：自动/手动、输出目录、图片转码、元数据是否补网络请求 |
 | R4 | MCP 服务 | 较后阶段（未开始） | 见 §4.4；优先 in-process；`src/server/mcp/` | R1-R3 稳定后再启动 |
 
 - 已确定前提：R1-R4 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）。
-- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 方案已提交用户确认（轮次/次数/间隔等待定），在确认前不要自行选定参数开始实现。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 设计调研完成、待用户确认；R3 待讨论；R4 较后。
 
 ## 6. 开发约定与坑
 
@@ -221,8 +246,8 @@ python start.py
 
 ### 6.3 状态 / 数据
 
-- `completeNum` 是“未终态计数”，不是“在途数”；任何重试改动必须维持 `completeNum == 排队 + 在途 + 等待重试` 的未完成书数，**只终态减**。`Clean()` 目前不清它、不取消在途任务——做 R1 时一并处理。
-- `completeNum>0` 但 `loadingBook` 空且无在途 = 现有代码会静默卡死（按钮一直禁用）。加超时/计数核对兜底。
+- `completeNum` 是“未终态计数”，不是“在途数”；R1 实现做到“只在成功或终态失败（不可重试/重试耗尽）时减”，重试等待/进行期间保持 >0（改这块前先读 §4.1「实现」）。`Clean()`/`Start()` 现通过 `_CancelLoadTasks()` 递增 `_loadSeq`、停 `_retryTimer`、清空记账；旧回调靠 token 丢弃。
+- `completeNum>0` 但 `loadingBook` 空且无在途时，R1 在 `_OnRoundDrained()` 有 Log.Warn + 归零兜底；**登出导致 `TaskHttp.HandlerTask` 丢回调仍无超时**（原有限制，极端情况下会停在禁用态）。
 - `SwitchCurrent(bookList)` 只 `Clean`+`AddBookInfo` 不 `Start`；`DownloadView.someDownButton` 的 `clicked(bool)` → `bookList=False` → 不清空已有列表。别误以为点按钮就自动开始。
 - `DownloadSomeView` 表格无右键菜单（`SelectMenu` 空）；表头 `Sort` 后 `rowCount` 由 `UpdateTableRow` 维护；更新行用 `UpdateTable(bookId)`。
 - `BookMgr` 不持久化：重启后详情/标签/简介丢失，只能用 `DownloadItem` 与本地文件。`DownloadItem.savePath` 入 DB 后固定 → 命名改动只影响新下载。
@@ -243,21 +268,25 @@ python start.py
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-20 | R1 验证 | verify-r1 独立验证 **PASS**：复跑 27 tests OK；20 个对抗场景 + 200 seeds fuzz + 真实 `TaskHttp` 回调链 + 设置 8 项检查 + compileall/import；未发现阻塞缺陷。非阻塞观察：O1 跨轮旧回调（真实 `HandlerTask._TakeTask` 原子消费，不可达）、O2 登出丢回调无超时（原有限制）、O3 `SwitchCurrent(bookList=False)` 原语义保留、O4 新控件文案硬编码中文（同备份区先例） | `verify-r1` 报告 2026-12-20；验证前后 `git diff` 一致 |
+| 2026-12-20 | R1 实现 | impl-r1 实现 R1：`download_some_view.py` 轮次重试（间隔 1s 递增、3 并发、token 防串台、状态“正在重试 (r/max)”）；`setting.py` 新 `Setting.GetInfoRetryCount`（默认 2，0..10）；`setting_view.py` 下载区新数值框；新增 `tests/test_download_some_retry.py` 27 用例。lead 复核 + verify-r1 独立验证 | `unittest`: 27 tests OK；未做真机手测 |
+| 2026-12-20 | R2 设计 | design-r2 只读设计调研：命名统一落点、`[JM{id}] {title}` 前缀、`SaveNameWithJM`、旧数据兼容、风险、4 个待确认问题（见 §4.2） | 只读；待用户确认 |
+| 2026-12-20 | 需求 | 用户确认 R1：每本默认 2 轮重试、间隔每次重试 +1 秒、不重试 NotFoundBook/SpaceEps/OfflineModel、重试次数改为设置页可调；R1 进入实现 | 用户确认（2026-12-20 21:40） |
 | 2026-12-20 | 环境 | 建 `.venv`（Python 3.11），清华源装 `src/requirements_nosr.txt`：PySide6 6.9.3、jmcomic 2.6.20、curl_cffi 0.16.3 等（未装 sr-vulkan） | `pip` exit 0；`import PySide6, jmcomic` 输出版本 OK |
 | 2026-12-20 | 环境 | 运行 `script/build_qrc.py` 生成 `src/images_rc.py`；offscreen 导入 `DownloadSomeView` 并实例化 + `AddBookInfo(['123','456'])`（2 行）；只产生字体目录告警 | 各命令 exit 0；`totalLabel` 为空因未调 `Str.Reload`，状态列为空同理 |
 | 2026-12-20 | 文档 | 建立 `docs/moonly/DEVELOPMENT.md`：项目速览、环境/构建、架构与调用链、R1-R4 要点、需求状态、约定与坑、接手清单 | 只读静态调研；**未运行项目** |
 | 2026-12-20 | 调研 | 确认需求背景：误 fork 的 `hect0x7/JMComic-Crawler-Python` 路线已废弃，改用本仓库；`jmcomic==2.6.20` 仅 `JmCryptoTool` 解密 | `git remote -v`；`src/server/req.py:443-444`、`user_handler.py:1314-1315` |
 | 2026-12-20 | 环境 | 记录 HEAD `cddebc3`（2026-12-14）与浅克隆（`rev-list --count HEAD`=1，`.git/shallow`）；完整历史待补 | `git rev-parse --is-shallow-repository` |
 | 待补 | 环境 | 补全 git 历史（上次完整下载遇网络中断） | 未做 |
-| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息） | 未做（依赖/导入/实例化已通过） |
+| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息）；R1 真机手测 | 未做（依赖/导入/实例化/27 离线测试已通过） |
 
 ## 8. 给下一个 agent 的接手清单
 
-- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1 参数未定前不要直接实现）。
+- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1 已确认并实现；R2 方案待用户确认，未确认前不要直接实现）。
 - [ ] 查 git：`git status`、`git log -1`；当前应在 `moonly`；不要动 `main`/upstream，不要 force push。
 - [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
-- [ ] 从 R1 开始：先与 lead/用户确认“次数/间隔/状态文案”；按 §4.1 改 `download_some_view.py`（+`SomeItem`），加 `_loadSeq`/定时器清理/`completeNum` 终态记账；按 §2.4 手测；完成后更新 §5 状态与 §7 日志。
-- [ ] R2：确认命名格式/范围；改 `setting.py` 新 `SettingValue` + `setting_view.py` 绑定（+控件）+ `download_item.GetDownloadPath` helper；手测 3 种 `SaveNameType` × 开关。
+- [x] R1（2026-12-20 已实现；27 离线用例通过；待用户真机手测）：代码见 §4.1「实现」；新提交后 §4.1「现状」的旧行号可能再漂移，以函数名为准。
+- [ ] R2：先向用户确认 §4.2「设计调研」的 4 问；确认后改 `setting.py`（`Setting.SaveNameWithJM`）+ `setting_view.py` + `download_item.GetDownloadPath` 的 helper + 新增测试；手测 3 种 SaveNameType × 开关。
 - [ ] R3：先和用户讨论 §4.3 待确认项；新建独立导出模块；在 `SetNewStatus(Success)` 与下载页右键接入；用阅读器验证 EPUB。
 - [ ] MCP 前先读 §4.4；协议逻辑不要写进 `view/`。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
@@ -267,7 +296,7 @@ python start.py
 
 | 想改什么 | 去哪里 |
 |---|---|
-| 批量下载窗口 / 自动重试 | `src/view/download/download_some_view.py`（Start 153 / StartGetBookInfo 177 / OpenBookBack 199 / Download 277） |
+| 批量下载窗口 / 自动重试 | `src/view/download/download_some_view.py`（R1 后：Start 185 / StartGetBookInfo 296 / OpenBookBack 327 / Download 457；实现说明见 §4.1） |
 | 下载命名 | `src/view/download/download_item.py:267-309,355-378`；`src/tools/tool.py:486-488` |
 | 下载状态机 / 完成触发 | `src/view/download/download_status.py`（SetNewStatus 22、DownloadCompleteCallBack 235） |
 | 下载入库 / 恢复 | `src/view/download/download_view.py`（AddDownload 196、Init 138）、`download_db.py` |
