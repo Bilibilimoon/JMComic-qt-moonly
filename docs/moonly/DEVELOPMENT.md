@@ -214,13 +214,66 @@ R2 实现约定（2026-12-21，待实现）：
 - 测试：新增 `tests/test_download_name_jm.py` 21 用例（helper 3 模式×作者×开关矩阵且与旧逻辑逐字对比、非法字符/超长/空标题、`GetDownloadPath`/`GetConvertPath`、旧记录不重算、设置默认开/旧配置/持久化、设置页 checkbox 绑定/回填/重开/R1 控件、NAS 3 dir_index×开/关×首章/非首章×zip/cbz 24 组、本地阅读标题）；`[实跑]` 全套 `Ran 48 tests OK`（27 R1 + 21 R2，约 2.6s）。
 - 用户确认过的旧目录策略：本次**不迁移、不改名**；旧本子以后另做整理（见 §5 R2-后续）。
 
-### 4.3 R3：下载后 EPUB 导出
+### 4.3 R3：下载后 EPUB 导出（每章一本，原图+超分双版本）
 
-- 现状：**全仓没有 epub/pdf/cbz 导出，也没有 PDF 库**（requirements 无）。相关只有：`TaskUpload.MakeZipFile`（NAS 上传打 zip/cbz，`task_upload.py:137-207`，cbz 附 `ComicInfo.xml`：`tool.py:1539-1579`）与 `download_format_widget.py`（**图片格式转换规则** `Setting.DownloadConvertFmt`，不是电子书：41-43、122-159；`qt_owner.py:133-185`、`tool.py:557-581`）。
-- 可用数据：`DownloadItem` 的 `bookId/title/author/savePath/epsIds/epsInfo{epsId→epsTitle,picCnt,curPreDownloadIndex}`（DB 持久化 `download_db.py:22-55,122-172`）；图片在 `task.savePath/<GetCanSaveName(epsTitle)>/0001.<ext>`，扩展名不定 → 扫目录按 `AllUseFormat`（`tool.py:52-53`）。`BookMgr` 的 `pageInfo.des`/`tagList` 等仅本进程有（重启即空）；封面缓存 `<Setting.GetCachePath()>/cover/<bookId>.<ext>`。
-- 触发点：`DownloadStatus.SetNewStatus(task, task.Success)`（`download_status.py:22-42`）收口所有成功路径 → `QTimer.singleShot(0, ...)` 延后执行；`SetNewStatus` 同状态提前 return（不重复触发）。重启恢复的 `Success` 不走这里 → 在 `DownloadView.SelectMenu`（`download_view.py:292-384`）加“导出 EPUB”手动项。
-- 方案：新模块 `src/tools/epub_export.py` 或 `src/task/task_epub.py`，只用 `zipfile` + 已有 Pillow：`mimetype` 第一条 `ZIP_STORED` → `META-INF/container.xml` → `OEBPS/content.opf`（`dc:title/creator/language/identifier`，有 `BookMgr` 时加 `dc:description`/`dc:subject`）→ `nav.xhtml`(+`toc.ncx`) → 每章 XHTML + `images/`；webp/gif/jxl/avif 用 Pillow 转 JPEG/PNG（动图取首帧）；后台线程导出 → 临时文件 + `os.replace` → 主线程 `QtOwner().ShowMsg`；失败不改下载状态。新增 `Setting.EpubAfterDownload`（默认 0）+ 可选导出目录。
-- 待用户确认：自动导出还是仅手动、输出位置、整本/单章、图片转码兼容、是否补抓元数据。`[待讨论]`
+**状态：用户已确认方案（2026-12-21 21:49 初答 + 21:57 补充确认）；待实现 / 待验证。**
+
+#### 用户确认（2026-12-21）
+- 触发：**自动 + 右键手动**；下载页右键 `导出 EPUB（每章）` 可导旧书/重导。
+- 自动开关：**默认开** `Setting.EpubAutoAfterDownload = SettingValue("DownloadSetting", 1, False)`（即时生效）。
+- 粒度：**每章一本 EPUB**；来源自定义原话 **“原图和超分之后的各一份”** → 每章两个 EPUB：**原图版** + **超分版**（`_超分`）。
+- 输出：`书目录下 epub/ 子目录`（用户先选“书目录内同名”，二次确认选 `epub/` 子目录）。
+- 自动时机：**逐章即导**（该章下载完→原图版；该章超分完→超分版；不等整本）；超分未开/未完成/失败时**先只导原图版，之后超分完成再自动补导超分版**，不主动启动超分。
+- 图片策略：**智能保留**（见下）；原图版只读 `original/`，超分版只读 `waifu2x/`。
+- 元数据：**不额外联网**；封面：**不用书封面，直接用本章第一页**（超分版用超分第一页）；标题 `<书名> - <章名>`（超分版加“（超分）”）。
+- 版式：**可重排单页 + 从右往左**。
+- 已存在同名：**直接覆盖**（同目录临时文件 + `os.replace` 原子；被占用提示关闭阅读器后重试，旧文件保留）。
+- 失败：**不影响下载状态，只弹提示**；自动成功静默（只写日志）、自动失败提示，手动开始+汇总提示。
+- 范围：**只导已下载完成章节；缺图/坏图/空章跳过并提示，整本无有效图才报错**。
+- 旧书：**不自动，旧书右键手动导**（重启后不自动补导）。
+
+#### 文件布局与命名
+```
+commies/[JM422866] 作品名/
+  original/第1话/0001.jpg ...
+  waifu2x/第1话/0001.jpg ...
+  epub/
+    [JM422866] 作品名 - 第1话.epub        ← 原图版（读 original/）
+    [JM422866] 作品名 - 第1话_超分.epub   ← 超分版（读 waifu2x/）
+```
+- 文件名 = `<书目录 basename> - <safe(epsTitle)>[_超分].epub`；书目录 basename 跟 `SaveNameWithJM`（默认带 `[JM…]`）；epsTitle 空/非法 → `第{epsId+1}话`；**分别对书名/章名 `GetCanSaveName` 后再拼**（不要对整串做 83 字截断，否则会切掉章名）；`_超分` 在截断后加；重名/过长须有保护（追加 `({epsId+1})` 或总长预算，Windows 260 路径限制）；正常输入下则是上面格式。书名目录 basename 为空时回退 `GetCanSaveName(task.title)` 或 bookId。
+- 为什么 `epub/`：`DelRecordingAndFile`（`download_view.py:554-585`）删书目录时一并清理；`ClickOpenFilePath`（`:403`）看得见；本地阅读 `TaskLocal.ParseBookInfoByDirRecursion2`（`task_local.py:378-414`）只认图片/zip/cbz，忽略 `epub/`；NAS 按 `original/<eps>` 打包（`nas_item.py:154,161`）不受影响。**别放 `original/<章>/` / `waifu2x/<章>/`**：`TaskUpload.MakeZipFile`（`task_upload.py:191-197`）会 `os.scandir` 所有文件进 NAS 章 zip。
+
+#### 自动触发点（不能用整本 Success 判章）
+- 原图版：`DownloadStatus.DownloadCompleteCallBack` Ok 分支（`download_status.py:235-249`）**和** `DownloadStCallBack` 的 `st == Str.Cache` 分支（`:207-215`）——`DownloadSucCallBack()` 前保存 `epsId = task.curDownloadEpsId`，调用并 `SetNewStatus/UpdateTaskDB` 后查该章 `info.isDownloadComplete()` 首达 true → `_OnEpsProgress(task, epsId)`。两处都要挂（命中缓存图片走 Cache 分支）。
+- 超分版：`DownloadStatus.AddItemConvertBack` 的 `st == Status.Ok` 分支（`:277-296`）——`ConvertSucCallBack(tick)` 前保存 `epsId = task.curConvertEpsId`，调用后查该章 `info.isConvertComplete()` 首达 true **且** `waifu2x/<safe epsTitle>/0001..picCnt` 齐全 → 排队 `_超分`。不要看 `newState == ConvertSuccess`（那只在全书所有章转换完才来）。
+- `_OnEpsProgress(task, epsId)`：GUI 线程；`Setting.EpubAutoAfterDownload` 为 0 则 return；`info.isDownloadComplete()`→原图版；`info.isConvertComplete()`→超分版；`SkipCurEps` 的空章不导（已从 epsIds 移除）；重启 `LoadDownload`/`RepairData` 不挂钩 → 旧书不自动导，补下载新章只导新章。
+- 去重：排队 key=`(bookId, epsId, variant)`（original / waifu2x）；`TaskEpub` 的 active 集合在 GUI 线程入队时置；运行中再次触发可记 rerun 或忽略；自动导若已有输出可跳过（manual 强制覆盖）。
+
+#### 手动入口
+- `DownloadView.SelectMenu`（`download_view.py:292-384`）新增 `导出 EPUB（每章）`：单选区（`:344-371`）与多选区（`:372-377`）都可显示并遍历 selectedRows；对每个 `bookId` 的 `sorted(task.epsIds, key=int)`：`info.isDownloadComplete()` → 原图版；`info.isConvertComplete()` 且 `waifu2x` 该章图齐全 → 超分版；未完成章跳过；**不触发下载/超分**。全部直接覆盖已有同名 EPUB。
+- 提示：开始 “已开始导出 EPUB：原图 a 章、超分 b 章”；全部完成汇总 “EPUB 导出完成（原图 a / 超分 b）”；没有可导的 → “没有可导出的已完成章节”；失败 `ShowErrOne`（`QtOwner().ShowErrOne` 主线程）。自动成功 `Log.Info`、自动失败 `ShowErrOne`；手动有开始+汇总 `ShowMsg`。
+
+#### EPUB 内容与结构（EPUB 3.0 + NCX；每章一本）
+- `mimetype` 必须是 ZIP 第一条 `ZIP_STORED`、内容恰为 `application/epub+zip`（20 字节）、无 extra；然后 `META-INF/container.xml` → `OEBPS/content.opf`；`nav.xhtml`（`properties="nav"`）+ `toc.ncx`；`style.css`；`text/page-0001.xhtml`…；`images/p0001.<ext>`…（ZIP 内路径全 ASCII 且全局唯一）。
+- `content.opf` version 3.0：`dc:identifier` = `urn:jmcomic:{bookId}:{epsId}`（超分版 `:waifu2x`）；`dc:title` = `<书名> - <章名>`（超分版加“（超分）”）；`dc:creator` 有则加（`task.author` / BookMgr author）；`dc:language` = `zh-CN`；`dc:description`/`dc:subject` 仅当本轮内存 `BookMgr` 有（无网络请求）；`dcterms:modified` UTC `YYYY-MM-DDTHH:MM:SSZ`（必需）；manifest 每项文件必须存在；spine `page-progression-direction="rtl" toc="ncx"`。
+- **封面 = 本章第一页**：不加额外 cover.xhtml；第一张图片 manifest 加 `properties="cover-image"`（+ 兼容 `<meta name="cover" content="..."/>`），spine 第一项就是第一页；超分版用超分第 1 页。
+- 每页一个 XHTML（可重排，`page-progression-direction="rtl"`），`<img>` 指向 `../images/...`；CSS 置 `html,body{margin:0;padding:0}` `img{display:block;width:100%;height:auto;margin:0 auto}`；`nav.xhtml`/`toc.ncx` 单章一条：章名 → 第一页。
+- XML 文本必须转义（`& < >` 等）并剔除 XML 1.0 非法控制字符（标题/作者/简介可能含）；用 `xml.etree.ElementTree` 自检每个 XML 可解析。
+- 图片 **智能保留**：JPG/PNG 原样直通（不改源文件）；静态 GIF 保留；WebP/JXL/AVIF/BMP/APNG → JPEG（quality=90，`ImageOps.exif_transpose` 转正、丢 EXIF，动图取首帧，RGBA/P 白底合成）；直通 JPEG 若 EXIF orientation≠1 也转码；`im.load()`/坏图/`MAX_IMAGE_PIXELS` 失败 → 跳过并记 warning。JXL/AVIF 需先 import `pillow_jxl` / `pillow_avif`（照 `tool.py:584-589`）。只读源目录，**绝不改原图**。
+- 原子写：目标同目录 `.part-<uuid>` → `zipfile` close → `os.replace`；`finally` 清临时；失败旧 EPUB 原样保留。被阅读器占用时 `os.replace` 抛 `PermissionError` → 提示 “EPUB 文件被占用，请关闭阅读器后重试”（旧文件保留）。
+- 缺图/坏图/空章：跳过并记 warnings；**该章无有效图片** → 报错（不建目标）。**超分版要求该章 `waifu2x` 图齐全**，不完整不自动导（可记日志）；原图版按跳过规则。
+
+#### 线程 / 设置 / 建议接口
+- 新 `src/tools/epub_export.py`（纯 Python，无 Qt，可单测）：如 `BuildEpub(imagePaths, outPath, *, title, chapterTitle, bookId, epsId, variant, author="", description="", tags=None, ...) -> EpubResult`；辅助 `ListChapterImages(root, epsTitle, picCnt) -> [abs paths]`、`BuildEpubPath(savePath, epsTitle, epsId, variant)`、`HasCompleteChapterImages(root, epsTitle, picCnt)`；`EpubResult(path, pages, converted, skipped, warnings, size)`。实现者可按此调整命名，但要在本节「实现」回填实际签名。
+- 新 `src/task/task_epub.py`（照 `TaskUpload`：`TaskBase` + `threading.Thread` + `Queue`；`qt_task.py:18-34` `QtTaskQObject` 加 `epubBack = Signal(int, int, str)` 及 `QtTaskBase.AddEpubTask(...)`）。单个后台 worker 串行队列；主线程建不可变快照（图片绝对路径、outPath、元数据），worker 只读快照/文件，**不碰 DownloadItem/BookMgr/Setting/QtOwner**；信号回主线程提示；`TaskEpub.Stop()` 挂 `main_view.Close()`（`:534-549`）；每页检查 stop；去重 key。
+- `Setting.EpubAutoAfterDownload` 默认 1；设置页在 `frame_15.verticalLayout_19` 的 `saveNameWithJMBox` 后加 QCheckBox（照 `InitSaveNameWithJMOption` 先例，动态控件/`BindCheck`），文案含“下载完成后自动导出 EPUB（每章一本，原图与超分各一份）”；tooltip 说明逐章即导、`epub/` 子目录、旧书不自动补导可右键；不改 .ui。菜单文案可用 `Str` 新枚举（补 `InitText` 默认中文）或硬编码中文（同设置页新控件先例）；不要求改 .ts。
+- 测试 `tests/test_epub_export.py`（unittest + offscreen + 临时目录，Pillow 造最小图）：mimetype 首条/STORED/20 字节；container/opf/nav/ncx/xhtml 可解析；id/title/creator/language/RTL/toc 断言；每页 XHTML 与图片数量/顺序；智能保留 JPG/PNG + 转换 WebP/动图首帧 + 坏图/缺图/空章；每章两版命名、`epub/` 路径、超分版缺失不导；钩子 `_OnEpsProgress`/直接 `DownloadStatus` 触发（mock `TaskEpub`）覆盖两个 DownloadSuc 调用点与 Convert 回调；`EpubAutoAfterDownload` 默认 1/关；手动 `ClickExportEpub`；覆盖与失败不改下载状态；Windows 占用或 mock `os.replace` 抛错旧文件保留；源图 sha256 不变；无 BookMgr/无封面仍合法；旧书不自动。
+
+#### 待办 / 边界
+- 不做（MVP 外）：固定版式 FXL、整本合并 EPUB、独立输出目录、联网补元数据、自动启动超分、进度条/取消按钮、旧书启动补导、导出历史 DB。
+- 既有边界：`TaskLocal.ParseBookInfoByDirRecursion2` 忽略 `epub/` 需测试确认；`epub/` 与 `original/` 不受 NAS 影响；`DelRecordingAndFile` 会一起删 EPUB（用户已知，符合“书目录内”）；大章节转码耗时在后台串行，无进度条。
+- 估计 900–1200 行（含测试）；1 个实现子智能体 + 1 个独立验证；实现完成回填「实现」段并更新 §5/§7/§8。
 
 ### 4.4 R4：MCP 服务（较后阶段）
 
@@ -239,11 +292,11 @@ R2 实现约定（2026-12-21，待实现）：
 | R1 | 批量下载窗口“获取信息”失败后有限次自动重试 | **已实现-待验证**（2026-12-20 实现；27 离线用例 + 独立验证 PASS；真机手测待做） | 已确认方案见 §4.1「设计」；实现细节见 §4.1「实现」：`Setting.GetInfoRetryCount`（默认 2，0..10，设置页“下载与缓存”可调）；重试中状态“正在重试 (r/max)”；只重试临时性失败 | 用户真机手测（设置页改次数、断网看重试）→ 无问题则标“已完成”；有 bug 回修 |
 | R2 | 下载文件名称可选加 JM 号 | **已实现-待验证**（2026-12-21 实现；27+21=48 离线用例 + 独立验证 PASS；真机手测待做） | 确认：仅书名目录、`[JM{id}] 作品名`、**默认开**、旧目录/旧记录本次不迁移、NAS 远端目录/整本 zip 加 JM（章节 zip 不加）、本地书架标题保留前缀。实现见 §4.2「实现」：`Setting.SaveNameWithJM` + `BuildBookDirName` + `GetDownloadPath/GetConvertPath` + `setting_view` checkbox + `nas_item` | 用户真机手测（新下载目录名带 JM、设置页开关、NAS 上传、本地书架标题）→ 无问题则标“已完成”；有 bug 回修。旧本子整理见 R2-后续 |
 | R2-后续 | 重新整理现有下载的本子（旧目录/旧记录加 JM 号） | **待排期**（2026-12-21 用户提出以后需要；本次不做） | 用户原话：“现在先暂时不动旧目录，但是之后我应该会需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去”。需另设计迁移/整理方案（改名、download.db 更新、续传路径、重名/中断） | R2 完成后再与用户讨论；不要擅自改旧目录 |
-| R3 | 下载后可选导出 EPUB | 待讨论方案 | 见 §4.3：无现成实现；`zipfile`+Pillow 新模块；`SetNewStatus(Success)` 触发 + 右键手动；数据 `DownloadItem`+`epsInfo`+本地图片 | 确认：自动/手动、输出目录、图片转码、元数据是否补网络请求 |
+| R3 | 下载后导出 EPUB（每章一本，原图+超分各一份） | **已确认-未实现**（2026-12-21 用户确认方案；待实现/验证） | 见 §4.3：自动+右键手动；自动开关**默认开**；逐章即导；原图版/`_超分`版；`<书目录>/epub/<书名目录名> - <章名>[_超分].epub`；智能保留图片；可重排单页 RTL；封面=本章第一页；原子覆盖；失败不影响下载状态 | 派实现 → 独立验证 → 更新 §4.3「实现」/§5/§7；真机手测 |
 | R4 | MCP 服务 | 较后阶段（未开始） | 见 §4.4；优先 in-process；`src/server/mcp/` | R1-R3 稳定后再启动 |
 
 - 已确定前提：R1-R4 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）。
-- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 方案已确认（2026-12-21）实现中；R2-后续（旧下载整理）待排期；R3 待讨论；R4 较后。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待排期；R3 方案已确认（2026-12-21）待实现；R4 较后。
 
 ## 6. 开发约定与坑
 
@@ -280,6 +333,7 @@ R2 实现约定（2026-12-21，待实现）：
 - `DownloadSomeEditView` 只识别 `jm(\d+)`（先转小写），最多 1000 个；输出 4 种 mode（`download_some_output_view.py:39-41`）。
 - `Setting.GetCachePath()` Windows 下 = `<SavePath>/cache`；`SavePath` 为空时下载 `DownloadInit` 返回 Error。
 - `download_format_widget` 不是“导出格式”，是图片格式转换（`DownloadConvertFmt`）；别把 EPUB 设置混进去。
+- **R3 EPUB**：放 `<书目录>/epub/`，不要放 `original/<章>/` / `waifu2x/<章>/`（`TaskUpload.MakeZipFile` 的 `os.scandir` 会把所有文件打进 NAS 章 zip）；`TaskLocal` 本地阅读扫描只认图片/zip/cbz，会忽略 `epub/`；`DelRecordingAndFile` 会连 `epub/` 一起删。
 - PyInstaller `-w` 无控制台；调试看 `logs/`（`Setting.LogIndex=2`）和 `QtOwner().ShowMsg`。
 - 文档行号会随提交漂移：改代码后刷新本文引用。
 
@@ -289,6 +343,8 @@ R2 实现约定（2026-12-21，待实现）：
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-21 | R3 用户确认 | 用户 21:49 答 12 问：自动+手动、自动默认开、**每章一本**、书目录内同名、智能保留、来源**“原图和超分之后的各一份”**、不联网、可重排单页 RTL、直接覆盖、失败不影响下载状态、只导已完成章、旧书不自动；21:57 答 5 补充：**epub/ 子目录**、**逐章即导**、先原图后超分补齐、自动成功静默、封面=本章第一页 | 用户确认（ask_user_question 两次，2026-12-21 21:49 / 21:57） |
+| 2026-12-21 | R3 设计 | design-r3 只读调研（初版整本方案 + 按用户改选每章/双版本后的修订方案）；确认触发钩子 `DownloadCompleteCallBack`/`DownloadStCallBack(Cache)`/`AddItemConvertBack`、`epub/` 目录避免 NAS zip 误打包、EPUB 3+NCX、原子写与占用 | 只读，未改仓库；最终规格见 §4.3（lead 整合用户确认） |
 | 2026-12-21 | R2 实现 | impl-r1 按用户 2026-12-21 确认实现：`Setting.SaveNameWithJM`（默认 1）+ `BuildBookDirName` helper + `GetDownloadPath/GetConvertPath`（dirname 推导修复）+ 设置页 `saveNameWithJMBox`（frame_15、默认勾选）+ `nas_item.py` 书名目录/整本 zip 名；新增 `tests/test_download_name_jm.py` 21 用例；lead 复核 | `unittest`: 48 tests OK；未做真机手测 |
 | 2026-12-21 | R2 验证 | verify-r1 独立验证 **PASS**：48 tests 复跑；旧 oracle 对比 4776 组、JM 矩阵 15065 checks、DownloadItem 集成 661 checks、NAS 6559 checks、设置 138 checks、本地阅读、静态范围；无阻塞缺陷。记录项：F1 既有 cbz+标题含 `.zip` 的 `replace` 误替换（非 R2 引入，未改）；F2 超长 bookId 前缀截断；F5 AuthorDir 保留名风险（既有） | 验证脚本在 `%TEMP%\jm-r2-verify\`（仓库外）；验证后仓库源文件未变 |
 | 2026-12-20 | R1 验证 | verify-r1 独立验证 **PASS**：复跑 27 tests OK；20 个对抗场景 + 200 seeds fuzz + 真实 `TaskHttp` 回调链 + 设置 8 项检查 + compileall/import；未发现阻塞缺陷。非阻塞观察：O1 跨轮旧回调（真实 `HandlerTask._TakeTask` 原子消费，不可达）、O2 登出丢回调无超时（原有限制）、O3 `SwitchCurrent(bookList=False)` 原语义保留、O4 新控件文案硬编码中文（同备份区先例） | `verify-r1` 报告 2026-12-20；验证前后 `git diff` 一致 |
@@ -305,13 +361,13 @@ R2 实现约定（2026-12-21，待实现）：
 
 ## 8. 给下一个 agent 的接手清单
 
-- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1、R2 已确认并实现；R3 方案待与用户讨论，未确认前不要直接实现）。
+- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1、R2 已确认并实现；R3 方案已确认（§4.3），待实现；R3 细节均已问定，别再自行改规格）。
 - [ ] 查 git：`git status`、`git log -1`；当前应在 `moonly`；不要动 `main`/upstream，不要 force push。
 - [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
 - [x] R1（2026-12-20 已实现；27 离线用例通过；待用户真机手测）：代码见 §4.1「实现」；新提交后 §4.1「现状」的旧行号可能再漂移，以函数名为准。
 - [x] R2（2026-12-21 已实现；48 离线用例 + 独立验证 PASS；待用户真机手测）：见 §4.2「实现」；行号以当前提交为准。
 - [ ] R2-后续：旧本子整理（旧目录/旧记录加 JM 号）——用户 2026-12-21 明确要求“加到计划里”，尚未排期/设计；不要擅自改旧目录。
-- [ ] R3：先和用户讨论 §4.3 待确认项（design-r3 调研中/待问用户）；新建独立导出模块；在 `SetNewStatus(Success)` 与下载页右键接入；用阅读器验证 EPUB。
+- [ ] R3（2026-12-21 用户已确认方案；待实现）：读 §4.3 最终规格（每章一本、原图+超分双版本、`epub/` 子目录、逐章即导、自动开关默认开、封面=本章第一页）；新建 `src/tools/epub_export.py` + `src/task/task_epub.py`，接 `DownloadStatus` 三处钩子、`DownloadView.SelectMenu`、设置页；写离线测试；待实现回填 §4.3「实现」。
 - [ ] MCP 前先读 §4.4；协议逻辑不要写进 `view/`。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
@@ -323,6 +379,7 @@ R2 实现约定（2026-12-21，待实现）：
 | 批量下载窗口 / 自动重试 | `src/view/download/download_some_view.py`（R1 后：Start 185 / StartGetBookInfo 296 / OpenBookBack 327 / Download 457；实现说明见 §4.1） |
 | 下载命名 / JM 号 | `src/view/download/download_item.py`（`BuildBookDirName` 16-42、`GetDownloadPath` 296、`GetConvertPath` 364）；`src/view/nas/nas_item.py:126-190`；`Setting.SaveNameWithJM` `setting.py:186`；`setting_view.py:169` |
 | 下载状态机 / 完成触发 | `src/view/download/download_status.py`（SetNewStatus 22、DownloadCompleteCallBack 235） |
+| R3 EPUB 导出 | `src/tools/epub_export.py`（纯 Python 构建）、`src/task/task_epub.py`（后台队列）、`download_status.py` 的 `_OnEpsProgress` 钩子、`download_view.py` 的 `导出 EPUB（每章）`、`setting.py` `EpubAutoAfterDownload`、`setting_view.py` 新 checkbox |
 | 下载入库 / 恢复 | `src/view/download/download_view.py`（AddDownload 196、Init 138）、`download_db.py` |
 | 请求 / 底层重试 | `src/server/server.py:250-286`、`src/server/req.py:712-726`、`src/server/error.py` |
 | 请求回调 | `src/task/task_http.py`、`src/task/qt_task.py`、`src/server/user_handler.py` |
