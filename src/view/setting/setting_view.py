@@ -46,6 +46,8 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         self.InitDownloadRetrySection()
         # 同样在创建绑定前追加“下载目录名带 JM 号”开关
         self.InitSaveNameWithJMOption()
+        # 再追加“下载完成后自动导出 EPUB”开关（紧随 JM 号开关之后）
+        self.InitEpubAutoAfterDownloadOption()
         self._settingBindings = self._CreateSettingBindings()
         self._modelBindings = (
             (Setting.LookModelName, self.readModelName),
@@ -182,6 +184,27 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         # 实例化后即使尚未调用 InitSetting，也先显示当前生效值
         try:
             self.saveNameWithJMBox.setChecked(bool(Setting.SaveNameWithJM.value))
+        except Exception:
+            pass
+
+    def InitEpubAutoAfterDownloadOption(self):
+        """在“下载目录名带 JM 号”开关之后追加“下载完成后自动导出 EPUB”开关
+
+        用代码追加而不是改 .ui 文件（同 InitSaveNameWithJMOption 先例）：
+        放在 frame_15 的 verticalLayout_19 末尾、saveNameWithJMBox 之后。
+        """
+        self.epubAutoBox = QtWidgets.QCheckBox(self.frame_15)
+        self.epubAutoBox.setObjectName("epubAutoBox")
+        self.epubAutoBox.setText("下载完成后自动导出 EPUB（每章一本，原图与超分各一份）")
+        self.epubAutoBox.setToolTip(
+            "开启后，每章下载完成即导出原图版 EPUB；该章超分完成后自动补导超分版（不主动启动超分）。\n"
+            "输出到书目录下的 epub/ 子目录；超分版文件名带“_超分”，封面用本章第一页。\n"
+            "默认开启，可随时关闭；关闭后不再自动导出（已导出的文件保留）。\n"
+            "旧书/未完成章节不会自动补导，可在下载页右键“导出 EPUB（每章）”手动导出（直接覆盖同名文件）。")
+        self.verticalLayout_19.addWidget(self.epubAutoBox)
+        # 实例化后即使尚未调用 InitSetting，也先显示当前生效值
+        try:
+            self.epubAutoBox.setChecked(bool(Setting.EpubAutoAfterDownload.value))
         except Exception:
             pass
 
@@ -465,6 +488,7 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
             BindRadio(Setting.SaveNameType, self.saveNameGroup,
                       (self.saveNameButton0, self.saveNameButton1, self.saveNameButton2)),
             BindCheck(Setting.SaveNameWithJM, self.saveNameWithJMBox),
+            BindCheck(Setting.EpubAutoAfterDownload, self.epubAutoBox),
             BindRadio(Setting.ShowCloseType, self.showCloseButtonGroup, (self.showCloseButton0, self.showCloseButton1)),
             BindCheck(Setting.IsUseScaleFactor, self.mainScaleBox),
             BindCheck(Setting.IsUpdate, self.checkBox_IsUpdate),

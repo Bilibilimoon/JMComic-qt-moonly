@@ -17,6 +17,7 @@ from server import req, GlobalConfig
 from server.server import Server
 from task.qt_task import QtTaskBase
 from task.task_cache import TaskCache
+from task.task_epub import TaskEpub
 from task.task_multi import TaskMulti
 from task.task_qimage import TaskQImage
 from task.task_waifu2x import TaskWaifu2x
@@ -542,6 +543,7 @@ class MainView(Main, QtTaskBase):
         self.navigationWidget.Stop()
         TaskWaifu2x().Stop()
         TaskQImage().Stop()
+        TaskEpub().Stop()
         # QtReadImgPoolManager().Stop()
         # TaskDownload().Stop()
         TaskMulti().Stop()

@@ -414,7 +414,8 @@ class SettingViewSaveNameWithJMTest(TempConfigCase):
         self.assertEqual(idx, idx2 + 1)
         self.assertGreater(idx, view.verticalLayout_19.indexOf(view.saveNameButton1))
         self.assertGreater(idx, view.verticalLayout_19.indexOf(view.saveNameButton0))
-        self.assertEqual(view.verticalLayout_19.count(), 5)
+        # R2 时：命名方式 3 项 + 原尾部控件 1 项 + JM 开关 = 5；R3 又在 JM 开关后追加 EPUB 自动导出开关 → 6
+        self.assertEqual(view.verticalLayout_19.count(), 6)
         tip = box.toolTip()
         for word in ("JM", "默认", "旧目录", "旧记录", "关闭"):
             self.assertIn(word, tip)

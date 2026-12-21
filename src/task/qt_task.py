@@ -25,6 +25,7 @@ class QtTaskQObject(QObject):
     localBack = Signal(int, int, list)
     localReadBack = Signal(int, int, bytes)
     uploadBack = Signal(int, int, str)
+    epubBack = Signal(int, int, str)
     diskCacheRefresh = Signal()
 
     statuApiBack = Signal(float, int, int, int)
@@ -135,6 +136,16 @@ class QtTaskBase:
         from task.task_upload import TaskUpload
         return TaskUpload().AddLoadReadPicture(nas_id, type, srcDir, desFile, upDirPath, bookId, epsId, backParam, callBack, cleanFlag=cleanFlag or self.__taskFlagId)
 
+    # callBack(st, msg) 或 callBack(st, backParam, msg)；回到主线程调用（epubBack 信号）
+    # 去重 key 默认 (bookId, epsId, variant)；auto=True 且 overwrite=False 时已有输出则跳过
+    def AddEpubTask(self, outPath, imagePaths, metadata=None, bookId="", epsId=0,
+                    variant="original", missingPages=(), auto=False, overwrite=True,
+                    dedupeKey=None, callBack=None, backParam=None, cleanFlag=""):
+        from task.task_epub import TaskEpub
+        return TaskEpub().AddEpubTask(
+            outPath, imagePaths, metadata, bookId=bookId, epsId=epsId, variant=variant,
+            missingPages=missingPages, auto=auto, overwrite=overwrite, dedupeKey=dedupeKey,
+            callBack=callBack, backParam=backParam, cleanFlag=cleanFlag)
     def ClearQImageTaskById(self, taskId):
         from task.task_qimage import TaskQImage
         return TaskQImage().ClearQImageTaskById(taskId)

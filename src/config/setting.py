@@ -192,6 +192,8 @@ class Setting:
     DownloadConvertFmt = SettingValue("DownloadSetting", "", False)
     # 获取信息失败自动重试次数：0=不重试，默认 2，范围 0..10；无需重启，下次点“获取信息”时生效
     GetInfoRetryCount = SettingValue("DownloadSetting", 2, False, minV=0, maxV=10)
+    # 下载完成后自动导出 EPUB（每章一本：原图版 + 超分版各一份；默认 1=开，即时生效）
+    EpubAutoAfterDownload = SettingValue("DownloadSetting", 1, False)
 
     # Waifu2x设置
     SelectEncodeGpu = SettingValue("Waifu2xSetting", "", True)

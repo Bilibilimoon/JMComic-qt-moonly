@@ -1,8 +1,8 @@
 # JMComic-qt-moonly 开发文档
 
-- 文档版本：v0.1（2026-12-20 初建）
+- 文档版本：v0.2（2026-12-20 初建；2026-12-21 R1–R3 实现/验证回填）
 - 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
-- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1 改动前文件行号以该提交为准；R1 后 `download_some_view.py`/`setting.py` 行号见 §4.1「实现」，其余未动文件仍按 `cddebc3`。
+- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；各轮实现后行号见 §4.1/§4.2/§4.3「实现」，其余未动文件仍按 `cddebc3`。
 - 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
 
 ## 0. 文档定位与维护约定
@@ -18,7 +18,7 @@
   - 运行时结论必须写明是否**实际跑过**：没跑过写 `[未实跑]` / `[待验证]`；尚未写的方案写 `[设计/未实现]`。
   - 禁止把推测写成事实；不确定处写“待确认”，并在 §5 标出需要用户拍板的点。
 - **状态词汇**（§5 统一）：`待确认` → `已确认-未实现` → `实现中` → `已实现-待验证` → `已完成`；取消写 `已取消` 并记原因。
-- **当前验证局限**：调研时系统 Python 的 pip 列表只有 pillow，未见 PySide6 / jmcomic / curl_cffi。之后已在仓库内建 `.venv`（Python 3.11）并安装 `src/requirements_nosr.txt`，实跑了 `script/build_qrc.py` 与 offscreen 导入/实例化（见 §7）。R1 的 27 个离线用例已通过（§2.4）；**完整 GUI、登录联网、下载、打包仍未实跑**；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
+- **当前验证局限**：调研时系统 Python 的 pip 列表只有 pillow，未见 PySide6 / jmcomic / curl_cffi。之后已在仓库内建 `.venv`（Python 3.11）并安装 `src/requirements_nosr.txt`，实跑了 `script/build_qrc.py` 与 offscreen 导入/实例化（见 §7）。R1/R2/R3 的 116 个离线用例已通过（§2.4），R1/R2/R3 均经 verify-r1 独立验证 PASS；**完整 GUI、登录联网、下载、EPUB 真实阅读器渲染、打包仍未实跑**；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
 
 ## 1. 项目速览
 
@@ -29,9 +29,9 @@
 | 上游 | `tonquer/JMComic-qt`（remote `upstream`） | `git remote -v` |
 | 本 fork | `Bilibilimoon/JMComic-qt-moonly`（remote `origin`） | `git remote -v` |
 | 本地分支 | `main` = 上游镜像；`moonly` = 个人开发分支（当前检出） | `git branch -a` |
-| HEAD | `cddebc33cc7e18825d91c7d4df43feae6e80e7ff` / 2026-12-14 10:54:39 +0800 / PR #256 | `git log -1` |
-| 分支指向 | 本地 `main`/`moonly`、`origin/main`、`upstream/main` 当前都指向 `cddebc3` | `git rev-parse` |
-| 克隆深度 | **浅克隆**：`--is-shallow-repository`=true，`rev-list --count HEAD`=1，存在 `.git/shallow`；上次完整历史下载遇网络中断，**待补全** | `git rev-parse` / `.git/shallow` |
+| HEAD | `moonly` 最新提交（R1–R3 实现与文档回填；`git log --oneline -6`）；前序：`c99da5c` R3 定案文档、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -6` |
+| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = 最新提交，已推 `origin/moonly`（R3 提交后） | `git rev-parse` |
+| 克隆深度 | **浅克隆**：`--is-shallow-repository`=true，存在 `.git/shallow`（graft `cddebc3` 之后的本轮提交可见）；完整历史仍待补全 | `git rev-parse` / `.git/shallow` |
 
 - 应用版本常量：`src/config/config.py:29-31` 的 `UpdateVersion`/`RealVersion` = `v1.3.8`，`VersionTime` = 2026-11-27。
 - 分支约定：日常开发提交到 `moonly`；`main` 仅作上游镜像同步（如需改动以 lead 决策为准）。
@@ -76,11 +76,13 @@ python start.py
 
 ### 2.4 自动化测试与手测清单
 
-- **自动化测试（2026-12-20 起）**：`tests/test_download_some_retry.py`（R1，27 用例；unittest + offscreen + 伪造 `AddHttpTask`/`BookMgr`，不联网、配置写临时目录，且用 symbol 级隔离避免污染真实 `data/`）。仓库根目录运行：
-- **自动化测试（2026-12-20 起）**：`tests/test_download_some_retry.py`（R1，27 用例）+ `tests/test_download_name_jm.py`（R2，21 用例）；unittest + offscreen + 伪造接口/临时目录隔离，不联网、不读写真实 `data/`。仓库根目录运行：
-  预期末尾 `Ran 27 tests ... OK`；stderr 的 `QFontDatabase: Cannot find font directory ...` 是本机 `.venv` 无字体目录的环境告警，不影响结果。
-  预期末尾 `Ran 48 tests ... OK`（R1 27 + R2 21）；stderr 的 `QFontDatabase: Cannot find font directory ...` 是本机 `.venv` 无字体目录的环境告警，不影响结果。
-- **手测（R1/R2，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。R2：设置 → 下载与缓存 → 保存命名方式下方新开关“下载目录名带 JM 号（默认勾选）”；新下载一本书看 `commies/[JMxxxxx] 书名/original/...`、章节目录与图片名不变；关开关再下一本恢复旧目录；NAS 上传看远端书名目录/整本 zip 名带 JM（按书名建目录时章节 zip 不加）；下载页右键“添加本地书籍”看多章节书书架标题带前缀。
+- **自动化测试（2026-12-20 起；2026-12-21 更新 R3）**：仓库根 `tests/` 共 4 个文件、116 用例（unittest + offscreen + 临时目录隔离；不联网、不读写真实 `data/`）：`tests/test_download_some_retry.py`（R1，27）、`tests/test_download_name_jm.py`（R2，21）、`tests/test_epub_export.py`（R3 纯函数/设置页/TaskEpub，40）、`tests/test_epub_integration.py`（R3 真实 DownloadStatus 钩子/手动入口/边界，28）。仓库根目录运行：
+  ```powershell
+  $env:QT_QPA_PLATFORM='offscreen'; .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
+  ```
+  预期末尾 `Ran 116 tests ... OK`；stderr 的 `QFontDatabase: Cannot find font directory ...` 是本机 `.venv` 无字体目录的环境告警，不影响结果。
+- **手测（R1/R2/R3，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。R2：设置 → 下载与缓存 → 保存命名方式下方新开关“下载目录名带 JM 号（默认勾选）”；新下载一本书看 `commies/[JMxxxxx] 书名/original/...`、章节目录与图片名不变；关开关再下一本恢复旧目录；NAS 上传看远端书名目录/整本 zip 名带 JM（按书名建目录时章节 zip 不加）；下载页右键“添加本地书籍”看多章节书书架标题带前缀。
+  **R3**：设置 → 下载与缓存 → 下载区末尾“下载完成后自动导出 EPUB（每章一本，原图与超分各一份）”（默认勾选）保持开；新下载一本 ≥2 章的书：第 1 章下载完即看 `<书目录>/epub/[JMxxxxx] 书名 - 第1话.epub`（不等整本）；开超分时第 1 章超分完成后再出现 `…_超分.epub`；用阅读器打开看封面=第1页、RTL 翻页、目录；下载页右键“导出 EPUB（每章）”测旧书/重导/覆盖/占用提示；关自动开关再下一章确认不自动；看设置重启回填。`_超分` 版需该章 waifu2x 图齐全。
 - 每轮手测在 §7 记一行：日期、操作、结果、未覆盖项。
 
 ## 3. 架构地图与关键调用链
@@ -94,8 +96,8 @@ python start.py
 | `src/config/` | `config.py` 常量（`ResetDownloadCnt=3`、`ResetDownloadCntDefault=2`、`SavePathDir="commies"`、`CachePathDir="cache"`，8-16）、`setting.py` 可持久化设置、`global_config.py` 远端配置（域名/`Ver=92`） |
 | `src/interface/` | `ui/*.ui` 生成的 UI 类（`pyside6-uic`）；`ui_main.py` 把各 view addWidget 到 `subStackWidget` |
 | `src/server/` | 请求层：`req.py`（`ServerReq` 及 ~50 个子类）、`server.py`（`Server` 单例/asyncio 队列/worker）、`user_handler.py`（`@handler(req.X)` 响应处理器）、`async_loop.py`、`session_pool.py`、`error.py`、`res.py` |
-| `src/task/` | `qt_task.py`（`QtTaskBase`/`QtTaskQObject` 信号/`TaskBase`）、`task_http.py`（`AddHttpTask`）、`task_download.py`（下载队列）、`task_cache.py`（缓存+发 `DownloadBookReq`）、`task_waifu2x.py`、`task_local.py`、`task_upload.py`（NAS，含 zip/cbz） |
-| `src/tools/` | `book.py`（`BookInfo`/`BookPageInfo`/`BookEps`/`BookMgr`）、`tool.py`（解析、`SaveDownloadPicture`、`GetCanSaveName`、`ParseBookInfo2`、`GetComicInfoXml`）、`str.py`（枚举+翻译字典）、`status.py`、`log.py`、`singleton.py` |
+| `src/task/` | `qt_task.py`（`QtTaskBase`/`QtTaskQObject` 信号/`TaskBase`）、`task_http.py`（`AddHttpTask`）、`task_download.py`（下载队列）、`task_cache.py`（缓存+发 `DownloadBookReq`）、`task_waifu2x.py`、`task_local.py`、`task_upload.py`（NAS，含 zip/cbz）、`task_epub.py`（R3 EPUB 串行队列/信号） |
+| `src/tools/` | `book.py`（`BookInfo`/`BookPageInfo`/`BookEps`/`BookMgr`）、`tool.py`（解析、`SaveDownloadPicture`、`GetCanSaveName`、`ParseBookInfo2`、`GetComicInfoXml`）、`str.py`（枚举+翻译字典）、`status.py`、`log.py`、`singleton.py`、`epub_export.py`（R3 纯 Python EPUB 构建） |
 | `src/view/` | 页面控制器：`download/`（本任务主战场）、`setting/`、`info/`、`user/`、`tool/`、`read/`、`search/` 等 |
 | `src/qt_owner.py` | 全局中介：`OpenSomeDownload`(534-536)、`OpenBookInfo`、`downloadView`、`ShowMsg`、`requestGeneration`(95,124-131) |
 | `res/ ui/ translate/ script/ lib/ .github/` | 资源（图标/主题/`tr/*.qm`/各平台打包）、`.ui` 源、`.ts` 源、构建脚本、qjpegxl/qavif DLL、CI/release 工作流 |
@@ -130,6 +132,7 @@ python start.py
 - 状态：`DownloadItem.Success/Downloading/Waiting/Pause/Error/Converting/ConvertSuccess`（`download_item.py:17-24`），显示走 `Str.GetStr`。
 - 已有重试（可参考，非通用）：`DownloadItem.DownloadFailCallBack` 单页 3 次（250-264）；`TaskDownload.HandlerDownload` 元数据 10 次 + 50 次防死循环（240-260）；`DownloadView.failTimer` 60s 重下（需 `Setting.IsReDownload`，`download_view.py:53-55,674-683`）；`DownloadBookReq` 的 `_3x4` 备用地址与 `TryRetrySpacePic`（`req.py:538-563`）。
 - 下载记录：`download.db`（`download_db.py:22-55` 表 `download`/`download_eps`；SQLite，`Setting.GetStatePath()`）。
+- R3 EPUB：`DownloadStatus._OnEpsProgress`（`download_status.py:326`）由下载/超分完成钩子调用 → `_QueueEpubExport`（`:407`）在 GUI 线程扫图/算路径/建不可变快照 → `TaskEpub.AddEpubTask`（`task_epub.py:65`）→ worker `BuildEpub`（`epub_export.py:630`）→ `<书目录>/epub/`。详见 §4.3「实现」。
 
 ### 3.6 配置系统速查
 
@@ -197,7 +200,7 @@ python start.py
 
 **用户确认（2026-12-21，ask_user_question）**：① 仅书名目录（章节/图片文件名不动）；② 格式 `[JM{bookId}] {title}`；③ **默认开**；④ 现在**不迁移**旧目录/旧记录，但用户说“之后…需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去” → 记为 §5 的 R2-后续，本次不做；⑤ 附带：**NAS 远端目录/zip 名也加 JM 号**；**本地书架标题保留 JM 前缀**（多章节书取书名目录 basename，默认开启后自然带前缀 → 不改代码，只验证）。
 - **补充确认（2026-12-21 21:01）**：NAS 章节 zip 不加 JM（`dir_index==1` 时目录下仍是 `第01话.zip`，只有书名目录和整本 zip 名带 JM）；NAS 书名只用 `[JM{id}] 书名`，不跟随 SaveNameType、不加作者。
-R2 实现约定（2026-12-21，待实现）：
+R2 实现约定（2026-12-21；随后已实现，见下）：
 - `Setting.SaveNameWithJM = SettingValue("DownloadSetting", 1, False)`（**默认 1=开**，即时生效）；设置页 `frame_15` 的 `verticalLayout_19` 中 `saveNameButton2` 之后动态追加 `QCheckBox`（如 `saveNameWithJMBox`，文案“下载目录名带 JM 号（如 [JM422866] 作品名）”）+ `BindCheck`；不改 `.ui`。
 - `download_item.py` 抽模块级纯函数（如 `BuildBookDirName(title, author, bookId, saveNameType, withJM)`）：`withJM=False` 必须与旧结果逐字一致；`withJM=True`：=0 `[JM{id}] 书名`、=1 `[JM{id}] [作者]书名`（无作者同 0）、=2 `作者|default/[JM{id}] 书名`；拼完再 `GetCanSaveName`（≤83，前缀在最前）；章节目录与图片名不变。
 - `GetDownloadPath` 在路径为空时计算（同时设 `savePath`/`convertPath`）；若 `savePath` 已有（旧记录）而 `convertPath` 空 → 由 `os.path.dirname(savePath)/waifu2x` 推导（不重新按新开关拼，旧记录不串目录）；`GetConvertPath` fallback 改 `os.path.join(os.path.dirname(self.savePath), "waifu2x")`。
@@ -216,7 +219,7 @@ R2 实现约定（2026-12-21，待实现）：
 
 ### 4.3 R3：下载后 EPUB 导出（每章一本，原图+超分双版本）
 
-**状态：用户已确认方案（2026-12-21 21:49 初答 + 21:57 补充确认）；待实现 / 待验证。**
+**状态：已实现-待验证**（2026-12-21：impl-r3 实现；verify-r1 独立验证 PASS，B1/B2 回修后复验 PASS；`Ran 116 tests OK`；**真机手测待做**）。
 
 #### 用户确认（2026-12-21）
 - 触发：**自动 + 右键手动**；下载页右键 `导出 EPUB（每章）` 可导旧书/重导。
@@ -260,7 +263,7 @@ commies/[JM422866] 作品名/
 - **封面 = 本章第一页**：不加额外 cover.xhtml；第一张图片 manifest 加 `properties="cover-image"`（+ 兼容 `<meta name="cover" content="..."/>`），spine 第一项就是第一页；超分版用超分第 1 页。
 - 每页一个 XHTML（可重排，`page-progression-direction="rtl"`），`<img>` 指向 `../images/...`；CSS 置 `html,body{margin:0;padding:0}` `img{display:block;width:100%;height:auto;margin:0 auto}`；`nav.xhtml`/`toc.ncx` 单章一条：章名 → 第一页。
 - XML 文本必须转义（`& < >` 等）并剔除 XML 1.0 非法控制字符（标题/作者/简介可能含）；用 `xml.etree.ElementTree` 自检每个 XML 可解析。
-- 图片 **智能保留**：JPG/PNG 原样直通（不改源文件）；静态 GIF 保留；WebP/JXL/AVIF/BMP/APNG → JPEG（quality=90，`ImageOps.exif_transpose` 转正、丢 EXIF，动图取首帧，RGBA/P 白底合成）；直通 JPEG 若 EXIF orientation≠1 也转码；`im.load()`/坏图/`MAX_IMAGE_PIXELS` 失败 → 跳过并记 warning。JXL/AVIF 需先 import `pillow_jxl` / `pillow_avif`（照 `tool.py:584-589`）。只读源目录，**绝不改原图**。
+- 图片 **智能保留**：普通 JPG（无旋转 EXIF）与不透明静态 PNG（RGB/L 且无 tRNS）原样直通（字节不变，不改源文件）；静态 GIF 保留；其余 → JPEG（quality=90，`ImageOps.exif_transpose` 转正、丢 EXIF，动图取首帧，透明白底合成）：含旋转 EXIF 的 JPEG；带透明信息的 PNG（RGBA/LA/PA/P、RGB/L+tRNS）；WebP/JXL/AVIF/BMP/APNG。`im.load()`/坏图/`MAX_IMAGE_PIXELS` 失败 → 跳过并记 warning。JXL/AVIF 需先 import `pillow_jxl` / `pillow_avif`（照 `tool.py:584-589`）。只读源目录，**绝不改原图**。
 - 原子写：目标同目录 `.part-<uuid>` → `zipfile` close → `os.replace`；`finally` 清临时；失败旧 EPUB 原样保留。被阅读器占用时 `os.replace` 抛 `PermissionError` → 提示 “EPUB 文件被占用，请关闭阅读器后重试”（旧文件保留）。
 - 缺图/坏图/空章：跳过并记 warnings；**该章无有效图片** → 报错（不建目标）。**超分版要求该章 `waifu2x` 图齐全**，不完整不自动导（可记日志）；原图版按跳过规则。
 
@@ -273,7 +276,19 @@ commies/[JM422866] 作品名/
 #### 待办 / 边界
 - 不做（MVP 外）：固定版式 FXL、整本合并 EPUB、独立输出目录、联网补元数据、自动启动超分、进度条/取消按钮、旧书启动补导、导出历史 DB。
 - 既有边界：`TaskLocal.ParseBookInfoByDirRecursion2` 忽略 `epub/` 需测试确认；`epub/` 与 `original/` 不受 NAS 影响；`DelRecordingAndFile` 会一起删 EPUB（用户已知，符合“书目录内”）；大章节转码耗时在后台串行，无进度条。
-- 估计 900–1200 行（含测试）；1 个实现子智能体 + 1 个独立验证；实现完成回填「实现」段并更新 §5/§7/§8。
+- 实际规模：生产 1004 行（`epub_export.py` 751 + `task_epub.py` 253）+ 新增测试 2905 行（68 用例）；1 个实现子智能体 + 1 个独立验证（初审 + 回修复验）。
+
+实现（2026-12-21，impl-r3；verify-r1 独立验证 + 回修；行号以最终工作区为准）：
+- 新增 `src/tools/epub_export.py`（751 行，纯 Python 无 Qt）：`EpubExportMeta`（:85，`Build(imagePaths, outPath, missingPages=..., cancel_check=...)`）、`EpubResult`（:73）、`EpubExportError`（:60）/`EpubExportCancelled`（:68）、`BuildEpub`（:630）、`BuildEpubPath`（:228）、`ScanChapterImages`（:294）、`ListChapterImages`（:338）、`HasCompleteChapterImages`（:343）、`SafeName`（:135，与 `ToolUtil.GetCanSaveName` 逐字一致，含反斜杠）、`CleanXmlText`/`EscapeXml`（:116/:123）、`BuildEpubIdentifier`（:159：`urn:jmcomic:{bookId}:{epsId}[:waifu2x]`）、`GetEpubDir`（:177）。EPUB3 + NCX：mimetype 首条 STORED 20 字节；每页 XHTML（`dir="rtl"`）+ `style.css` + nav/NCX 单章一条；OPF 的 `dc:title/creator/description/subject`、`dcterms:modified`（UTC）、首图 `cover-image` + `meta name="cover"`；同目录 `.part-<uuid>` + `os.replace` 原子写，占用 → “EPUB 文件被占用，请关闭阅读器后重试”（旧文件保留）；缺图/坏图跳过并记 warnings，全无效报错不建目标。
+- 命名：`BuildEpubPath` → `<书目录>/epub/<书名目录 basename> - <safe(epsTitle)>[_超分].epub`（书名空回退 bookTitle→bookId→JMComic；章名空/清洗后空 → `第{epsId+1}话`）；`_FileNameBudget`（:185）按 Windows MAX_PATH 预算收缩书名/章名、`_超分` 最后加；同名文件已有别的 `dc:identifier` → 追加 ` ({epsId+1})`，再冲突继续编号（`:253-270`）。
+- 图片：`_ProcessChapterImage`（:395）智能保留策略见上；`_FlattenToRGB`（:377）把 RGBA/LA/PA/P 及 RGB/L tRNS 白底合成（B2 回修：`hasAlpha` 纳入 `"transparency" in im.info`）；`_LoadImagePlugins` 尝试 `pillow_jxl`/`pillow_avif`；`_ReadEpubIdentifier`（:215）只读已有目标以判定重名冲突。
+- 后台队列：新增 `src/task/task_epub.py`（253 行，照 TaskUpload）：`QtEpubTask`（:28）、`TaskEpub(TaskBase, QtTaskBase)`（:48，单 worker 串行 Queue，`thread.start()`，连接 `taskObj.epubBack`）、`AddEpubTask`（:65；入队复制 tuple 快照、默认 `dedupeKey=(bookId,epsId,variant)`、`_activeKeys` 判重返回 0、`overwrite=False` 且目标已存在则跳过）、`IsKeyActive`（:139）、`IsBusy`（:143）、`Stop`（:147，置 `_stopEvent` + 哨兵，逐页检查取消）、`Cancel(cleanFlag)`（:152）、`Run`（:173）、`_RunTask`（:191，调 `meta.Build`）、`_FinishTask`（:228，先释 key 再 `epubBack.emit`）、`HandlerTask`（:239，主线程回调并捕获异常，worker 不受影响）；`QtTaskQObject.epubBack = Signal(int, int, str)`（`qt_task.py:28`）、`QtTaskBase.AddEpubTask`（`:141`）；`main_view.Close()` 调 `TaskEpub().Stop()`（`:546`）。
+- 钩子（`download_status.py`）：`_OnEpsProgress`（:326）在自动开关开时，若 `info.isDownloadComplete()` → 排队原图版；若 `info.isConvertComplete()` 且 `_HasWaifu2xImages`（:368）→ 排队超分版（对称：超分完成时若原图版满足且未导会补导）；`DownloadCompleteCallBack` Ok 分支（:256-268）与 `DownloadStCallBack` 的 `st == Str.Cache` 分支（:220-230）都先存 `epsId=task.curDownloadEpsId` 再调 `DownloadSucCallBack`，记 DB/状态后触发；`AddItemConvertBack` Ok 分支（:304-318）存 `curConvertEpsId` 后触发；空章（从 epsIds 移除）不导；重启 `LoadDownload`/`RepairData` 不挂钩。
+- `_QueueEpubExport`（:407）：GUI 线程 `ScanChapterImages` + `_BuildEpubMeta`（:381，`BookMgr().GetBook` 本轮内存信息，不联网）+ `BuildEpubPath`；`auto=True` 已有同名输出则 `Log.Info` 跳过；`TaskEpub().AddEpubTask(..., auto=..., overwrite=not auto, ...)`；自动回调 `_OnAutoEpubBack`（:463：Ok 只 `Log.Info`，失败 `ShowErrOne`）；手动批量 `_OnManualEpubBack`（:473：累计 okOriginal/okWaifu/failed，失败逐条 `ShowErrOne`，全部完成且至少一个成功才 `ShowMsg("EPUB 导出完成（原图 a / 超分 b）")`）。
+- 手动入口：`download_view.SelectMenu`（:293）加 `exportEpubAction = QAction("导出 EPUB（每章）")`（:329），`menu.addAction`（:385，单选/多选都对已选书显示）；`ClickExportEpub`（:468）遍历选中 bookId → 每书 `sorted(task.epsIds, key=int)` → 已完成章原图版；`isConvertComplete()` 且 waifu2x 图齐 → 超分版；未完成跳过、不触发下载/超分；`overwrite=True`；开始提示 “已开始导出 EPUB：原图 a 章、超分 b 章”，无可导 → “没有可导出的已完成章节”，全部活跃/失败 → “EPUB 正在导出中，请稍候”/“未能创建导出任务”；逐条失败 `ShowErrOne`，至少成功才汇总。
+- 设置/UI：`setting.py:196` `EpubAutoAfterDownload = SettingValue("DownloadSetting", 1, False)`（默认开、即时生效；旧配置缺 key 取默认 1）；`setting_view.py:190` `InitEpubAutoAfterDownloadOption()`（`__init__` :50 调用）在 `frame_15.verticalLayout_19` 的 `saveNameWithJMBox` 后加 `epubAutoBox`（QCheckBox，文案“下载完成后自动导出 EPUB（每章一本，原图与超分各一份）”，tooltip 说明逐章即导/epub 子目录/旧书手动）；`_CreateSettingBindings`（:491）`BindCheck`；未改 .ui 与 Str（硬编码中文，同备份区/`saveNameWithJMBox` 先例）。
+- 测试：`tests/test_epub_export.py` 40 用例 + `tests/test_epub_integration.py` 28 用例（共 68；`tests/test_download_name_jm.py` 仅断言设置项数 5→6）。`[实跑]` 全套 `Ran 116 tests in ~5.0s OK`（lead 复跑 exit 0）。verify-r1 独立验证：全量 116 tests；结构 591 checks；图片 126 checks；命名/越界 93 checks；自动/手动钩子 120 checks；TaskEpub 真实线程 92 checks；设置/设置页 70 checks；右键菜单 10 checks；全部 0 失败；compileall/import/diff 通过。**非阻塞观察**：极深目录（bookDir ≥215）文件名预算下限 40 可能使总路径略超 259；不透明 P PNG 转 JPEG；`Stop()` 后复用 `TaskEpub` 会永久 active（正常只应用退出时 Stop）；未做 epubcheck/calibre 或真实阅读器渲染、未做真实鼠标/联网/NAS。
+- 回修（verify-r1 发现，impl-r3 已修并复验 PASS）：B1 `_ILLEGAL_FS_RE` 原正则漏匹配 `\`（`SafeName("a\b")` 未清洗，含 `\` 的章名可建嵌套目录/越界）；改为 raw 正则 `re.compile(r'[\\/:*?"<>|\0\t\r\n]')`（:48），与 `ToolUtil.GetCanSaveName` 一致并加越界/可读测试。B2 RGB/L+tRNS PNG 透明被吞（原中心 254,0,0）；`_FlattenToRGB` 的 `hasAlpha` 纳入 `"transparency" in im.info` 后为白底 255,255,255。回修复验：116 tests OK；naming 93/0、images 126/0、structure 591/0。
 
 ### 4.4 R4：MCP 服务（较后阶段）
 
@@ -292,11 +307,11 @@ commies/[JM422866] 作品名/
 | R1 | 批量下载窗口“获取信息”失败后有限次自动重试 | **已实现-待验证**（2026-12-20 实现；27 离线用例 + 独立验证 PASS；真机手测待做） | 已确认方案见 §4.1「设计」；实现细节见 §4.1「实现」：`Setting.GetInfoRetryCount`（默认 2，0..10，设置页“下载与缓存”可调）；重试中状态“正在重试 (r/max)”；只重试临时性失败 | 用户真机手测（设置页改次数、断网看重试）→ 无问题则标“已完成”；有 bug 回修 |
 | R2 | 下载文件名称可选加 JM 号 | **已实现-待验证**（2026-12-21 实现；27+21=48 离线用例 + 独立验证 PASS；真机手测待做） | 确认：仅书名目录、`[JM{id}] 作品名`、**默认开**、旧目录/旧记录本次不迁移、NAS 远端目录/整本 zip 加 JM（章节 zip 不加）、本地书架标题保留前缀。实现见 §4.2「实现」：`Setting.SaveNameWithJM` + `BuildBookDirName` + `GetDownloadPath/GetConvertPath` + `setting_view` checkbox + `nas_item` | 用户真机手测（新下载目录名带 JM、设置页开关、NAS 上传、本地书架标题）→ 无问题则标“已完成”；有 bug 回修。旧本子整理见 R2-后续 |
 | R2-后续 | 重新整理现有下载的本子（旧目录/旧记录加 JM 号） | **待排期**（2026-12-21 用户提出以后需要；本次不做） | 用户原话：“现在先暂时不动旧目录，但是之后我应该会需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去”。需另设计迁移/整理方案（改名、download.db 更新、续传路径、重名/中断） | R2 完成后再与用户讨论；不要擅自改旧目录 |
-| R3 | 下载后导出 EPUB（每章一本，原图+超分各一份） | **已确认-未实现**（2026-12-21 用户确认方案；待实现/验证） | 见 §4.3：自动+右键手动；自动开关**默认开**；逐章即导；原图版/`_超分`版；`<书目录>/epub/<书名目录名> - <章名>[_超分].epub`；智能保留图片；可重排单页 RTL；封面=本章第一页；原子覆盖；失败不影响下载状态 | 派实现 → 独立验证 → 更新 §4.3「实现」/§5/§7；真机手测 |
+| R3 | 下载后导出 EPUB（每章一本，原图+超分各一份） | **已实现-待验证**（2026-12-21 实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS，B1/B2 回修并复验 PASS；真机手测待做） | 见 §4.3；实现见 §4.3「实现」：`epub_export.py`/`task_epub.py`/三处钩子/手动导出/设置默认开；`<书目录>/epub/<书名目录名> - <章名>[_超分].epub`；B1/B2 回修（SafeName 反斜杠、tRNS 白底） | 用户真机手测（下载→epub 出现、超分→`_超分`、旧书右键、自动开关、真实阅读器打开）→ 无问题标“已完成”；有 bug 回修 |
 | R4 | MCP 服务 | 较后阶段（未开始） | 见 §4.4；优先 in-process；`src/server/mcp/` | R1-R3 稳定后再启动 |
 
 - 已确定前提：R1-R4 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）。
-- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待排期；R3 方案已确认（2026-12-21）待实现；R4 较后。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待排期；R3 已实现并推送（2026-12-21；全套 116 tests OK + 独立验证 PASS），待用户真机手测；R4 较后。
 
 ## 6. 开发约定与坑
 
@@ -334,6 +349,7 @@ commies/[JM422866] 作品名/
 - `Setting.GetCachePath()` Windows 下 = `<SavePath>/cache`；`SavePath` 为空时下载 `DownloadInit` 返回 Error。
 - `download_format_widget` 不是“导出格式”，是图片格式转换（`DownloadConvertFmt`）；别把 EPUB 设置混进去。
 - **R3 EPUB**：放 `<书目录>/epub/`，不要放 `original/<章>/` / `waifu2x/<章>/`（`TaskUpload.MakeZipFile` 的 `os.scandir` 会把所有文件打进 NAS 章 zip）；`TaskLocal` 本地阅读扫描只认图片/zip/cbz，会忽略 `epub/`；`DelRecordingAndFile` 会连 `epub/` 一起删。
+- **R3 踩坑记录**：`epub_export.SafeName` 的清洗正则必须用 raw 字符串写（`r'...'`）；普通字符串里两个反斜杠会先被解成单个反斜杠、只在正则里转义 `/`，漏掉反斜杠 → 含反斜杠的章名可建嵌套目录/越界。改命名逻辑后务必跑 `tests/test_epub_export.py` 的反斜杠/越界用例（§4.3 回修）。
 - PyInstaller `-w` 无控制台；调试看 `logs/`（`Setting.LogIndex=2`）和 `QtOwner().ShowMsg`。
 - 文档行号会随提交漂移：改代码后刷新本文引用。
 
@@ -343,6 +359,9 @@ commies/[JM422866] 作品名/
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-21 | R3 回修+复验 | verify-r1 发现 B1（`SafeName` 正则漏清洗反斜杠）、B2（RGB/L tRNS PNG 透明被吞）；impl-r3 修复并加测试（116 用例）；verify-r1 复验 PASS：116 tests OK、naming 93/0、images 126/0、structure 591/0 | `[实跑]`；见 §4.3「实现」回修条 |
+| 2026-12-21 | R3 验证 | verify-r1 独立验证初轮 **PASS**（无阻塞）；全量 116 tests OK；结构 591、图片 122、命名 71（4 fail 均为 B1）、钩子 120、TaskEpub 真实线程 92、设置 70、菜单 10；B1/B2 建议修；回修复验后 naming 93/0、images 126/0 | 脚本在 `%TEMP%\jm-r3-verify\`（仓库外）；回修复验报告见上 |
+| 2026-12-21 | R3 实现 | impl-r3：新增 `src/tools/epub_export.py`（751 行）、`src/task/task_epub.py`（253 行）、`tests/test_epub_export.py`（40 用例）、`tests/test_epub_integration.py`（28 用例）；改 `setting.py`/`setting_view.py`/`qt_task.py`/`download_status.py`/`download_view.py`/`main_view.py`，`test_download_name_jm.py` 仅 count 5→6；lead 复核 + verify-r1 | `unittest`: 116 tests OK（R1 27 + R2 21 + R3 68）；未做真机手测 |
 | 2026-12-21 | R3 用户确认 | 用户 21:49 答 12 问：自动+手动、自动默认开、**每章一本**、书目录内同名、智能保留、来源**“原图和超分之后的各一份”**、不联网、可重排单页 RTL、直接覆盖、失败不影响下载状态、只导已完成章、旧书不自动；21:57 答 5 补充：**epub/ 子目录**、**逐章即导**、先原图后超分补齐、自动成功静默、封面=本章第一页 | 用户确认（ask_user_question 两次，2026-12-21 21:49 / 21:57） |
 | 2026-12-21 | R3 设计 | design-r3 只读调研（初版整本方案 + 按用户改选每章/双版本后的修订方案）；确认触发钩子 `DownloadCompleteCallBack`/`DownloadStCallBack(Cache)`/`AddItemConvertBack`、`epub/` 目录避免 NAS zip 误打包、EPUB 3+NCX、原子写与占用 | 只读，未改仓库；最终规格见 §4.3（lead 整合用户确认） |
 | 2026-12-21 | R2 实现 | impl-r1 按用户 2026-12-21 确认实现：`Setting.SaveNameWithJM`（默认 1）+ `BuildBookDirName` helper + `GetDownloadPath/GetConvertPath`（dirname 推导修复）+ 设置页 `saveNameWithJMBox`（frame_15、默认勾选）+ `nas_item.py` 书名目录/整本 zip 名；新增 `tests/test_download_name_jm.py` 21 用例；lead 复核 | `unittest`: 48 tests OK；未做真机手测 |
@@ -357,17 +376,17 @@ commies/[JM422866] 作品名/
 | 2026-12-20 | 调研 | 确认需求背景：误 fork 的 `hect0x7/JMComic-Crawler-Python` 路线已废弃，改用本仓库；`jmcomic==2.6.20` 仅 `JmCryptoTool` 解密 | `git remote -v`；`src/server/req.py:443-444`、`user_handler.py:1314-1315` |
 | 2026-12-20 | 环境 | 记录 HEAD `cddebc3`（2026-12-14）与浅克隆（`rev-list --count HEAD`=1，`.git/shallow`）；完整历史待补 | `git rev-parse --is-shallow-repository` |
 | 待补 | 环境 | 补全 git 历史（上次完整下载遇网络中断） | 未做 |
-| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息）；R1/R2 真机手测 | 未做（依赖/导入/实例化/48 离线测试已通过） |
+| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息）；R1/R2/R3 真机手测 | 未做（依赖/导入/实例化/116 离线测试已通过） |
 
 ## 8. 给下一个 agent 的接手清单
 
-- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1、R2 已确认并实现；R3 方案已确认（§4.3），待实现；R3 细节均已问定，别再自行改规格）。
+- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1/R2/R3 已确认并实现（均待真机手测）；R4 较后未开始；R3 细节均已问定，别再自行改规格）。
 - [ ] 查 git：`git status`、`git log -1`；当前应在 `moonly`；不要动 `main`/upstream，不要 force push。
 - [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
 - [x] R1（2026-12-20 已实现；27 离线用例通过；待用户真机手测）：代码见 §4.1「实现」；新提交后 §4.1「现状」的旧行号可能再漂移，以函数名为准。
-- [x] R2（2026-12-21 已实现；48 离线用例 + 独立验证 PASS；待用户真机手测）：见 §4.2「实现」；行号以当前提交为准。
+- [x] R2（2026-12-21 已实现；全套 116 离线用例 + 独立验证 PASS；待用户真机手测）：见 §4.2「实现」；行号以当前提交为准。
 - [ ] R2-后续：旧本子整理（旧目录/旧记录加 JM 号）——用户 2026-12-21 明确要求“加到计划里”，尚未排期/设计；不要擅自改旧目录。
-- [ ] R3（2026-12-21 用户已确认方案；待实现）：读 §4.3 最终规格（每章一本、原图+超分双版本、`epub/` 子目录、逐章即导、自动开关默认开、封面=本章第一页）；新建 `src/tools/epub_export.py` + `src/task/task_epub.py`，接 `DownloadStatus` 三处钩子、`DownloadView.SelectMenu`、设置页；写离线测试；待实现回填 §4.3「实现」。
+- [x] R3（2026-12-21 已实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS + B1/B2 回修复验 PASS；**待用户真机手测**）：读 §4.3「实现」（每章一本、原图+超分双版本、`epub/` 子目录、逐章即导、自动开关默认开、封面=本章第一页）；代码 `epub_export.py` + `task_epub.py`，接 `DownloadStatus` 三处钩子、`DownloadView.SelectMenu`、设置页；**真机手测清单见 §2.4** → 有问题回修；无问题标“已完成”。
 - [ ] MCP 前先读 §4.4；协议逻辑不要写进 `view/`。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。

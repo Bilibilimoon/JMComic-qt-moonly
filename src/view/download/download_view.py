@@ -13,6 +13,7 @@ from config.setting import Setting
 from interface.ui_download import Ui_Download
 from qt_owner import QtOwner
 from task.qt_task import QtTaskBase
+from tools.epub_export import HasCompleteChapterImages, VARIANT_ORIGINAL, VARIANT_WAIFU2X
 from tools.langconv import Converter
 from tools.log import Log
 from tools.status import Status
@@ -324,6 +325,10 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         addLocalAction = QAction(Str.GetStr(Str.ImportLocal), self)
         addLocalAction.triggered.connect(self.ClickAddLocalBook)
 
+        # R3：手动导出 EPUB（每章一本，原图版 + 超分版；单选/多选/批量右键均可用）
+        exportEpubAction = QAction("导出 EPUB（每章）", self)
+        exportEpubAction.triggered.connect(self.ClickExportEpub)
+
         if index.isValid():
             selected = self.tableWidget.selectedIndexes()
             selectRows = set()
@@ -377,6 +382,7 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
                 menu.addAction(pauseConvertAction)
 
             menu.addAction(addLocalAction)
+            menu.addAction(exportEpubAction)
             menu.addAction(copyAction)
             menu.addAction(removeAction)
             menu.addAction(removeFileAction)
@@ -458,6 +464,67 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
                 allFilePath.append(os.path.dirname(task.savePath))
         QtOwner().localReadView.ImportDownloadDirs(allFilePath)
         return
+
+    def ClickExportEpub(self):
+        """右键“导出 EPUB（每章）”：遍历选中书籍的全部已完成章节，直接覆盖已有 EPUB。
+
+        - 原图版：info.isDownloadComplete()（只读 original/，缺图跳过，无有效图报错）；
+        - 超分版：info.isConvertComplete() 且 waifu2x 该章 0001..picCnt 齐全；
+        - 未完成章跳过；不触发下载/超分；
+        - 主线程提示：开始提示 → 每条失败 ShowErrOne → 全部完成汇总 ShowMsg。
+        """
+        selected = self.tableWidget.selectedIndexes()
+        selectRows = set()
+        for index in selected:
+            selectRows.add(index.row())
+        if not selectRows:
+            return
+        started = []
+        for row in sorted(selectRows):
+            bookId = self.tableWidget.item(row, 0).text()
+            task = self.downloadDict.get(bookId)
+            if not task:
+                continue
+            assert isinstance(task, DownloadItem)
+            for epsId in sorted(task.epsIds, key=int):
+                info = task.epsInfo.get(epsId)
+                if not info or not info.epsTitle:
+                    continue
+                try:
+                    picCnt = int(info.picCnt or 0)
+                except Exception:
+                    picCnt = 0
+                if picCnt <= 0:
+                    continue
+                if info.isDownloadComplete():
+                    started.append((task, epsId, VARIANT_ORIGINAL))
+                if info.isConvertComplete() and self._HasWaifu2xImages(task, info, picCnt):
+                    started.append((task, epsId, VARIANT_WAIFU2X))
+        if not started:
+            QtOwner().ShowMsg("没有可导出的已完成章节")
+            return
+        batch = {"total": 0, "done": 0, "okOriginal": 0, "okWaifu": 0, "failed": 0}
+        startedOriginal = 0
+        startedWaifu = 0
+        for task, epsId, variant in started:
+            job = {"batch": batch, "variant": variant}
+            taskId = self._QueueEpubExport(task, epsId, variant, auto=False, overwrite=True,
+                                           backParam=job, callBack=self._OnManualEpubBack)
+            if taskId:
+                batch["total"] += 1
+                if variant == VARIANT_WAIFU2X:
+                    startedWaifu += 1
+                else:
+                    startedOriginal += 1
+        if batch["total"] <= 0:
+            from task.task_epub import TaskEpub
+            active = any(TaskEpub().IsKeyActive((str(t.bookId), e, v)) for t, e, v in started)
+            if active:
+                QtOwner().ShowMsg("EPUB 正在导出中，请稍候")
+            else:
+                QtOwner().ShowErrOne("EPUB 导出失败：未能创建导出任务")
+            return
+        QtOwner().ShowMsg("已开始导出 EPUB：原图 {} 章、超分 {} 章".format(startedOriginal, startedWaifu))
 
     def ClickDownloadEps(self):
         selected = self.tableWidget.selectedIndexes()
