@@ -19,3 +19,4 @@ pysmb
 cryptography==44.0.3
 smbprotocol
 cachetools
+mcp==2.4.0

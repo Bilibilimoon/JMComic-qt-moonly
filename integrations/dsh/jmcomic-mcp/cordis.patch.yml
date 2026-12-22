@@ -1,0 +1,23 @@
+# DSH configuration-only bundle for the local JMComic-qt MCP server.
+# - JMComic-qt listens only on 127.0.0.1 and requires a bearer token generated in its settings.
+# - The token lives in DSH's credential store as JMCOMIC_MCP_TOKEN (never in this file).
+# - failOnStartupError stays false: DSH can boot before JMComic-qt is opened; reconnect waits for it.
+- insert:
+    - id: mcp-jmcomic
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: jmcomic
+        transport: streamable-http
+        url: http://127.0.0.1:18765/mcp
+        headers:
+          Authorization: 'Bearer ${credential:JMCOMIC_MCP_TOKEN}'
+        expandTemplates: true
+        toolCallTimeoutMs: 60000
+        startupTimeoutMs: 10000
+        closeTimeoutMs: 5000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          initialDelayMs: 1000
+          maxDelayMs: 30000
+          maxAttempts: 2880

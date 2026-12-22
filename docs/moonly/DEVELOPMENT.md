@@ -1,8 +1,8 @@
 # JMComic-qt-moonly 开发文档
 
-- 文档版本：v0.2（2026-12-20 初建；2026-12-21 R1–R3 实现/验证回填）
+- 文档版本：v0.3（2026-12-20 初建；2026-12-21 R1–R3 实现/验证回填；2026-12-22 R4 MCP 实现/验证回填）
 - 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
-- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；各轮实现后行号见 §4.1/§4.2/§4.3「实现」，其余未动文件仍按 `cddebc3`。
+- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；R4 基于 `f5e9bd5`（2026-12-21，R1–R3 之后的文档提交）。各轮实现后行号见 §4.1–§4.4「实现」，以最终工作区为准；未动文件仍按 `cddebc3`。
 - 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
 
 ## 0. 文档定位与维护约定
@@ -18,7 +18,7 @@
   - 运行时结论必须写明是否**实际跑过**：没跑过写 `[未实跑]` / `[待验证]`；尚未写的方案写 `[设计/未实现]`。
   - 禁止把推测写成事实；不确定处写“待确认”，并在 §5 标出需要用户拍板的点。
 - **状态词汇**（§5 统一）：`待确认` → `已确认-未实现` → `实现中` → `已实现-待验证` → `已完成`；取消写 `已取消` 并记原因。
-- **当前验证局限**：调研时系统 Python 的 pip 列表只有 pillow，未见 PySide6 / jmcomic / curl_cffi。之后已在仓库内建 `.venv`（Python 3.11）并安装 `src/requirements_nosr.txt`，实跑了 `script/build_qrc.py` 与 offscreen 导入/实例化（见 §7）。R1/R2/R3 的 116 个离线用例已通过（§2.4），R1/R2/R3 均经 verify-r1 独立验证 PASS；**完整 GUI、登录联网、下载、EPUB 真实阅读器渲染、打包仍未实跑**；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
+- **当前验证局限（2026-12-22 更新）**：仓库内 `.venv`（Python 3.11）已装 `requirements_nosr.txt` + `mcp==2.4.0`；R1–R4 离线用例共 **261 个全部通过**（§2.4），R1–R4 均经 verify-r1 独立验证 PASS（R4 结果见 §4.4「验证」）。**完整 GUI、登录联网、真实下载、EPUB 阅读器渲染、真机 GUI 下的 MCP 工具、打包仍未实跑**（DSH 对临时 headless MCP host 的 get_status/get_settings 已实调，见 §4.4「DSH 接入」与 §7）；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
 
 ## 1. 项目速览
 
@@ -30,12 +30,12 @@
 | 本 fork | `Bilibilimoon/JMComic-qt-moonly`（remote `origin`） | `git remote -v` |
 | 本地分支 | `main` = 上游镜像；`moonly` = 个人开发分支（当前检出） | `git branch -a` |
 | 默认分支 | GitHub fork `Bilibilimoon/JMComic-qt-moonly` 的默认分支 = `moonly`（2026-12-21 由 `main` 改来）；别人 clone / Download ZIP 默认即得到个性化代码 | `gh api repos/Bilibilimoon/JMComic-qt-moonly --jq .default_branch` |
-| HEAD | `moonly` 最新提交（R1–R3 实现与文档回填；`git log --oneline -6`）；前序：`c99da5c` R3 定案文档、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -6` |
-| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = 最新提交，已推 `origin/moonly`（R3 提交后） | `git rev-parse` |
+| HEAD | `moonly` 最新提交（R4 MCP 实现与验证回填；父提交 `f5e9bd5`，`git log --oneline -10`）；更早：`f5e9bd5` 默认分支/同步文档、`c1c3641` R3 实现、`c99da5c` R3 定案、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -10` |
+| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = 最新提交，已推 `origin/moonly`（含 R4，2026-12-22） | `git rev-parse` |
 | 克隆深度 | **浅克隆**：`--is-shallow-repository`=true，存在 `.git/shallow`（graft `cddebc3` 之后的本轮提交可见）；完整历史仍待补全 | `git rev-parse` / `.git/shallow` |
 
 - 应用版本常量：`src/config/config.py:29-31` 的 `UpdateVersion`/`RealVersion` = `v1.3.8`，`VersionTime` = 2026-11-27。
-- 分支约定：日常开发提交到 `moonly`；`main` 仅作上游镜像（= `upstream/main`，不含个性化改动）。GitHub 页的默认分支已设为 `moonly`，所以别人直接打开/克隆/下载 ZIP 拿到的是改过的源码；`main` 仍可用来对照上游。上游同步由 lead 按需在本地做：`git fetch upstream` → 看 `git log --oneline moonly..upstream/main` → 在 `moonly` 上 `git merge upstream/main`（只取个别提交用 `cherry-pick`）→ 解冲突/跑 116 tests → 推 `origin/moonly`；也可先把 `main` fast-forward 到 `upstream/main` 再合入。不写自动同步脚本、不直接 push 上游。
+- 分支约定：日常开发提交到 `moonly`；`main` 仅作上游镜像（= `upstream/main`，不含个性化改动）。GitHub 页的默认分支已设为 `moonly`，所以别人直接打开/克隆/下载 ZIP 拿到的是改过的源码；`main` 仍可用来对照上游。上游同步由 lead 按需在本地做：`git fetch upstream` → 看 `git log --oneline moonly..upstream/main` → 在 `moonly` 上 `git merge upstream/main`（只取个别提交用 `cherry-pick`）→ 解冲突/跑 261 tests → 推 `origin/moonly`；也可先把 `main` fast-forward 到 `upstream/main` 再合入。不写自动同步脚本、不直接 push 上游。
 
 ### 1.2 背景与已否决路线
 
@@ -48,10 +48,10 @@
 ### 2.1 依赖（Python 3.11）
 
 - Python 3.11：README 标 3.11+，CI 用 3.11（`.github/workflows/CI.yml:19-22`）。
-- `src/requirements.txt`（完整）：PySide6==6.9.3、sr-vulkan>=2.2.1、sr-vulkan-model-waifu2x/realcugan/realesrgan、pillow(+jxl/avif 插件)、bs4、lxml、pycryptodomex、Pysocks、natsort、curl_cffi（>=0.13.0,<=0.16.4）、**jmcomic==2.6.20**、webdavclient3、tqdm、pysmb、smbprotocol、cachetools。
+- `src/requirements.txt`（完整）：PySide6==6.9.3、sr-vulkan>=2.2.1、sr-vulkan-model-waifu2x/realcugan/realesrgan、pillow(+jxl/avif 插件)、bs4、lxml、pycryptodomex、Pysocks、natsort、curl_cffi（>=0.13.0,<=0.16.4）、**jmcomic==2.6.20**、webdavclient3、tqdm、pysmb、smbprotocol、cachetools、**mcp==2.4.0**（R4 新增）。
 - `src/requirements_nosr.txt`：去掉 sr-vulkan 系列（不要超分）；`start.py:35-47` 捕获 import 失败 → `config.CanWaifu2x=False`，`main_view.py:276-291` 会禁用/关闭相关开关。
 - `requirements_macos.txt` / `requirements_win7.txt` 为平台或旧版备选，别改错文件。
-- 新增第三方依赖必须同步 `requirements*.txt`；优先标准库 + 现有依赖（R1/R2/R3 均不需要新包）。`[实跑]` 已用 `requirements_nosr.txt` 在 `.venv` 安装成功（见 §7）；未装 sr-vulkan 超分依赖。
+- 新增第三方依赖必须同步 `requirements*.txt`；R1/R2/R3 均不需要新包；R4 新增 `mcp==2.4.0`（完整/nosr/macos 三份都加；win7 备份未加）。`[实跑]` `.venv` 已于 2026-12-22 通过清华镜像装好 mcp 2.4.0（连带 starlette 1.11.2、uvicorn 0.58.0、pydantic 2.14.4、anyio 4.16.0、httpx2 2.18.1、pyjwt 2.15.1 等）。
 
 ### 2.2 生成物与构建脚本（改 UI/文案前必读）
 
@@ -77,13 +77,17 @@ python start.py
 
 ### 2.4 自动化测试与手测清单
 
-- **自动化测试（2026-12-20 起；2026-12-21 更新 R3）**：仓库根 `tests/` 共 4 个文件、116 用例（unittest + offscreen + 临时目录隔离；不联网、不读写真实 `data/`）：`tests/test_download_some_retry.py`（R1，27）、`tests/test_download_name_jm.py`（R2，21）、`tests/test_epub_export.py`（R3 纯函数/设置页/TaskEpub，40）、`tests/test_epub_integration.py`（R3 真实 DownloadStatus 钩子/手动入口/边界，28）。仓库根目录运行：
+- **自动化测试（2026-12-20 起；2026-12-22 更新 R4）**：仓库根 `tests/` 共 9 个文件、**261 用例**（unittest + offscreen + 临时目录/临时配置隔离；不联网、不读写真实 `data/`）：
+  - 旧 R1–R3 共 116：`tests/test_download_some_retry.py`（R1 27）、`tests/test_download_name_jm.py`（R2 21）、`tests/test_epub_export.py`（R3 40）、`tests/test_epub_integration.py`（R3 28）。
+  - R4 共 145：`tests/test_mcp_bridge.py`（12，跨线程桥）、`tests/test_mcp_server.py`（14，真实 HTTP/鉴权/重启）、`tests/test_mcp_tools.py`（73，10 工具/校验/错误/假下载链路）、`tests/test_mcp_host.py`（26，生命周期/防抖/端口/token）、`tests/test_mcp_ui.py`（20，设置页/主窗口接线）。
+  运行（仓库根）：
   ```powershell
   $env:QT_QPA_PLATFORM='offscreen'; .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
   ```
-  预期末尾 `Ran 116 tests ... OK`；stderr 的 `QFontDatabase: Cannot find font directory ...` 是本机 `.venv` 无字体目录的环境告警，不影响结果。
+  预期末尾 `Ran 261 tests in ~22s ... OK`。负向用例会经 `Log.Error` 打印预期 traceback（如 `add boom`、`disk full`），也会看到 Qt 字体目录告警与旧 R3 测试的 `ResourceWarning`；只要最终 `OK` 即可。R4 测试用临时配置/随机或空闲端口，不写真实 `data/`。
 - **手测（R1/R2/R3，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。R2：设置 → 下载与缓存 → 保存命名方式下方新开关“下载目录名带 JM 号（默认勾选）”；新下载一本书看 `commies/[JMxxxxx] 书名/original/...`、章节目录与图片名不变；关开关再下一本恢复旧目录；NAS 上传看远端书名目录/整本 zip 名带 JM（按书名建目录时章节 zip 不加）；下载页右键“添加本地书籍”看多章节书书架标题带前缀。
   **R3**：设置 → 下载与缓存 → 下载区末尾“下载完成后自动导出 EPUB（每章一本，原图与超分各一份）”（默认勾选）保持开；新下载一本 ≥2 章的书：第 1 章下载完即看 `<书目录>/epub/[JMxxxxx] 书名 - 第1话.epub`（不等整本）；开超分时第 1 章超分完成后再出现 `…_超分.epub`；用阅读器打开看封面=第1页、RTL 翻页、目录；下载页右键“导出 EPUB（每章）”测旧书/重导/覆盖/占用提示；关自动开关再下一章确认不自动；看设置重启回填。`_超分` 版需该章 waifu2x 图齐全。
+- **手测（R4 MCP，待做）**：设置 → “下载与缓存”最下方新增“MCP 服务（本机）”：默认未勾选、端口 18765、状态“未启用”、token 占位“启用后自动生成”。勾选启用 → 状态“运行中：http://127.0.0.1:<端口>/mcp”、自动生成 token，可显示/复制；取消勾选 → 停止（token 保留）；改端口 → 自动重启；重启应用 → 自动启动且 token 不变。用 `curl`/DSH 验证：无 token 或错 token → 401；带 `Authorization: Bearer <McpToken>` 才能 initialize/tools/list。登录后逐个调用 10 个工具；未登录调远程工具应得 `NOT_LOGGED_IN`；`get_settings` 不含 Password/token。DSH 接入见 §4.4「DSH 接入」；应用日志不得出现 token。
 - 每轮手测在 §7 记一行：日期、操作、结果、未覆盖项。
 
 ## 3. 架构地图与关键调用链
@@ -97,11 +101,13 @@ python start.py
 | `src/config/` | `config.py` 常量（`ResetDownloadCnt=3`、`ResetDownloadCntDefault=2`、`SavePathDir="commies"`、`CachePathDir="cache"`，8-16）、`setting.py` 可持久化设置、`global_config.py` 远端配置（域名/`Ver=92`） |
 | `src/interface/` | `ui/*.ui` 生成的 UI 类（`pyside6-uic`）；`ui_main.py` 把各 view addWidget 到 `subStackWidget` |
 | `src/server/` | 请求层：`req.py`（`ServerReq` 及 ~50 个子类）、`server.py`（`Server` 单例/asyncio 队列/worker）、`user_handler.py`（`@handler(req.X)` 响应处理器）、`async_loop.py`、`session_pool.py`、`error.py`、`res.py` |
+| `src/server/mcp/` | **R4 新增**：`bridge.py`（Qt 主线程调度桥）、`server.py`（内嵌 Streamable HTTP + Bearer 中间件）、`tools.py`（10 工具/统一信封/请求 helper）、`host.py`（McpHost 生命周期与设置联动）；详见 §4.4 |
 | `src/task/` | `qt_task.py`（`QtTaskBase`/`QtTaskQObject` 信号/`TaskBase`）、`task_http.py`（`AddHttpTask`）、`task_download.py`（下载队列）、`task_cache.py`（缓存+发 `DownloadBookReq`）、`task_waifu2x.py`、`task_local.py`、`task_upload.py`（NAS，含 zip/cbz）、`task_epub.py`（R3 EPUB 串行队列/信号） |
 | `src/tools/` | `book.py`（`BookInfo`/`BookPageInfo`/`BookEps`/`BookMgr`）、`tool.py`（解析、`SaveDownloadPicture`、`GetCanSaveName`、`ParseBookInfo2`、`GetComicInfoXml`）、`str.py`（枚举+翻译字典）、`status.py`、`log.py`、`singleton.py`、`epub_export.py`（R3 纯 Python EPUB 构建） |
 | `src/view/` | 页面控制器：`download/`（本任务主战场）、`setting/`、`info/`、`user/`、`tool/`、`read/`、`search/` 等 |
 | `src/qt_owner.py` | 全局中介：`OpenSomeDownload`(534-536)、`OpenBookInfo`、`downloadView`、`ShowMsg`、`requestGeneration`(95,124-131) |
 | `res/ ui/ translate/ script/ lib/ .github/` | 资源（图标/主题/`tr/*.qm`/各平台打包）、`.ui` 源、`.ts` 源、构建脚本、qjpegxl/qavif DLL、CI/release 工作流 |
+| `integrations/dsh/jmcomic-mcp/` | **R4 新增**：DSH 配置型 bundle（`package.json`、`cordis.patch.yml`、locale、`icon.svg`、README）；只插 MCP client 记录，不含可执行代码/token |
 
 ### 3.2 启动链与页面切换
 
@@ -146,6 +152,16 @@ python start.py
 | 回填 | `setting_view.py:566-579`（`InitSetting` → `_LoadSettingBindings`，`QSignalBlocker` 防误写） |
 | 全局远端配置 | `global_config.py:160-236`（`Other/GlobalConfig`，`Ver` 比较后加载） |
 | 配置备份 zip | `setting_view.py:128-137`（含 `config.ini`，新 Setting 自动纳入，无需另改） |
+
+### 3.7 R4 MCP 调用链
+
+`MainView.__init__` 末尾懒创建 `McpHost(self)`（失败只 Log）→ 绑 `settingView.mcpStatusProvider=host.GetStatusText`、`mcpSettingChanged=host.ApplySetting`；`MainView.Init` 末尾（`TaskCache().Init()` 后）`host.AutoStart()`；`MainView.Close()` 首行 `host.Stop()`（早于 `Server().Stop()`）。
+
+`Setting.McpEnable=1` → `McpHost._StartServer`（`_ReadPort` 1024..65535 → `_EnsureToken` 首次 `secrets.token_urlsafe(32)` 存 `Setting.McpToken` → `_WarmTaskHttp` → `EmbeddedMcpServer.start`）。HTTP 在独立线程 `jm-mcp-http` 的 uvicorn asyncio loop，只绑 `127.0.0.1:<McpPort>`、路径 `/mcp`，`stateless_http=True`；`BearerAuthMiddleware` 对每个 HTTP 请求校验 `Authorization: Bearer <Setting.McpToken>`。
+
+工具调用：MCP/AnyIO worker → `McpTools` → `McpBridge.Call(fn)`（`QObject.dispatch` 信号 → 主线程执行 → Future 回传）→ 主线程 `_RunRemote` 注册 `TaskHttp.AddHttpTask(Get*Req2, on_raw, cleanFlag="mcp:<uuid>")` → 工作线程等回调/超时；主线程 `register` 先查 `QtOwner().user.isLogin and token`。`start_download` 在主线程 `DownloadView.AddDownload(bookId, epsIds, isWaifu2x=False)`，其余工具只读。
+
+设置页 `McpHost.ApplySetting` 经 200ms 单发 QTimer 防抖比较 `(enabled, port)`：同值不重启、改端口先停再启、禁用只停 HTTP（bridge 保留）、`Stop()` 后 `_stopped` 阻断再启动。每次状态变更（及 `UpdateMcpStatus`）刷新设置页状态/token/按钮。
 
 ## 4. R1/R2/R3/R4 实现要点与约束（源码证据）
 
@@ -291,13 +307,52 @@ commies/[JM422866] 作品名/
 - 测试：`tests/test_epub_export.py` 40 用例 + `tests/test_epub_integration.py` 28 用例（共 68；`tests/test_download_name_jm.py` 仅断言设置项数 5→6）。`[实跑]` 全套 `Ran 116 tests in ~5.0s OK`（lead 复跑 exit 0）。verify-r1 独立验证：全量 116 tests；结构 591 checks；图片 126 checks；命名/越界 93 checks；自动/手动钩子 120 checks；TaskEpub 真实线程 92 checks；设置/设置页 70 checks；右键菜单 10 checks；全部 0 失败；compileall/import/diff 通过。**非阻塞观察**：极深目录（bookDir ≥215）文件名预算下限 40 可能使总路径略超 259；不透明 P PNG 转 JPEG；`Stop()` 后复用 `TaskEpub` 会永久 active（正常只应用退出时 Stop）；未做 epubcheck/calibre 或真实阅读器渲染、未做真实鼠标/联网/NAS。
 - 回修（verify-r1 发现，impl-r3 已修并复验 PASS）：B1 `_ILLEGAL_FS_RE` 原正则漏匹配 `\`（`SafeName("a\b")` 未清洗，含 `\` 的章名可建嵌套目录/越界）；改为 raw 正则 `re.compile(r'[\\/:*?"<>|\0\t\r\n]')`（:48），与 `ToolUtil.GetCanSaveName` 一致并加越界/可读测试。B2 RGB/L+tRNS PNG 透明被吞（原中心 254,0,0）；`_FlattenToRGB` 的 `hasAlpha` 纳入 `"transparency" in im.info` 后为白底 255,255,255。回修复验：116 tests OK；naming 93/0、images 126/0、structure 591/0。
 
-### 4.4 R4：MCP 服务（较后阶段）
+### 4.4 R4：本机 MCP 服务（2026-12-22 已实现-待验证；规格 `docs/moonly/R4_MCP_SPEC.md`）
 
-- 可复用：`server.req` 请求类（搜索 836 / 详情 712 / 章节 767 / scramble 730 / 评论 1063,1082,1100 / 收藏 950-1007 / 登录 605 / 历史 1113 / 签到 1222 / 热词 1244）、`user_handler` 解析、`Server` 的 asyncio 队列、`BookMgr`、`jmcomic.JmCryptoTool`。
-- 依赖坑：`ServerReq.__init__` 读 `QtOwner()` 的 user/language/echConfig/dohIpDict；`tools/book.py` 顶层 import `server.server` → 连带 import PySide6 widgets → **“无 GUI”仍需装 PySide6（可 offscreen）**，纯 headless 需解耦（注入配置、延迟 import）。
-- 登录态：`LoginReq2`→`LoginReq2Handler` 返回带 `jwttoken`+cookie 的 `User` → `QtOwner().SetUser/SetLogin`；**token/cookie 只在内存**；自动登录是 UI 的 QTimer（`login_new_widget.py:19-63`）；`ServerReq` 自动加 `Authorization: Bearer`（`req.py:77-81`）。
-- 下载：无单一函数；`TaskDownload.DownloadBook` 与 Qt 信号/`DownloadStatus` 强绑定 → app 进程内可 `QtOwner().downloadView.AddDownload(bookId, epsIds)`；独立进程需重写顺序调用或同步驱动。
-- 放置：新建 `src/server/mcp/`（不要放 view）。建议 in-process 嵌 GUI 进程共享登录/Server/BookMgr；非 GUI 线程调 Qt 对象须 `QTimer.singleShot(0,...)`/信号回主线程；只监听 `127.0.0.1`；注意路径校验与凭据安全；独立进程与 GUI 同写 `download.db` 有锁冲突风险。`[可行性分析，未实现]`
+#### 用户确认与目标（2026-12-22）
+- 用户确认开工并完成 R4 验收：原话见 m01419“确认开工（这次我回复你之后你先继续推进，我去上班了，等我上班回来验收一下，你做完之后给我汇报一下你做了些什么就好了）”。
+- 已确认方向：in-process（MCP 跑在 JMComic-qt GUI 进程内，共享登录态/BookMgr/下载队列）；只监听 `127.0.0.1`；默认关闭，设置页手动启用；启用时首次生成随机 token 存 config.ini；Streamable HTTP（`mcp==2.4.0`）；10 个工具中只有 `start_download` 是写操作；远程工具都要求已登录；不做删除/暂停/超分/发评论/收藏/签到/改设置/NAS/弹窗。默认端口 18765、评论按书、`chapters` 用 0-based `epsInfo` key。
+- DSH 接入：用户主要想让本机 DSH 直接使用本 MCP（同机）。方案是安装配置型 bundle `integrations/dsh/jmcomic-mcp/`，用 `${credential:JMCOMIC_MCP_TOKEN}` 引用 DSH 凭据；实际安装/实测状态见下「DSH 接入」与 §7。
+- 非目标：不把协议逻辑写进 `view/`；不加独立进程/CLI；不对非回环地址开放；不改 R1–R3 的行为。
+
+#### 工具与安全边界（契约 `R4_MCP_SPEC.md` §3/§4）
+- 10 个工具（DSH 中名为 `mcp__jmcomic__<name>`）：`get_status`、`search`、`list_categories`、`search_category`、`get_book`、`get_book_comments`、`start_download`、`get_downloads`、`list_local_library`、`get_settings`。统一信封：成功 `{ok:true,data:...}`，失败 `{ok:false,error:{code,message}}`（上游失败另带 `upstream_status`）。
+- 错误码：`NOT_LOGGED_IN`、`INVALID_ARGUMENT`、`NOT_CONFIGURED`、`UPSTREAM_TIMEOUT`、`UPSTREAM_ERROR`、`TIMEOUT`、`MCP_STOPPING`、`INTERNAL_ERROR`。上游 `st==1001` 才算成功；`Get*Req2` 经 TaskHttp 必须带超时（登出后回调会被静默丢弃）。
+- 安全：`get_settings` 仅白名单 `SavePath,SaveNameType,SaveNameWithJM,EpubAutoAfterDownload,DownloadAuto,MultiNum,IsSkipPic,IsReDownload,Language,ThemeIndex,ProxySelectIndex,ProxyImgSelectIndex,AutoLogin` + 路径（save/config/state/data/cache/log），不含 Password/UserId/HttpProxy/Sock5Proxy/McpToken 等；`get_status` 只给 `token_present`（登录 token 是否存在），不返回 token；`McpToken` 绝不进工具返回/日志/错误消息。只绑 `127.0.0.1`；Host/Origin 由 mcp SDK 校验；Bearer 用 `hmac.compare_digest`，空 token 拒绝。`start_download` 只入队不等待；校验登录、SavePath、章节 key，不能改超分等设置。
+- 行为要点：`search`/`search_category` 返回 `total,page,count,books[]`；`get_book` 返回 tags/works/actors/related/chapters（`index` 0-based、`number=index+1`、`eps_id`、`name/title/sort`）与 `single_chapter`；`get_book_comments` 返回 `comments[].replies`（只按书评论）；`get_downloads` 快照含 status/status_text/convert_*/progress/speed/save_path/convert_path/tick/chapters；active 以 task 对象在 `downloadList/downloadingList/convertList/convertingList` 判断；`list_local_library` 用 `localReadView.db` 或 `LocalReadDb()`；`start_download` 成功后 `state=queued`，`chapters_in_task` 是入队后 `task.epsIds` 全量（可能含该书已在队列里的旧章节）。
+
+#### 实现（2026-12-22；impl-r4-core2 + impl-r4-ui；行号以最终工作区为准）
+- 新 `src/server/mcp/__init__.py`（6 行）。
+- `src/server/mcp/bridge.py`（145 行）：`McpError`(14)/`McpClosedError`(18)/`McpTimeoutError`(22)/`McpBridge`(26)。主线程构造；`Call(fn,*args,timeout=...)`(64) 同线程直调、跨线程经 `dispatch=Signal(object)` 回主线程并等 future；`Close()`(102) 立即 fail pending、幂等；额外 `closed_event`/`pending_count` 供 `_WaitFuture` 0.2s 轮询感知停止（在途上游不用等满 20s）。
+- `src/server/mcp/server.py`（254 行）：`BearerAuthMiddleware`(34) 纯 ASGI；`PickFreePort`(79)、`EnsurePortAvailable`(86)；`EmbeddedMcpServer`(100) — 每次 `start`(149) 调 `server.streamable_http_app(...)`（session manager 只能 run 一次）+ 挂中间件 + `uvicorn`（log_level warning / access_log False / timeout_graceful_shutdown=5）在守护线程 `jm-mcp-http`；等 `http.started` 默认 15s；`stop`(225) join 3s→force_exit→2s，幂等可重启；仅允许 host=`127.0.0.1`。
+- `src/server/mcp/host.py`（273 行）：`McpHost`(27)（owner/parent）。`DEBOUNCE_MS=200`；`AutoStart`(74)、`ApplySetting`(90)、`Stop`(99)、`GetStatusText`(120)、`_ApplyNow`(131)、`_EnsureToken`(168)、`_StartServer`(191)、`_GetServerInfo`(238)、`_NotifyStatus`(259)。启动失败不抛、保留 `McpEnable=1` 并显示“启动失败：…”；首次 token 用 `secrets.token_urlsafe(32)`，写后读回校验；`Stop` 后 `_stopped` 阻断 AutoStart/ApplySetting 再启动；`_WarmTaskHttp` 预热 TaskHttp。
+- `src/server/mcp/tools.py`（1067 行）：`McpToolError`(63)、`runtime=McpRuntime()`、`McpToolContext`(116)；`_BridgeCall`(315)、`_WaitFuture`(327)、`_RunRemote`(353)、`_RequireOk`(397)；序列化 `_BookSummary`(418)、`_BookDetail`(430)、`_CommentDict`(481)、`_DownloadSnapshot`(525)、`_LocalBookSnapshot`(582)；`_Execute`(632) 包统一信封；`McpTools`(647) 10 组公开+impl；`create_mcp_server`(1016) 注册 10 个 `@mcp.tool`（中文描述；`SERVER_NAME='jmcomic'`、`SERVER_VERSION='1.0.0'`）。
+- 集成改动：`src/config/setting.py:198-202` 新 `McpEnable`(0)/`McpPort`(18765,min 1024,max 65535)/`McpToken`(""); `src/requirements.txt`/`_nosr`/`_macos` 加 `mcp==2.4.0`（win7 未加）；`src/view/setting/setting_view.py`：`__init__` 调 `InitMcpSection`（:216-305；控件 `mcpFrame/mcpEnableBox/mcpPortSpin/mcpStatusLabel/mcpTokenEdit/mcpTokenShowBox/mcpTokenCopyButton/...`，只加到 `verticalLayout_4` 的 infoRetryFrame 后、backupFrame 前，不改 .ui）、`_ToggleMcpTokenVisible`(307)/`_CopyMcpToken`(313)/`_NotifyMcpSettingChanged`(321)/`UpdateMcpStatus`(331)；绑定在 :677-680（`BindCheck/Spin ... after_save=_NotifyMcpSettingChanged`）；`InitSetting` 末尾 `UpdateMcpStatus()`；`src/view/main/main_view.py:95-103` 懒加载 host 并注入回调，`:322-327` Init 末尾 AutoStart（`TaskCache().Init()` 后），`:552-558` Close 首行 Stop（早于 `Server().Stop()`）。
+- 新增测试：`tests/test_mcp_bridge.py` 224 行/12；`test_mcp_server.py` 427 行/14；`test_mcp_tools.py` 1230 行/73；`test_mcp_host.py` 610 行/26；`test_mcp_ui.py` 708 行/20（共 145）。
+- 实现决策/细节：`start_download`：主线程 preflight（登录/SavePath）→ `GetBookInfoReq2` → `queue_on_main` 复核 → `epsInfo` 可用 key 校验（`chapters=[]` 非法；None=全部；越界报错带 available）→ `view.AddDownload(book_id, ids, isWaifu2x=False)` 必须 True → 读 `downloadDict[book_id].epsIds` 作 `chapters_in_task`；`list_categories` 串行 `GetCategoryReq2`→`GetHotTagsReq2`；`get_book` 等用真实 `BookInfo/BookEps/CommentInfo/DownloadItem/DownloadEpsItem/LocalData` 字段。
+- 偏差/须知：`get_status.token_present` 指登录 token 存在（不是 MCP token）；`get_downloads.total` 是返回 tasks 数、`active_count` 是过滤 book 后且 active_only 前的活动数；`single_chapter = len(chapters)==1 and eps_id==book_id`（启发式）；`TaskHttp` 登出丢回调→统一 `UPSTREAM_TIMEOUT`（默认 20s）。
+
+#### 验证（2026-12-22）
+- `[实跑]` lead：全套 `Ran 261 tests in 21.669s ... OK`（旧 116 + R4 145）；`test_mcp_bridge` 12 OK、`server` 14 OK、`tools` 73 OK（0.485s）、`host` 26 OK、`ui` 20 OK；compileall=0、`git diff --check`=0、未跟踪文件无尾随空白；host 测试断言无残留 jm-mcp-http 线程/端口（tearDown 停 host、恢复 Setting、删临时配置）。
+- 独立验证（verify-r1，task-17，2026-12-22）**PASS，无阻塞性代码缺陷**：
+  - 复跑全套 261 tests OK（21.957s，exit 0）；compileall/import OK；bundle 字段经 app.asar 内 dsh-mcp-client 的 schema 核对合法；隐私扫描无真实 token/本机用户名路径。
+  - 真实 Streamable HTTP 黑盒 `verify_http.py`: 84 checks / 0 failed：raw initialize(SSE)→initialized→tools/list→tools/call；10 工具 schema/必填/描述≤160；401（无/错/大小写/空/查询串 token）；坏 Host→421、坏 Origin→403；仅 127.0.0.1 监听；24 并发 raw tools/list、6 并发 mcp.Client 会话；3 次 stop/restart 同端口、占用端口恢复；空 token 全拒；stop 后无 `jm-mcp-http` 线程；get_settings 白名单 13 项且 Password/UserId/McpToken/HttpProxy/Sock5Proxy 哨兵不出现、get_status 不含登录 token。协议请求 2026-07-28 时 SDK 协商为 2025-11-25（正常）。
+  - `verify_host.py` 39 checks / 0 failed：默认关闭不启动/不写 config；token URL-safe≥32；200ms 防抖；disable/改端口/重启用、token 不变；端口占用失败→恢复；Stop 幂等、挂起 bridge.Call 和在途 HTTP 及时退出、端口/线程释放。
+  - `verify_tools.py` 28 checks / 0 failed：真实 `ToolUtil.ParseBookInfo2` 的 get_book 字段/章节映射；真实 `DownloadView.AddDownload`（`JM12345` chapters=[2,0,2] → requested [2,0]、task [0,2]、Waiting）；真实 `TimeOutHandler` 启动任务（epsId=2/index=0）；get_downloads 快照；未登录/上游错误映射。
+  - `verify_ui.py` 30 checks / 0 failed：默认值/缺 key 回填、端口 1024..65535 夹取、mcpFrame 在 infoRetryFrame 后 backupFrame 前、`verticalLayout_19.count()==6`、真实 click 勾选/改端口写 config+触发 mcpSettingChanged、token 显示/复制、状态 provider 文本/异常回退、重启回填。
+  - 非阻塞观察：Accept 仅 JSON 或仅 SSE→406（MCP 规范要求 both）；GET/DELETE /mcp→405；SDK 对未知工具/缺参/错类型返回 isError 文本而非统一信封（有效类型才进工具）；SDK 允许 loopback 不同端口 Origin（仍需 Bearer）；`McpBridge` 超时后主线程晚执行仍会执行 fn（既有测试覆盖）；headless DSH 的 get_downloads/list_local_library 受限见下。脚本/输出在 `%TEMP%\jm-r4-verify\`（verify_http.py、verify_host.py、verify_tools.py、verify_ui.py、final_unittest.out）；验证前后未改仓库 tracked 文件。
+- 首轮问题：自测曾把分类合法 `sort='mv'` 当非法导致 2 failures（纯测试问题，已改为 'bad'/'mv_bad' 并补 7 个合法 sort）；`add boom`/`disk full`/端口占用等 traceback 是负向用例预期的 `Log.Error`，不是失败。
+- 未实跑/边界：真实 GUI 登录/联网下载、真实阅读器未做；DSH 已对临时 headless host 实调 get_status/get_settings 与错误路径（见下），但 get_downloads/list_local_library 在裸 QtOwner 下 INTERNAL_ERROR，真机 MainView 尚未验；登出导致 TaskHttp 丢回调只能等 timeout；测试用临时配置/端口，不写真实 data。
+
+#### DSH 接入（配置型 bundle）
+- bundle 文件：`integrations/dsh/jmcomic-mcp/`（package.json `@local/jmcomic-mcp` v1.0.0；cordis.patch.yml 插入 id `mcp-jmcomic`、module `@deepseek-ai/dsh-mcp-client`、serverName `jmcomic`、transport streamable-http、url `http://127.0.0.1:18765/mcp`、headers `Authorization: 'Bearer ${credential:JMCOMIC_MCP_TOKEN}'`、expandTemplates:true、toolCallTimeoutMs 60000、startupTimeoutMs 10000、closeTimeoutMs 5000、failOnStartupError:false、reconnect enabled/initialDelayMs 1000/maxDelayMs 30000/maxAttempts 2880；locale/en.json+zh.json、icon.svg、README.md）。
+- 凭据：`~/.dsh/.credentials.yaml` 顶层 `refs` 加 `JMCOMIC_MCP_TOKEN`；token 不写 bundle/源码/日志。安装用 `plugin_manager action=install_bundle target=<绝对路径>`，不要手改 profile。
+- 注意事项：`${credential:...}` 需 `expandTemplates:true`；`reconnect.maxAttempts` 调大（默认 10 次约 151s 会失联），`failOnStartupError:false` 允许先开 DSH 后开 JMComic；改端口要同步改 bundle URL。
+- DSH 接入状态（2026-12-22 已实际接入并实测）：
+  - 安装：`plugin_manager action=install_bundle` → `@local/jmcomic-mcp` v1.0.0 `application=applied`；`list_bundles` 确认 installed/enabled/removable。`~/.dsh/.credentials.yaml` 的 `refs.JMCOMIC_MCP_TOKEN` 已写入（来自真实 `src/data/config.ini` 的 McpToken；备份 `.bak-lead-r4`）；仓库/会话/日志不存 token。
+  - 真实配置：`src/data/config.ini`（gitignore）`McpEnable=1`、`McpPort=18765`；`src` cwd 启动临时 headless `McpHost`（`%TEMP%\jm-r4-integration\host.py`）监听 127.0.0.1:18765。DSH 动态加载 10 个 `mcp__jmcomic__*` 工具并实际调用：`get_status` ok（logged_in=false、token_present=false、v1.3.8、port 18765、无 token）；`get_settings` ok（SavePath=''、SaveNameWithJM=1、EpubAutoAfterDownload=1、paths 相对）；`search` → NOT_LOGGED_IN；`get_book('not-a-number')` → INVALID_ARGUMENT。响应中未出现 MCP token。
+  - `[未实跑]` 完整 GUI 下的 MCP：headless 的 `QtOwner` 无 MainView 时 `get_downloads`/`list_local_library` 返回 INTERNAL_ERROR (`'NoneType' object is not callable`)；真机 MainView 才有 downloadView/localReadView，待用户启动 GUI 手测。临时 host 启动时 `_NotifyStatus` 对裸 owner 有一条预期 traceback（服务仍正常），已在收尾时停止；用户正常 `cd src; ..\.venv\Scripts\python.exe start.py` 会按 McpEnable=1 自动启动。
+  - 回退：`plugin_manager remove_bundle @local/jmcomic-mcp`；删 `~/.dsh/.credentials.yaml` 的 refs.JMCOMIC_MCP_TOKEN（或还原 `.bak-lead-r4`）；设置页取消启用 / `config.ini` McpEnable=0。
 
 ## 5. 当前个性化需求清单与状态
 
@@ -309,10 +364,10 @@ commies/[JM422866] 作品名/
 | R2 | 下载文件名称可选加 JM 号 | **已实现-待验证**（2026-12-21 实现；27+21=48 离线用例 + 独立验证 PASS；真机手测待做） | 确认：仅书名目录、`[JM{id}] 作品名`、**默认开**、旧目录/旧记录本次不迁移、NAS 远端目录/整本 zip 加 JM（章节 zip 不加）、本地书架标题保留前缀。实现见 §4.2「实现」：`Setting.SaveNameWithJM` + `BuildBookDirName` + `GetDownloadPath/GetConvertPath` + `setting_view` checkbox + `nas_item` | 用户真机手测（新下载目录名带 JM、设置页开关、NAS 上传、本地书架标题）→ 无问题则标“已完成”；有 bug 回修。旧本子整理见 R2-后续 |
 | R2-后续 | 重新整理现有下载的本子（旧目录/旧记录加 JM 号） | **待排期**（2026-12-21 用户提出以后需要；本次不做） | 用户原话：“现在先暂时不动旧目录，但是之后我应该会需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去”。需另设计迁移/整理方案（改名、download.db 更新、续传路径、重名/中断） | R2 完成后再与用户讨论；不要擅自改旧目录 |
 | R3 | 下载后导出 EPUB（每章一本，原图+超分各一份） | **已实现-待验证**（2026-12-21 实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS，B1/B2 回修并复验 PASS；真机手测待做） | 见 §4.3；实现见 §4.3「实现」：`epub_export.py`/`task_epub.py`/三处钩子/手动导出/设置默认开；`<书目录>/epub/<书名目录名> - <章名>[_超分].epub`；B1/B2 回修（SafeName 反斜杠、tRNS 白底） | 用户真机手测（下载→epub 出现、超分→`_超分`、旧书右键、自动开关、真实阅读器打开）→ 无问题标“已完成”；有 bug 回修 |
-| R4 | MCP 服务 | 较后阶段（未开始） | 见 §4.4；优先 in-process；`src/server/mcp/` | R1-R3 稳定后再启动 |
+| R4 | 本机 MCP 服务（供 DSH 等本机客户端） | **已实现-待验证**（2026-12-22 实现；verify-r1 独立验证 PASS；R4 145 离线用例 / 全套 261 OK；DSH 已接入并在 headless host 上实调成功） | 见 §4.4：in-process Streamable HTTP `127.0.0.1:18765/mcp` + Bearer；默认关、设置页“MCP 服务（本机）”手动启用；token 首次启用随机生成存 config.ini；10 工具统一信封、仅 `start_download` 写、远程要求已登录、`get_settings` 白名单防泄漏；DSH 配置型 bundle 在 `integrations/dsh/jmcomic-mcp/` | 用户启动完整 GUI 并登录后手测 10 工具（§2.4；headless 下 get_downloads/list_local_library 受限）→ 无问题标“已完成”；有 bug 回修 |
 
 - 已确定前提：R1-R4 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）。
-- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待排期；R3 已实现并推送（2026-12-21；全套 116 tests OK + 独立验证 PASS），待用户真机手测；R4 较后。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待排期；R3 已实现并推送（2026-12-21；全套 116 tests OK + 独立验证 PASS），待用户真机手测；R4 已实现（2026-12-22；全套 261 tests OK；verify-r1 独立验证 PASS；DSH 接入/headless 实调成功），待用户完整 GUI 手测。
 
 ## 6. 开发约定与坑
 
@@ -322,7 +377,7 @@ commies/[JM422866] 作品名/
 - 新字符串走 `Str` 枚举 + `Str.Reload` 的 `strDict`（`Str.CheckStr` 会校验一一对应，`str.py:633-644`）；补 `translate/str_en.ts`（HK 由脚本自动简转繁）。已有可复用：`Str.Resetting`（正在重试）。
 - 新设置：`SettingValue("分类", 默认值, 是否需重启)`；即时生效的开关用 `isNeedReset=False`；不改已有 key 名/默认值。
 - 保持 `original`/`waifu2x` 目录结构与编号规则；旧 `download.db` 记录必须仍可读/继续（加列用 `download_db.py:62-75` 的 `_EnsureColumns` 式兼容）。
-- 不引新第三方依赖：能标准库/已有 Pillow 解决就自己做。
+- 不轻易引新第三方依赖：能标准库/已有 Pillow 解决就自己做。R4 是例外（已确认）：只加 `mcp==2.4.0` 到三份 requirements；不要引入 fastmcp 包或额外依赖（mcp 2.4.0 的 `MCPServer` 已够）。
 - `[未实跑]` / `[待验证]` 标记必须保留到实际跑过再改。
 
 ### 6.2 Qt / 线程 / 信号
@@ -332,6 +387,8 @@ commies/[JM422866] 作品名/
 - 定时用 `QTimer.singleShot` 或 QTimer，**别 sleep**；定时器回调校验 `seq`/`bookId` 有效性；`Clean`/重开要 stop 定时器或让旧回调失效。
 - `AddHttpTask` 的 `cleanFlag` 默认绑 `QtTaskBase.__taskFlagId`（视图实例）；视图可 `ClearTask()` 取消。`DownloadSomeView` 目前没调。
 - `Server().Init()` 在 `main_view.Init` 才启动（asyncio 线程/队列）；早于它的 `AddHttpTask` 会由 `AsyncLoopRunner.Enqueue` 缓冲。
+
+- MCP（R4）：HTTP 跑在独立 uvicorn 线程，工具函数在 AnyIO worker；**不要直接碰 Qt/Setting/views**——统一经 `McpBridge.Call` 回主线程；`TaskHttp` 回调在主线程。`McpHost.Stop()` 必须早于 `Server().Stop()`；MCP 的 `Stop()` 不可逆（关窗口时调用），之后不再 AutoStart。
 
 ### 6.3 状态 / 数据
 
@@ -351,6 +408,8 @@ commies/[JM422866] 作品名/
 - `download_format_widget` 不是“导出格式”，是图片格式转换（`DownloadConvertFmt`）；别把 EPUB 设置混进去。
 - **R3 EPUB**：放 `<书目录>/epub/`，不要放 `original/<章>/` / `waifu2x/<章>/`（`TaskUpload.MakeZipFile` 的 `os.scandir` 会把所有文件打进 NAS 章 zip）；`TaskLocal` 本地阅读扫描只认图片/zip/cbz，会忽略 `epub/`；`DelRecordingAndFile` 会连 `epub/` 一起删。
 - **R3 踩坑记录**：`epub_export.SafeName` 的清洗正则必须用 raw 字符串写（`r'...'`）；普通字符串里两个反斜杠会先被解成单个反斜杠、只在正则里转义 `/`，漏掉反斜杠 → 含反斜杠的章名可建嵌套目录/越界。改命名逻辑后务必跑 `tests/test_epub_export.py` 的反斜杠/越界用例（§4.3 回修）。
+- **R4 MCP 踩坑**：`MCPServer.streamable_http_app()` 每次启动必须新建（session manager 不能重复 run），不能复用 app；`EmbeddedMcpServer` 每次 `start()` 重新创建，stop 后可重启；host `_stopped` 仅正常关窗口调用后不可恢复。`McpBridge` 必须在主线程构造；worker 不要直接实例化 `TaskHttp`/访问 `QtOwner()`。`TaskHttp` 登出会静默丢回调，MCP 请求一律 `_WaitFuture` 20s 超时 + cancel；cleanFlag 用 `mcp:<uuid>`。`get_settings` 必须白名单（`Password = SettingValue...` 是既有危险字段，绝不能带出）；`get_status.token_present` 是登录 token 存在，不是 MCP token。`${credential:...}` 需 `expandTemplates:true`，否则 header 原样发送；`reconnect.maxAttempts` 默认 10 约 151s 可能失联。测试/负向用例的 traceback 是 Log.Error 预期输出。
+- **R4 DSH bundle**：安装/卸载走 `plugin_manager` 的 `install_bundle`/`remove_bundle`，不要手写 profile `package.json`/`cordis.patch.yml`；只改 bundle 目录后如需生效请重新安装。token 放 `~/.dsh/.credentials.yaml` 的 `refs.JMCOMIC_MCP_TOKEN`，不放到 bundle/会话/日志。
 - PyInstaller `-w` 无控制台；调试看 `logs/`（`Setting.LogIndex=2`）和 `QtOwner().ShowMsg`。
 - 文档行号会随提交漂移：改代码后刷新本文引用。
 
@@ -360,6 +419,11 @@ commies/[JM422866] 作品名/
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-22 | R4 独立验证 | verify-r1（task-17）最终 **PASS**，无阻塞代码缺陷：复跑全套 261 tests OK（21.957s）；真实 HTTP 84 checks/0、host 生命周期 39/0、真实 parser+start_download 真链路 28/0、Setting/UI 30/0；DSH 实调 PASS（headless 限制已确认） | `[实跑]` 脚本 `%TEMP%\jm-r4-verify\verify_{http,host,tools,ui}.py`；详见 §4.4「验证」 |
+| 2026-12-22 | R4 DSH 接入 | `plugin_manager install_bundle` 安装 `@local/jmcomic-mcp` v1.0.0（applied）；`~/.dsh/.credentials.yaml` 写 `refs.JMCOMIC_MCP_TOKEN`；真实 `src/data/config.ini` 启用 18765；临时 headless McpHost 下 DSH 动态加载 10 个 `mcp__jmcomic__*` 工具 | `[实跑]` DSH 调 get_status/get_settings 成功（不泄漏 token）、search→NOT_LOGGED_IN、get_book 非法→INVALID_ARGUMENT；get_downloads/list_local_library 需真实 MainView，headless 报 INTERNAL_ERROR（见 §4.4「DSH 接入」）；临时 host 收尾停止 |
+| 2026-12-22 | R4 实现 | impl-r4-core2/impl-r4-ui：新增 `src/server/mcp/`（bridge/server/tools/host）+ 5 个 MCP 测试文件；`setting.py` McpEnable/McpPort/McpToken；`setting_view.py` MCP 区块；`main_view.py` 生命周期；requirements 加 mcp==2.4.0；`docs/moonly/R4_MCP_SPEC.md`、`integrations/dsh/jmcomic-mcp/` | `[实跑]` 全套 261 tests OK（21.7s）；compileall/diff check 0；**独立验证/DSH 实测见下条/§4.4** |
+| 2026-12-22 | R4 定案 | 用户确认开工（m01419）并要求完成后汇报；10 工具、默认端口 18765、in-process Streamable HTTP、只绑 127.0.0.1、默认关闭+设置页启用、token 存 config.ini、仅 start_download 写、DSH 配置型 bundle | 用户确认（2026-12-22 上午，用户上班后验收）；见 §4.4 |
+| 2026-12-22 | R4 调研/设计 | r4-api-scout / r4-embed-scout / mcp-sdk-scout 三路只读调研 → 写 `docs/moonly/R4_MCP_SPEC.md`（17.6KB，实现契约） | 只读；规格见文件 |
 | 2026-12-21 | R3 回修+复验 | verify-r1 发现 B1（`SafeName` 正则漏清洗反斜杠）、B2（RGB/L tRNS PNG 透明被吞）；impl-r3 修复并加测试（116 用例）；verify-r1 复验 PASS：116 tests OK、naming 93/0、images 126/0、structure 591/0 | `[实跑]`；见 §4.3「实现」回修条 |
 | 2026-12-21 | R3 验证 | verify-r1 独立验证初轮 **PASS**（无阻塞）；全量 116 tests OK；结构 591、图片 122、命名 71（4 fail 均为 B1）、钩子 120、TaskEpub 真实线程 92、设置 70、菜单 10；B1/B2 建议修；回修复验后 naming 93/0、images 126/0 | 脚本在 `%TEMP%\jm-r3-verify\`（仓库外）；回修复验报告见上 |
 | 2026-12-21 | R3 实现 | impl-r3：新增 `src/tools/epub_export.py`（751 行）、`src/task/task_epub.py`（253 行）、`tests/test_epub_export.py`（40 用例）、`tests/test_epub_integration.py`（28 用例）；改 `setting.py`/`setting_view.py`/`qt_task.py`/`download_status.py`/`download_view.py`/`main_view.py`，`test_download_name_jm.py` 仅 count 5→6；lead 复核 + verify-r1 | `unittest`: 116 tests OK（R1 27 + R2 21 + R3 68）；未做真机手测 |
@@ -377,18 +441,18 @@ commies/[JM422866] 作品名/
 | 2026-12-20 | 调研 | 确认需求背景：误 fork 的 `hect0x7/JMComic-Crawler-Python` 路线已废弃，改用本仓库；`jmcomic==2.6.20` 仅 `JmCryptoTool` 解密 | `git remote -v`；`src/server/req.py:443-444`、`user_handler.py:1314-1315` |
 | 2026-12-20 | 环境 | 记录 HEAD `cddebc3`（2026-12-14）与浅克隆（`rev-list --count HEAD`=1，`.git/shallow`）；完整历史待补 | `git rev-parse --is-shallow-repository` |
 | 待补 | 环境 | 补全 git 历史（上次完整下载遇网络中断） | 未做 |
-| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息）；R1/R2/R3 真机手测 | 未做（依赖/导入/实例化/116 离线测试已通过） |
+| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息/下载）；R1/R2/R3/R4 真机手测（含真机 GUI 下 MCP 工具） | 未做（依赖/导入/实例化/261 离线测试已通过；DSH 对临时 headless host 的 get_status/get_settings 已实调；R4 独立验证见 §4.4） |
 
 ## 8. 给下一个 agent 的接手清单
 
-- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1/R2/R3 已确认并实现（均待真机手测）；R4 较后未开始；R3 细节均已问定，别再自行改规格）。
+- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1/R2/R3/R4 已确认并实现（均待真机手测）；R4 规格见 `R4_MCP_SPEC.md`；R3 细节均已问定，别再自行改规格）。
 - [ ] 查 git：`git status`、`git log -1`；当前应在 `moonly`；不要动 `main`/upstream，不要 force push。
 - [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
 - [x] R1（2026-12-20 已实现；27 离线用例通过；待用户真机手测）：代码见 §4.1「实现」；新提交后 §4.1「现状」的旧行号可能再漂移，以函数名为准。
 - [x] R2（2026-12-21 已实现；全套 116 离线用例 + 独立验证 PASS；待用户真机手测）：见 §4.2「实现」；行号以当前提交为准。
 - [ ] R2-后续：旧本子整理（旧目录/旧记录加 JM 号）——用户 2026-12-21 明确要求“加到计划里”，尚未排期/设计；不要擅自改旧目录。
 - [x] R3（2026-12-21 已实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS + B1/B2 回修复验 PASS；**待用户真机手测**）：读 §4.3「实现」（每章一本、原图+超分双版本、`epub/` 子目录、逐章即导、自动开关默认开、封面=本章第一页）；代码 `epub_export.py` + `task_epub.py`，接 `DownloadStatus` 三处钩子、`DownloadView.SelectMenu`、设置页；**真机手测清单见 §2.4** → 有问题回修；无问题标“已完成”。
-- [ ] MCP 前先读 §4.4；协议逻辑不要写进 `view/`。
+- [x] R4（2026-12-22 已实现；R4 145 用例 / 全套 261 离线用例 OK；独立验证 PASS；待用户真机/DSH 实测）：读 §4.4 + `R4_MCP_SPEC.md`；代码 `src/server/mcp/` + `setting.py:198-202` + `setting_view.py` MCP 区块 + `main_view.py` 接线；DSH bundle `integrations/dsh/jmcomic-mcp/`。**不要手动改 profile，安装走 plugin_manager；token 只在 ~/.dsh/.credentials.yaml 的 refs.JMCOMIC_MCP_TOKEN**。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
 
@@ -400,6 +464,7 @@ commies/[JM422866] 作品名/
 | 下载命名 / JM 号 | `src/view/download/download_item.py`（`BuildBookDirName` 16-42、`GetDownloadPath` 296、`GetConvertPath` 364）；`src/view/nas/nas_item.py:126-190`；`Setting.SaveNameWithJM` `setting.py:186`；`setting_view.py:169` |
 | 下载状态机 / 完成触发 | `src/view/download/download_status.py`（SetNewStatus 22、DownloadCompleteCallBack 235） |
 | R3 EPUB 导出 | `src/tools/epub_export.py`（纯 Python 构建）、`src/task/task_epub.py`（后台队列）、`download_status.py` 的 `_OnEpsProgress` 钩子、`download_view.py` 的 `导出 EPUB（每章）`、`setting.py` `EpubAutoAfterDownload`、`setting_view.py` 新 checkbox |
+| R4 本机 MCP | `src/server/mcp/`（host/bridge/server/tools）、`setting.py:198-202`、`setting_view.py:216-346`、`main_view.py:95-103,322-327,552-558`；规格 `docs/moonly/R4_MCP_SPEC.md`；DSH bundle `integrations/dsh/jmcomic-mcp/` |
 | 下载入库 / 恢复 | `src/view/download/download_view.py`（AddDownload 196、Init 138）、`download_db.py` |
 | 请求 / 底层重试 | `src/server/server.py:250-286`、`src/server/req.py:712-726`、`src/server/error.py` |
 | 请求回调 | `src/task/task_http.py`、`src/task/qt_task.py`、`src/server/user_handler.py` |

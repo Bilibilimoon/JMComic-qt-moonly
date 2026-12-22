@@ -48,6 +48,11 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         self.InitSaveNameWithJMOption()
         # 再追加“下载完成后自动导出 EPUB”开关（紧随 JM 号开关之后）
         self.InitEpubAutoAfterDownloadOption()
+        # MCP 设置区块（默认关闭）：放在 infoRetryFrame 之后、backupFrame 之前；
+        # 在创建绑定前追加，回填/保存统一走 _CreateSettingBindings。
+        self.mcpSettingChanged = None
+        self.mcpStatusProvider = None
+        self.InitMcpSection()
         self._settingBindings = self._CreateSettingBindings()
         self._modelBindings = (
             (Setting.LookModelName, self.readModelName),
@@ -207,6 +212,138 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
             self.epubAutoBox.setChecked(bool(Setting.EpubAutoAfterDownload.value))
         except Exception:
             pass
+
+    def InitMcpSection(self):
+        """在“下载与缓存”区块之后、备份区块之前追加「MCP 服务（本机）」设置区块
+
+        用代码追加而不是改 .ui 文件（同 R1–R3 先例）：只加到 verticalLayout_4，
+        不进入 frame_15 / verticalLayout_19。InitBackupSection 在 __init__ 末尾才追加，
+        所以 mcpFrame 自然位于 infoRetryFrame 之后、backupFrame 之前。
+        """
+        frame = QtWidgets.QFrame(self.scrollAreaWidgetContents)
+        frame.setObjectName("mcpFrame")
+        frame.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
+        frame.setFrameShadow(QtWidgets.QFrame.Shadow.Raised)
+        vLayout = QtWidgets.QVBoxLayout(frame)
+        vLayout.setContentsMargins(14, 12, 14, 12)
+        vLayout.setSpacing(8)
+
+        self.mcpFrame = frame
+
+        self.mcpLabel = QtWidgets.QLabel("MCP 服务（本机）", frame)
+        self.mcpLabel.setObjectName("mcpLabel")
+        vLayout.addWidget(self.mcpLabel)
+
+        self.mcpEnableBox = QtWidgets.QCheckBox("启用 MCP 服务（仅监听本机 127.0.0.1）", frame)
+        self.mcpEnableBox.setObjectName("mcpEnableBox")
+        self.mcpEnableBox.setToolTip(
+            "仅监听本机 127.0.0.1，不对局域网/外网开放。默认关闭；\n"
+            "勾选后立即启动服务并生成访问 token，取消勾选立即停止，无需重启。")
+        vLayout.addWidget(self.mcpEnableBox)
+
+        portLayout = QtWidgets.QHBoxLayout()
+        portLabel = QtWidgets.QLabel("监听端口：", frame)
+        self.mcpPortSpin = WheelSpinBox(frame)
+        self.mcpPortSpin.setObjectName("mcpPortSpin")
+        self.mcpPortSpin.setMinimumWidth(100)
+        self.mcpPortSpin.setRange(1024, 65535)
+        self.mcpPortSpin.setToolTip(
+            "MCP 服务监听端口（1024~65535，默认 18765）。\n"
+            "只绑定 127.0.0.1；修改后立即生效并自动重启服务，请避免与其他程序端口冲突。")
+        portLayout.addWidget(portLabel)
+        portLayout.addWidget(self.mcpPortSpin)
+        portLayout.addStretch(1)
+        vLayout.addLayout(portLayout)
+
+        statusLayout = QtWidgets.QHBoxLayout()
+        statusLabel = QtWidgets.QLabel("状态：", frame)
+        self.mcpStatusLabel = QtWidgets.QLabel("未启用", frame)
+        self.mcpStatusLabel.setObjectName("mcpStatusLabel")
+        self.mcpStatusLabel.setWordWrap(True)
+        statusLayout.addWidget(statusLabel)
+        statusLayout.addWidget(self.mcpStatusLabel, 1)
+        vLayout.addLayout(statusLayout)
+
+        tokenLayout = QtWidgets.QHBoxLayout()
+        tokenLabel = QtWidgets.QLabel("Token：", frame)
+        self.mcpTokenEdit = QtWidgets.QLineEdit(frame)
+        self.mcpTokenEdit.setObjectName("mcpTokenEdit")
+        self.mcpTokenEdit.setReadOnly(True)
+        self.mcpTokenEdit.setEchoMode(QtWidgets.QLineEdit.EchoMode.Password)
+        self.mcpTokenEdit.setPlaceholderText("启用后自动生成")
+        self.mcpTokenEdit.setToolTip(
+            "Bearer 鉴权 token：首次启用时自动生成并保存在本机配置中；\n"
+            "请勿泄露或公开分享（不会写入日志）。在 DSH 的 MCP 配置里填入该 token 即可接入。")
+        self.mcpTokenShowBox = QtWidgets.QCheckBox("显示 token", frame)
+        self.mcpTokenShowBox.setObjectName("mcpTokenShowBox")
+        self.mcpTokenShowBox.setToolTip("勾选后以明文显示 token（默认隐藏）。")
+        self.mcpTokenShowBox.toggled.connect(self._ToggleMcpTokenVisible)
+        self.mcpTokenCopyButton = QtWidgets.QPushButton("复制 token", frame)
+        self.mcpTokenCopyButton.setObjectName("mcpTokenCopyButton")
+        self.mcpTokenCopyButton.setToolTip("复制当前 token 到剪贴板（仅本机使用，请勿外传）。")
+        self.mcpTokenCopyButton.clicked.connect(self._CopyMcpToken)
+        tokenLayout.addWidget(tokenLabel)
+        tokenLayout.addWidget(self.mcpTokenEdit, 1)
+        tokenLayout.addWidget(self.mcpTokenShowBox)
+        tokenLayout.addWidget(self.mcpTokenCopyButton)
+        vLayout.addLayout(tokenLayout)
+
+        self.mcpHintLabel = QtWidgets.QLabel(
+            "仅监听本机 127.0.0.1（其他设备无法访问）；请求需携带 Authorization: Bearer <token>。\n"
+            "token 首次启用时自动生成并保存在本机配置中，请妥善保管；"
+            "在 DSH 的 MCP 配置里填入启动后显示的 URL 与 token 即可使用。", frame)
+        self.mcpHintLabel.setObjectName("mcpHintLabel")
+        self.mcpHintLabel.setWordWrap(True)
+        vLayout.addWidget(self.mcpHintLabel)
+
+        # 实例化后即使尚未调用 InitSetting，也先显示当前生效值
+        self.mcpEnableBox.setChecked(bool(Setting.McpEnable.value))
+        self.mcpPortSpin.setValue(int(Setting.McpPort.value))
+        self.mcpTokenEdit.setText(Setting.McpToken.value or "")
+        self.mcpTokenCopyButton.setEnabled(bool(self.mcpTokenEdit.text()))
+
+        self.verticalLayout_4.addWidget(frame)
+
+    def _ToggleMcpTokenVisible(self, checked):
+        """切换 token 明文/隐藏显示；只改 echo mode，不写设置。"""
+        self.mcpTokenEdit.setEchoMode(
+            QtWidgets.QLineEdit.EchoMode.Normal if checked
+            else QtWidgets.QLineEdit.EchoMode.Password)
+
+    def _CopyMcpToken(self):
+        """复制 token；为空时提示先启用，不写日志/设置。"""
+        token = self.mcpTokenEdit.text()
+        if not token:
+            QtOwner().ShowMsgOne("尚未生成 token，请先勾选“启用 MCP 服务”")
+            return
+        QtOwner().CopyText(token)
+
+    def _NotifyMcpSettingChanged(self):
+        """设置变更后通知注入的回调（如 McpHost.ApplySetting）；异常只记日志，不外抛。"""
+        callback = getattr(self, "mcpSettingChanged", None)
+        if callback is None:
+            return
+        try:
+            callback()
+        except Exception as es:
+            Log.Error(es)
+
+    def UpdateMcpStatus(self):
+        """刷新 MCP 状态文本、token 回填与复制按钮可用状态（不写设置、不触发保存）。"""
+        provider = getattr(self, "mcpStatusProvider", None)
+        text = "未启用"
+        if provider is not None:
+            try:
+                value = provider()
+                if value is not None:
+                    text = str(value)
+            except Exception as es:
+                Log.Error(es)
+        self.mcpStatusLabel.setText(text)
+        token = Setting.McpToken.value or ""
+        with QSignalBlocker(self.mcpTokenEdit):
+            self.mcpTokenEdit.setText(token)
+        self.mcpTokenCopyButton.setEnabled(bool(token))
 
     @staticmethod
     def GetBackupFileMap():
@@ -537,6 +674,10 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
             BindSpin(Setting.LookScale, self.readScale, float),
             BindSpin(Setting.CoverLookScale, self.coverScale, float),
             BindSpin(Setting.DownloadScale, self.downScale, float),
+            BindCheck(Setting.McpEnable, self.mcpEnableBox,
+                      after_save=self._NotifyMcpSettingChanged),
+            BindSpin(Setting.McpPort, self.mcpPortSpin,
+                     after_save=self._NotifyMcpSettingChanged),
         )
 
     def _ConnectSettingBindings(self):
@@ -654,6 +795,7 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         self._LoadSettingBindings()
         self.SetDownloadLabel()
         self.CheckMsgLabel(notify=False)
+        self.UpdateMcpStatus()
 
     def _LoadSettingBindings(self, controls=None):
         # 回填展示待生效值，不能通过控件信号覆盖用户已经保存的设置。

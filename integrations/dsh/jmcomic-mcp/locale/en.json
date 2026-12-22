@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JMComic local MCP",
+    "description": "Connects the local JMComic-qt MCP server so the agent can search comics, read book details and comments, start downloads, inspect download progress and list the local library. Enable the MCP service in JMComic-qt settings first (127.0.0.1 only, local bearer token). Downloads still obey the app's own settings and queue."
+  }
+}

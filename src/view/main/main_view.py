@@ -92,6 +92,15 @@ class MainView(Main, QtTaskBase):
         self.myTrayIcon.show()
         self.totalStackWidget.currentChanged.connect(self.SwitchReadView)
         self.waifu2xToolView.headButton.setVisible(False)
+        # R4 MCP：懒加载宿主；缺依赖/初始化异常不应崩应用，设置页保持“未启用”
+        self.mcpHost = None
+        try:
+            from server.mcp.host import McpHost
+            self.mcpHost = McpHost(self)
+            self.settingView.mcpStatusProvider = self.mcpHost.GetStatusText
+            self.settingView.mcpSettingChanged = self.mcpHost.ApplySetting
+        except Exception as es:
+            Log.Error(es)
         # self.readView.LoadSetting()
         # QApplication.instance().installEventFilter(self)
         # QtOwner().app.paletteChanged.connect(self.CheckPaletteChanged)
@@ -309,6 +318,13 @@ class MainView(Main, QtTaskBase):
             self.OpenLoginView()
 
         TaskCache().Init()
+
+        mcpHost = getattr(self, "mcpHost", None)
+        if mcpHost is not None:
+            try:
+                mcpHost.AutoStart()
+            except Exception as es:
+                Log.Error(es)
 
     # def LoginCheckBack(self, raw):
     #     self.AddHttpTask(req.LoginPreReq())
@@ -533,6 +549,13 @@ class MainView(Main, QtTaskBase):
         return super(self.__class__, self).nativeEvent(eventType, message)
 
     def Close(self):
+        # R4 MCP：先停宿主（先关 bridge 让挂起调用立即失败，再停 HTTP），必须早于 Server().Stop()
+        mcpHost = getattr(self, "mcpHost", None)
+        if mcpHost is not None:
+            try:
+                mcpHost.Stop()
+            except Exception as es:
+                Log.Error(es)
         # TODO 停止所有的定时器以及线程
         self.loadingDialog.close()
         self.downloadView.Close()

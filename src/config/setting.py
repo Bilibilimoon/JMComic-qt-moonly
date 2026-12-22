@@ -195,6 +195,12 @@ class Setting:
     # 下载完成后自动导出 EPUB（每章一本：原图版 + 超分版各一份；默认 1=开，即时生效）
     EpubAutoAfterDownload = SettingValue("DownloadSetting", 1, False)
 
+    # MCP 服务（仅本机 127.0.0.1，供本机 DSH 等 MCP 客户端调用；默认关闭，即时生效）
+    # McpToken 首次启用时由 McpHost 生成并保存；为空表示尚未生成。
+    McpEnable = SettingValue("McpSetting", 0, False)
+    McpPort = SettingValue("McpSetting", 18765, False, minV=1024, maxV=65535)
+    McpToken = SettingValue("McpSetting", "", False)
+
     # Waifu2x设置
     SelectEncodeGpu = SettingValue("Waifu2xSetting", "", True)
     Waifu2xCpuCore = SettingValue("Waifu2xSetting", 0, True)

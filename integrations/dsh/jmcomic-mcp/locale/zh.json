@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JMComic 本机 MCP",
+    "description": "连接本机 JMComic-qt 的 MCP 服务，让智能体搜索漫画、查看书籍详情与评论、发起下载、查看下载进度和列出本地书库。请先在 JMComic-qt 的设置页启用 MCP 服务（仅监听 127.0.0.1，使用本机 token 鉴权）；下载仍遵循软件自身的设置与队列。"
+  }
+}

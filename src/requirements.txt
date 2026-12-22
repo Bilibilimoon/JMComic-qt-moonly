@@ -18,3 +18,4 @@ tqdm
 pysmb
 smbprotocol
 cachetools
+mcp==2.4.0
