@@ -73,7 +73,6 @@ python start.py
 ```
 
 - **Windows 的配置目录是相对 cwd 的 `data`**：`data/config.ini`、`data/download.db` 等（`config/setting.py` 的 `_xdgDir`/`GetLogPath`；只有 macOS/Linux 走 XDG）。请 `cd src` 再启动，数据落 `src/data/`（已 gitignore）。**安装版（R5）不是这个目录**：PyInstaller frozen Windows 启动时 `Setting.InitWindowsDataDir()` 先切到 `%LOCALAPPDATA%\JMComic-qt-moonly`，安装版的 `data/`、`logs/`、`cache/` 都落在那里（详见 §4.5）；不要拿源码的 `src/data` 往安装版塞（本机 seed 是 lead 的例外）。
-- **Windows 的配置目录是相对 cwd 的 `data`**：`data/config.ini`、`data/download.db` 等（`config/setting.py:363-371`；只有 macOS/Linux 走 XDG）。请 `cd src` 再启动，数据落 `src/data/`（已 gitignore）。`[源码证据，未实跑]`
 - 本机现状（2026-12-20）：仓库内 `.venv`（gitignore）已装好 `requirements_nosr.txt`（清华源）；`src/images_rc.py` 已生成；offscreen 已能导入并实例化 `DownloadSomeView`。**还没启动完整 GUI、没联网登录**。源码启动用 `..\.venv\Scripts\python.exe start.py`（cwd=`src`）。
 
 ### 2.4 自动化测试与手测清单
