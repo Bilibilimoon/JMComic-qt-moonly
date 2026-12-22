@@ -1,5 +1,5 @@
 from PySide6.QtGui import QIcon, QAction
-from PySide6.QtWidgets import QSystemTrayIcon, QMenu, QApplication
+from PySide6.QtWidgets import QSystemTrayIcon, QMenu
 
 from qt_owner import QtOwner
 from tools.str import Str
@@ -28,24 +28,25 @@ class MySystemTrayIcon(QSystemTrayIcon):
         self.activated.connect(self.OnActive)
 
     def ShowMainUi(self):
-        QtOwner().owner.show()
-        pass
+        """恢复并置前主窗口：托盘单击/双击或菜单“显示主界面”。"""
+        QtOwner().closeType = 1
+        owner = QtOwner().owner
+        if owner.isMinimized():
+            owner.showNormal()
+        else:
+            owner.show()
+        owner.raise_()
+        owner.activateWindow()
 
     def ShowMin(self):
-        QtOwner().owner.hide()
-        pass
+        QtOwner().owner.MinimizeToTray()
 
     def Close(self):
-        QtOwner().closeType = 3
-        if QtOwner().owner.isHidden():
-            QtOwner().owner.show()
-
-        QtOwner().owner.close()
+        """托盘菜单“退出”：绕过关闭询问，直接走正常退出清理路径。"""
+        QtOwner().owner.ExitFromTray()
 
     def OnActive(self, reason):
-        if reason == QSystemTrayIcon.Trigger:
-            return
-        elif reason == QSystemTrayIcon.DoubleClick:
+        if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
             self.ShowMainUi()
             return
         pass

@@ -6,13 +6,13 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>400</width>
-    <height>231</height>
-   </rect>
-  </property>
-  <property name="windowTitle">
-   <string>Form</string>
-  </property>
+   <width>400</width>
+   <height>231</height>
+  </rect>
+ </property>
+ <property name="windowTitle">
+   <string>关闭确认</string>
+ </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>
     <widget class="QWidget" name="widget" native="true">
@@ -33,7 +33,7 @@
       <item>
        <widget class="QRadioButton" name="radioButton2">
         <property name="text">
-         <string>最小化到任务栏</string>
+         <string>最小化到系统托盘</string>
         </property>
         <property name="checked">
          <bool>false</bool>
@@ -46,7 +46,7 @@
       <item>
        <widget class="QCheckBox" name="checkBox">
         <property name="text">
-         <string>不在每次弹出该窗口（可在设置中设置）</string>
+         <string>不再询问（可在设置中重新开启）</string>
         </property>
        </widget>
       </item>
@@ -71,6 +71,19 @@
        </property>
        <property name="shortcut">
         <string>Return</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="cancelButton">
+       <property name="maximumSize">
+        <size>
+         <width>150</width>
+         <height>30</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>取消</string>
        </property>
       </widget>
      </item>

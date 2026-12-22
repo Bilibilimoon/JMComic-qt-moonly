@@ -48,6 +48,8 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         self.InitSaveNameWithJMOption()
         # 再追加“下载完成后自动导出 EPUB”开关（紧随 JM 号开关之后）
         self.InitEpubAutoAfterDownloadOption()
+        # 在“关闭设置”单选区末尾追加“关闭窗口时先询问”开关（默认开启）
+        self.InitCloseAskOnCloseOption()
         # MCP 设置区块（默认关闭）：放在 infoRetryFrame 之后、backupFrame 之前；
         # 在创建绑定前追加，回填/保存统一走 _CreateSettingBindings。
         self.mcpSettingChanged = None
@@ -210,6 +212,28 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         # 实例化后即使尚未调用 InitSetting，也先显示当前生效值
         try:
             self.epubAutoBox.setChecked(bool(Setting.EpubAutoAfterDownload.value))
+        except Exception:
+            pass
+
+    def InitCloseAskOnCloseOption(self):
+        """在“关闭设置”单选区（frame_17）末尾追加“关闭窗口时先询问”开关
+
+        用代码追加而不是改 .ui 文件（同 InitSaveNameWithJMOption 先例）：
+        放在 frame_17 的 verticalLayout_21 末尾、showCloseButton1 之后。
+        """
+        self.closeAskBox = QtWidgets.QCheckBox(self.frame_17)
+        self.closeAskBox.setObjectName("closeAskBox")
+        self.closeAskBox.setText("关闭窗口时先询问（可选最小化到系统托盘或退出）")
+        self.closeAskBox.setToolTip(
+            "默认开启：点主窗口关闭按钮（X）或 Alt+F4 时，先弹窗选择“最小化到系统托盘”或“退出”，"
+            "默认选中最小化到系统托盘。\n"
+            "若在弹窗中勾选“不再询问”，会记住本次选择并自动取消本项；可随时在此重新勾选恢复询问。\n"
+            "取消本项时不弹窗，直接按上方“关闭设置”执行（关闭后退出 / 关闭后最小化到托盘）。\n"
+            "即时生效；阅读器页面点关闭仍只关闭阅读器，不弹此询问。")
+        self.verticalLayout_21.addWidget(self.closeAskBox)
+        # 实例化后即使尚未调用 InitSetting，也先显示当前生效值
+        try:
+            self.closeAskBox.setChecked(bool(Setting.CloseAskOnClose.value))
         except Exception:
             pass
 
@@ -627,6 +651,7 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
             BindCheck(Setting.SaveNameWithJM, self.saveNameWithJMBox),
             BindCheck(Setting.EpubAutoAfterDownload, self.epubAutoBox),
             BindRadio(Setting.ShowCloseType, self.showCloseButtonGroup, (self.showCloseButton0, self.showCloseButton1)),
+            BindCheck(Setting.CloseAskOnClose, self.closeAskBox, after_save=self._SyncNotShowCloseTipSetting),
             BindCheck(Setting.IsUseScaleFactor, self.mainScaleBox),
             BindCheck(Setting.IsUpdate, self.checkBox_IsUpdate),
             # BindCheck(Setting.ChatProxy, self.chatProxy),
@@ -694,6 +719,14 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
         if value is None:
             return
         self._SaveSettingValue(binding.setting, value, binding.after_save)
+
+    @staticmethod
+    def _SyncNotShowCloseTipSetting():
+        """同步旧键 IsNotShowCloseTip（仅兼容旧配置/回显，不参与是否询问的判断）。
+
+        关闭询问（CloseAskOnClose=0）时置 1，开启询问时清 0；对应弹窗“不再询问”勾选状态。
+        """
+        Setting.IsNotShowCloseTip.SetValue(0 if bool(Setting.CloseAskOnClose.value) else 1)
 
     def _SaveSettingValue(self, setting, value, after_save=None):
         setting.SetValue(value)

@@ -812,8 +812,8 @@
     <name>Exit</name>
     <message>
         <location filename="../ui/component/ui_exit.ui" line="14"/>
-        <source>Form</source>
-        <translation>Form</translation>
+        <source>关闭确认</source>
+        <translation>關閉確認</translation>
     </message>
     <message>
         <location filename="../ui/component/ui_exit.ui" line="23"/>
@@ -822,13 +822,13 @@
     </message>
     <message>
         <location filename="../ui/component/ui_exit.ui" line="36"/>
-        <source>最小化到任务栏</source>
-        <translation>最小化至系統匣</translation>
+        <source>最小化到系统托盘</source>
+        <translation>最小化到系統托盤</translation>
     </message>
     <message>
         <location filename="../ui/component/ui_exit.ui" line="49"/>
-        <source>不在每次弹出该窗口（可在设置中设置）</source>
-        <translation>不再每次彈出此視窗（可在設定中更改）</translation>
+        <source>不再询问（可在设置中重新开启）</source>
+        <translation>不再詢問（可在設定中重新開啟）</translation>
     </message>
     <message>
         <location filename="../ui/component/ui_exit.ui" line="70"/>
@@ -839,6 +839,11 @@
         <location filename="../ui/component/ui_exit.ui" line="73"/>
         <source>Return</source>
         <translation>Return</translation>
+    </message>
+    <message>
+        <location filename="../ui/component/ui_exit.ui" line="86"/>
+        <source>取消</source>
+        <translation>取消</translation>
     </message>
 </context>
 <context>

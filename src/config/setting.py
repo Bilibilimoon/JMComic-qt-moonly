@@ -137,8 +137,13 @@ class Setting:
     FontSize = SettingValue("GeneraSetting", "", True)
     FontStyle = SettingValue("GeneraSetting", 0, True)
 
+    # 关闭主窗口（X / Alt+F4）行为：
+    # CloseAskOnClose=1（默认）先弹窗询问“最小化到系统托盘 / 退出”，默认选中最小化到系统托盘；
+    # CloseAskOnClose=0 时不询问，直接按 ShowCloseType 执行（0=退出，1=最小化到系统托盘）。
+    # IsNotShowCloseTip 为旧“不再询问”键，仅与 CloseAskOnClose 同步保留以兼容旧配置/回显。
     IsNotShowCloseTip = SettingValue("GeneraSetting", 0, False)
-    ShowCloseType = SettingValue("GeneraSetting", 0, False)
+    ShowCloseType = SettingValue("GeneraSetting", 1, False)
+    CloseAskOnClose = SettingValue("GeneraSetting", 1, False)
 
     MultiNum = SettingValue("GeneraSetting", 5, True)
 

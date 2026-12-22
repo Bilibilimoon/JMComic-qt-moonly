@@ -8,13 +8,13 @@
   3. PyInstaller --onedir --windowed 生成
      dist/app/JMComic-qt-moonly/JMComic-qt-moonly.exe；
   4. 调用 Inno Setup 6 的 ISCC 编译 script/installer/jmcomic-moonly.iss，
-     生成 dist/installer/JMComic-qt-moonly-Setup-1.3.8.exe 并打印大小与 SHA256。
+     生成 dist/installer/JMComic-qt-moonly-Setup-1.3.9.exe 并打印大小与 SHA256。
 
 用法（仓库根目录）：
   .venv\Scripts\python.exe script\build_windows_installer.py
   .venv\Scripts\python.exe script\build_windows_installer.py --skip-app
   .venv\Scripts\python.exe script\build_windows_installer.py --skip-installer
-  .venv\Scripts\python.exe script\build_windows_installer.py --upgrade-test-version 1.3.8.1
+  .venv\Scripts\python.exe script\build_windows_installer.py --upgrade-test-version 1.3.9.1
 
 --skip-app       跳过 PyInstaller 应用构建，只用现有 dist/app 目录重新打包安装器。
 --skip-installer 只构建应用，不编译安装器。
@@ -44,7 +44,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_NAME = "JMComic-qt-moonly"
-APP_VERSION = "1.3.8"
+APP_VERSION = "1.3.9"
 EXE_NAME = APP_NAME + ".exe"
 VENV_DIR = ROOT / ".venv"
 VENV_PYTHON = VENV_DIR / "Scripts" / "python.exe"
@@ -154,7 +154,7 @@ def check_venv():
 
 
 def verify_source_version():
-    """确认 src/config/config.py 的版本号与安装包版本 1.3.8 对齐。"""
+    """确认 src/config/config.py 的版本号与安装包版本 1.3.9 对齐。"""
     cfg = ROOT / "src" / "config" / "config.py"
     text = cfg.read_text(encoding="utf-8", errors="replace")
     found = {}
@@ -406,7 +406,7 @@ def build_installer(upgrade_test_version=None, iscc_path=None):
 
     if upgrade_test_version:
         if not re.match(r"^\d+\.\d+\.\d+(\.\d+)?$", upgrade_test_version):
-            raise BuildError("--upgrade-test-version 需形如 1.3.8.1：%r" % upgrade_test_version)
+            raise BuildError("--upgrade-test-version 需形如 1.3.9.1：%r" % upgrade_test_version)
         if upgrade_test_version == APP_VERSION:
             raise BuildError("--upgrade-test-version 不能与正式版本相同")
         version = upgrade_test_version

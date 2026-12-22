@@ -1134,8 +1134,8 @@
     </message>
     <message>
         <location filename="../src/tools/str.py" line="561"/>
-        <source>主界面</source>
-        <translation>主介面</translation>
+        <source>显示主界面</source>
+        <translation>顯示主介面</translation>
     </message>
     <message>
         <location filename="../src/tools/str.py" line="562"/>

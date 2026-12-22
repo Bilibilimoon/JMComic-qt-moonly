@@ -253,7 +253,7 @@ class Str:
     Copy = 137  # 复制
     CopyPicture = 138  # 复制图片到剪贴板
     CopyFile = 139     # 保存文件
-    MainUi = 140     # 主界面
+    MainUi = 140     # 显示主界面
     ShowMin = 141     # 最小化
     DownloadAll = 143            # 批量下载
     ImportSimple = 144        # 导入单本目录
@@ -558,7 +558,7 @@ class Str:
         cls.strDict[cls.Copy] = QCoreApplication.translate("cls.obj", "复制", None)
         cls.strDict[cls.CopyPicture] = QCoreApplication.translate("cls.obj", "复制图片到剪贴板", None)
         cls.strDict[cls.CopyFile] = QCoreApplication.translate("cls.obj", "保存文件", None)
-        cls.strDict[cls.MainUi] = QCoreApplication.translate("cls.obj", "主界面", None)
+        cls.strDict[cls.MainUi] = QCoreApplication.translate("cls.obj", "显示主界面", None)
         cls.strDict[cls.ShowMin] = QCoreApplication.translate("cls.obj", "最小化", None)
         cls.strDict[cls.DownloadAll] = QCoreApplication.translate("cls.obj", "批量下载", None)
         cls.strDict[cls.ImportSimple] = QCoreApplication.translate("cls.obj", "导入单本目录", None)

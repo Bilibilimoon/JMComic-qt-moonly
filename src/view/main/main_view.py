@@ -6,6 +6,7 @@ from PySide6.QtGui import QIcon, QMouseEvent, QGuiApplication, QFont, QImageRead
 from PySide6.QtWidgets import QButtonGroup, QToolButton, QLabel
 
 from component.dialog.loading_dialog import LoadingDialog
+from component.dialog.show_close_dialog import ShowCloseDialog
 from component.label.gif_label import GifLabel
 from component.label.msg_label import MsgLabel
 from component.system_tray_icon.my_system_tray_icon import MySystemTrayIcon
@@ -90,6 +91,7 @@ class MainView(Main, QtTaskBase):
         self.searchView2.isSearch2 = True
         self.myTrayIcon = MySystemTrayIcon()
         self.myTrayIcon.show()
+        self._closeDialog = None
         self.totalStackWidget.currentChanged.connect(self.SwitchReadView)
         self.waifu2xToolView.headButton.setVisible(False)
         # R4 MCP：懒加载宿主；缺依赖/初始化异常不应崩应用，设置页保持“未启用”
@@ -456,39 +458,122 @@ class MainView(Main, QtTaskBase):
     #     self.window().close()
     #     return
 
+    def _ShouldAskClose(self):
+        """关闭主窗口时是否先弹窗询问。
+
+        CloseAskOnClose 是唯一的询问开关（默认 1）：在弹窗中勾选“不再询问”会把它置 0，
+        设置页“关闭窗口时先询问”同步显示为未勾选，重新勾选即可恢复询问；
+        为 0 时不弹窗，直接按 ShowCloseType 执行（0=退出，1=最小化到系统托盘）。
+        """
+        return bool(Setting.CloseAskOnClose.value)
+
+    def _ShowCloseDialog(self):
+        """弹出关闭询问框；已有一个打开时只置前，避免重复弹窗。"""
+        # 复用同一个选择框实例（关闭只是 hide，不 deleteLater）：避免重复创建/泄漏，
+        # 也保证外部持有的对话框引用在关闭后仍可安全读取可见状态。
+        dlg = getattr(self, "_closeDialog", None)
+        if dlg is not None:
+            try:
+                if dlg.isVisible():
+                    dlg.raise_()
+                    dlg.activateWindow()
+                    return
+                dlg.LoadSetting()
+                dlg.show()
+                dlg.raise_()
+                dlg.activateWindow()
+                return
+            except RuntimeError:
+                self._closeDialog = None
+        dlg = ShowCloseDialog(self)
+        dlg.closed.connect(self._OnCloseDialogClosed)
+        self._closeDialog = dlg
+        dlg.LoadSetting()
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+
+    def _OnCloseDialogClosed(self, *_):
+        # 选择框关闭（确定/取消/Esc/系统关闭）后保留实例供下次复用；不改任何设置。
+        return
+
+    def _CloseActiveCloseDialog(self):
+        dlg = getattr(self, "_closeDialog", None)
+        if dlg is not None:
+            try:
+                dlg.close()
+            except RuntimeError:
+                self._closeDialog = None
+
+    def MinimizeToTray(self):
+        """关闭主窗口时选择“最小化到系统托盘”：只隐藏主窗口，不退出应用。
+
+        保留托盘图标并关闭“最后一个窗口关闭即退出”，MCP 服务与下载/超分/EPUB 等
+        后台任务继续运行；托盘单击/双击或菜单“显示主界面”可恢复主窗口并置前。
+        """
+        app = QtOwner().app
+        app.setQuitOnLastWindowClosed(False)
+        tray = getattr(self, "myTrayIcon", None)
+        if tray is not None:
+            tray.show()
+        # 若关闭确认框正打开（如从托盘菜单点“最小化”），先关闭它，避免主窗口已隐藏而弹窗滞留屏幕；
+        # 仅关闭弹窗，不写设置（未保存的选择作废，下次点 X 按已保存设置重新回填）。
+        self._CloseActiveCloseDialog()
+        self.hide()
+
+    def _ExitMainWindow(self, a0=None):
+        """真正退出：恢复“最后窗口关闭即退出”、移除托盘图标、关闭主窗口并退出事件循环。
+
+        app.exec() 返回后由 start.py 调 main.Close() 停止 MCP/线程/服务器并退出进程。
+        """
+        app = QtOwner().app
+        app.setQuitOnLastWindowClosed(True)
+        self._CloseActiveCloseDialog()
+        tray = getattr(self, "myTrayIcon", None)
+        if tray is not None:
+            tray.hide()
+        if a0 is not None:
+            super().closeEvent(a0)
+            self.GetExitScreen()
+            a0.accept()
+        else:
+            # 已隐藏到托盘时窗口不在屏幕上：直接隐藏并退出事件循环
+            self.hide()
+        app.quit()
+
+    def ExitFromTray(self):
+        """托盘菜单“退出”：绕过关闭询问与阅读器特例，直接退出。"""
+        QtOwner().closeType = 3
+        self._CloseActiveCloseDialog()
+        if self.isVisible():
+            self.close()
+            return
+        self._ExitMainWindow(None)
+
     def closeEvent(self, a0) -> None:
+        closeType = QtOwner().closeType
+        if closeType != 1:
+            # 关闭弹窗里选择“退出”(2) 或托盘菜单“退出”(3)：绕过询问直接退出
+            self._ExitMainWindow(a0)
+            return
+
         if self.totalStackWidget.currentIndex() == 1:
+            # 阅读器子页：只关闭阅读器，不弹关闭询问
             self.readView.Close()
             a0.ignore()
             return
 
         if not self.isHidden():
-            if Setting.ShowCloseType.value == 1 and QtOwner().closeType == 1:
-                QtOwner().app.setQuitOnLastWindowClosed(False)
-                self.myTrayIcon.show()
-                self.hide()
+            if self._ShouldAskClose():
+                self._ShowCloseDialog()
                 a0.ignore()
                 return
-            # if not Setting.IsNotShowCloseTip.value and QtOwner().closeType == 1:
-                # log = ShowCloseDialog(QtOwner().owner)
-                # log.show()
-                # log.LoadSetting()
-                # a0.ignore()
-                # return
+            if int(Setting.ShowCloseType.value) == 1:
+                self.MinimizeToTray()
+                a0.ignore()
+                return
 
-            # if  Setting.ShowCloseType.value == 2:
-            #     self.myTrayIcon.show()
-            #     self.hide()
-            #     a0.ignore()
-            #     return
-        QtOwner().app.setQuitOnLastWindowClosed(True)
-        super().closeEvent(a0)
-        # reply = QtOwner().ShowMsgBox(QMessageBox.Question, self.tr('提示'), self.tr('确定要退出吗？'))
-        self.GetExitScreen()
-
-        # 点击关闭按钮或者点击退出事件会出现图标无法消失的bug，需要手动将图标内存清除
-        # self.myTrayIcon = None
-        a0.accept()
+        self._ExitMainWindow(a0)
 
     def GetExitScreen(self):
         screens = QGuiApplication.screens()
