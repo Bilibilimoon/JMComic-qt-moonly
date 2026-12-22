@@ -57,6 +57,11 @@ if __name__ == "__main__":
         # 此处不能删除
         import images_rc
 
+        # Windows 安装版（PyInstaller frozen）：在 Setting.Init/InitLoadSetting 之前把数据根
+        # 切到 %LOCALAPPDATA%\JMComic-qt-moonly，让相对的 data/、logs/ 落在独立目录；
+        # 放在 try 内以便 makedirs/chdir 失败时由下面的 except 弹出错误框。
+        Setting.InitWindowsDataDir()
+
         Setting.Init()
         Setting.InitLoadSetting()
         Log.Init()

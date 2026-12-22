@@ -1,8 +1,8 @@
 # JMComic-qt-moonly 开发文档
 
-- 文档版本：v0.3（2026-12-20 初建；2026-12-21 R1–R3 实现/验证回填；2026-12-22 R4 MCP 实现/验证回填）
+- 文档版本：v0.4（2026-12-20 初建；2026-12-21 R1–R3 实现/验证回填；2026-12-22 R4 MCP 实现/验证回填；2026-12-22 R5 Windows 安装包与独立数据目录回填）
 - 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
-- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；R4 基于 `f5e9bd5`（2026-12-21，R1–R3 之后的文档提交）。各轮实现后行号见 §4.1–§4.4「实现」，以最终工作区为准；未动文件仍按 `cddebc3`。
+- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；R4 基于 `f5e9bd5`（2026-12-21，R1–R3 之后的文档提交）；R5 基于 `e5f5ff7`（2026-12-22，R4 提交）。各轮实现后行号见 §4.1–§4.5「实现」，以最终工作区为准；未动文件仍按 `cddebc3`。
 - 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
 
 ## 0. 文档定位与维护约定
@@ -18,7 +18,7 @@
   - 运行时结论必须写明是否**实际跑过**：没跑过写 `[未实跑]` / `[待验证]`；尚未写的方案写 `[设计/未实现]`。
   - 禁止把推测写成事实；不确定处写“待确认”，并在 §5 标出需要用户拍板的点。
 - **状态词汇**（§5 统一）：`待确认` → `已确认-未实现` → `实现中` → `已实现-待验证` → `已完成`；取消写 `已取消` 并记原因。
-- **当前验证局限（2026-12-22 更新）**：仓库内 `.venv`（Python 3.11）已装 `requirements_nosr.txt` + `mcp==2.4.0`；R1–R4 离线用例共 **261 个全部通过**（§2.4），R1–R4 均经 verify-r1 独立验证 PASS（R4 结果见 §4.4「验证」）。**完整 GUI、登录联网、真实下载、EPUB 阅读器渲染、真机 GUI 下的 MCP 工具、打包仍未实跑**（DSH 对临时 headless MCP host 的 get_status/get_settings 已实调，见 §4.4「DSH 接入」与 §7）；这些结论继续标 `[未实跑]`，首次实跑后回 §7 补记录。
+- **当前验证局限（2026-12-22 R5 更新）**：仓库内 `.venv`（Python 3.11.13）已装 `requirements_nosr.txt` + `mcp==2.4.0` + 构建用 PyInstaller 6.22.3；离线用例 **271 个全部通过**（R1–R3 116 + R4 145 + R5 10，见 §2.4）。R1–R4 经 verify-r1 独立验证 PASS；R5（Windows 安装包/独立数据目录）经 verify-r5 独立验证 PASS，详见 §4.5。R5 已实跑：构建、静默安装到自定义/默认路径、1.3.8→1.3.8.1 不带 `/DIR` 的原位升级（沿用旧路径 + 数据保留）、卸载、安装版 offscreen 启动与 localhost MCP 10 工具连通。**仍未实跑**：完整 GUI 人工手测（登录联网、真实下载、EPUB 阅读器、真机 GUI 下的 MCP 工具，R1–R4 同样待做）、安装向导 GUI 逐页点击（静默开关等价验证同一逻辑）、从更早 1.3.7 升级、带超分完整版安装包；不要拿 offscreen 冒充完整 GUI。
 
 ## 1. 项目速览
 
@@ -30,12 +30,12 @@
 | 本 fork | `Bilibilimoon/JMComic-qt-moonly`（remote `origin`） | `git remote -v` |
 | 本地分支 | `main` = 上游镜像；`moonly` = 个人开发分支（当前检出） | `git branch -a` |
 | 默认分支 | GitHub fork `Bilibilimoon/JMComic-qt-moonly` 的默认分支 = `moonly`（2026-12-21 由 `main` 改来）；别人 clone / Download ZIP 默认即得到个性化代码 | `gh api repos/Bilibilimoon/JMComic-qt-moonly --jq .default_branch` |
-| HEAD | `moonly` 最新提交（R4 MCP 实现与验证回填；父提交 `f5e9bd5`，`git log --oneline -10`）；更早：`f5e9bd5` 默认分支/同步文档、`c1c3641` R3 实现、`c99da5c` R3 定案、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -10` |
-| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = 最新提交，已推 `origin/moonly`（含 R4，2026-12-22） | `git rev-parse` |
+| HEAD | `moonly` 最新提交 = R5 Windows 安装包/独立数据目录/文档（2026-12-22；父提交 `e5f5ff7` = R4；`git log --oneline -10`）；更早：`e5f5ff7` R4 实现+验证回填、`f5e9bd5` 默认分支/同步文档、`c1c3641` R3 实现、`c99da5c` R3 定案、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -10` |
+| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = 最新提交，已推 `origin/moonly`（含 R4、R5，2026-12-22） | `git rev-parse` |
 | 克隆深度 | **浅克隆**：`--is-shallow-repository`=true，存在 `.git/shallow`（graft `cddebc3` 之后的本轮提交可见）；完整历史仍待补全 | `git rev-parse` / `.git/shallow` |
 
 - 应用版本常量：`src/config/config.py:29-31` 的 `UpdateVersion`/`RealVersion` = `v1.3.8`，`VersionTime` = 2026-11-27。
-- 分支约定：日常开发提交到 `moonly`；`main` 仅作上游镜像（= `upstream/main`，不含个性化改动）。GitHub 页的默认分支已设为 `moonly`，所以别人直接打开/克隆/下载 ZIP 拿到的是改过的源码；`main` 仍可用来对照上游。上游同步由 lead 按需在本地做：`git fetch upstream` → 看 `git log --oneline moonly..upstream/main` → 在 `moonly` 上 `git merge upstream/main`（只取个别提交用 `cherry-pick`）→ 解冲突/跑 261 tests → 推 `origin/moonly`；也可先把 `main` fast-forward 到 `upstream/main` 再合入。不写自动同步脚本、不直接 push 上游。
+- 分支约定：日常开发提交到 `moonly`；`main` 仅作上游镜像（= `upstream/main`，不含个性化改动）。GitHub 页的默认分支已设为 `moonly`，所以别人直接打开/克隆/下载 ZIP 拿到的是改过的源码；`main` 仍可用来对照上游。上游同步由 lead 按需在本地做：`git fetch upstream` → 看 `git log --oneline moonly..upstream/main` → 在 `moonly` 上 `git merge upstream/main`（只取个别提交用 `cherry-pick`）→ 解冲突/跑 271 tests → 推 `origin/moonly`；也可先把 `main` fast-forward 到 `upstream/main` 再合入。不写自动同步脚本、不直接 push 上游。
 
 ### 1.2 背景与已否决路线
 
@@ -60,6 +60,7 @@
 - **翻译**：`python script/build_translate.py` 用 `lupdate`/`lrelease` 从 `src/tools/str.py`、`ui/` 生成 `translate/*.ts` 与 `res/tr/tr_{en,hk}.qm`；HK 未译条目用 `langconv` 简转繁（`script/build_translate.py:77`）。改 `Str` 要补 `translate/str_en.ts` 英文。
 - **CI**：`.github/workflows/CI.yml` 只打包：Windows（PyInstaller `-F -w` + zip）、Ubuntu AppImage、macOS universal2 dmg；**无测试、无 lint**。`release.yml` 由 tag 触发。仓库无 `pyproject.toml`/pytest/ruff 配置。
 - **打包**：Windows 命令见 CI 47-56（`pyinstaller --hidden-import=_cffi_backend --collect-all curl_cffi -F -w -i icon.ico start.py`）；新代码放 `src/` 会被收集，新增数据文件要进 qrc 或 `--add-data`；`-w` 无控制台，调试看 `logs/`。
+- **R5 Windows 安装包（2026-12-22 新增）**：`script/build_windows_installer.py`（qrc → 复制 `lib/qjpegxl6.dll`/`qavif6.dll` 到 PySide6 imageformats → PyInstaller onedir → Inno Setup 6）产出 `dist/app/JMComic-qt-moonly/JMComic-qt-moonly.exe` 与 `dist/installer/JMComic-qt-moonly-Setup-1.3.8.exe`；支持 `--skip-app`、`--skip-installer`、`--upgrade-test-version X.Y.Z`、`--iscc PATH`，ISCC 由 `INNO_SETUP_ISCC`/通用安装路径/PATH 查找（本机 Inno Setup 6.7.4 不在 PATH，构建时设 env 或传 `--iscc`；不要写死本机路径进脚本/文档）。`script/smoke_windows_installer.py` 用临时 LOCALAPPDATA 做两阶段 offscreen 冒烟。`dist/`、`build/` 已 gitignore，`.venv` 里的 PyInstaller 6.22.3 仅构建用；详见 §4.5。
 
 ### 2.3 从源码启动（Windows）
 
@@ -71,23 +72,25 @@ cd src
 python start.py
 ```
 
-- 首次启动若 `Setting.SavePath` 为空或 `IsInitSave==0`，先弹 `DownloadDirView` 选下载目录（`main_view.py:303-307`），再进登录页。
+- **Windows 的配置目录是相对 cwd 的 `data`**：`data/config.ini`、`data/download.db` 等（`config/setting.py` 的 `_xdgDir`/`GetLogPath`；只有 macOS/Linux 走 XDG）。请 `cd src` 再启动，数据落 `src/data/`（已 gitignore）。**安装版（R5）不是这个目录**：PyInstaller frozen Windows 启动时 `Setting.InitWindowsDataDir()` 先切到 `%LOCALAPPDATA%\JMComic-qt-moonly`，安装版的 `data/`、`logs/`、`cache/` 都落在那里（详见 §4.5）；不要拿源码的 `src/data` 往安装版塞（本机 seed 是 lead 的例外）。
 - **Windows 的配置目录是相对 cwd 的 `data`**：`data/config.ini`、`data/download.db` 等（`config/setting.py:363-371`；只有 macOS/Linux 走 XDG）。请 `cd src` 再启动，数据落 `src/data/`（已 gitignore）。`[源码证据，未实跑]`
 - 本机现状（2026-12-20）：仓库内 `.venv`（gitignore）已装好 `requirements_nosr.txt`（清华源）；`src/images_rc.py` 已生成；offscreen 已能导入并实例化 `DownloadSomeView`。**还没启动完整 GUI、没联网登录**。源码启动用 `..\.venv\Scripts\python.exe start.py`（cwd=`src`）。
 
 ### 2.4 自动化测试与手测清单
 
-- **自动化测试（2026-12-20 起；2026-12-22 更新 R4）**：仓库根 `tests/` 共 9 个文件、**261 用例**（unittest + offscreen + 临时目录/临时配置隔离；不联网、不读写真实 `data/`）：
+- **自动化测试（2026-12-20 起；2026-12-22 更新 R5）**：仓库根 `tests/` 共 10 个文件、**271 用例**（unittest + offscreen + 临时目录/临时配置隔离；不联网、不读写真实 `data/`）：
   - 旧 R1–R3 共 116：`tests/test_download_some_retry.py`（R1 27）、`tests/test_download_name_jm.py`（R2 21）、`tests/test_epub_export.py`（R3 40）、`tests/test_epub_integration.py`（R3 28）。
   - R4 共 145：`tests/test_mcp_bridge.py`（12，跨线程桥）、`tests/test_mcp_server.py`（14，真实 HTTP/鉴权/重启）、`tests/test_mcp_tools.py`（73，10 工具/校验/错误/假下载链路）、`tests/test_mcp_host.py`（26，生命周期/防抖/端口/token）、`tests/test_mcp_ui.py`（20，设置页/主窗口接线）。
+  - R5 共 10：`tests/test_windows_data_path.py`（frozen 数据根、缺/空 LOCALAPPDATA 回退、非 frozen/非 Windows 不触发、已有数据保留、Setting.Init 落盘、start.py 接线顺序；全部在临时目录 mock）。
   运行（仓库根）：
   ```powershell
   $env:QT_QPA_PLATFORM='offscreen'; .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
   ```
-  预期末尾 `Ran 261 tests in ~22s ... OK`。负向用例会经 `Log.Error` 打印预期 traceback（如 `add boom`、`disk full`），也会看到 Qt 字体目录告警与旧 R3 测试的 `ResourceWarning`；只要最终 `OK` 即可。R4 测试用临时配置/随机或空闲端口，不写真实 `data/`。
+  预期末尾 `Ran 271 tests in ~22s ... OK`。负向用例会经 `Log.Error` 打印预期 traceback（如 `add boom`、`disk full`），也会看到 Qt 字体目录告警与旧 R3 测试的 `ResourceWarning`；只要最终 `OK` 即可。R4/R5 测试用临时配置/随机或空闲端口，不写真实 `data/`。
 - **手测（R1/R2/R3，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。R2：设置 → 下载与缓存 → 保存命名方式下方新开关“下载目录名带 JM 号（默认勾选）”；新下载一本书看 `commies/[JMxxxxx] 书名/original/...`、章节目录与图片名不变；关开关再下一本恢复旧目录；NAS 上传看远端书名目录/整本 zip 名带 JM（按书名建目录时章节 zip 不加）；下载页右键“添加本地书籍”看多章节书书架标题带前缀。
   **R3**：设置 → 下载与缓存 → 下载区末尾“下载完成后自动导出 EPUB（每章一本，原图与超分各一份）”（默认勾选）保持开；新下载一本 ≥2 章的书：第 1 章下载完即看 `<书目录>/epub/[JMxxxxx] 书名 - 第1话.epub`（不等整本）；开超分时第 1 章超分完成后再出现 `…_超分.epub`；用阅读器打开看封面=第1页、RTL 翻页、目录；下载页右键“导出 EPUB（每章）”测旧书/重导/覆盖/占用提示；关自动开关再下一章确认不自动；看设置重启回填。`_超分` 版需该章 waifu2x 图齐全。
 - **手测（R4 MCP，待做）**：设置 → “下载与缓存”最下方新增“MCP 服务（本机）”：默认未勾选、端口 18765、状态“未启用”、token 占位“启用后自动生成”。勾选启用 → 状态“运行中：http://127.0.0.1:<端口>/mcp”、自动生成 token，可显示/复制；取消勾选 → 停止（token 保留）；改端口 → 自动重启；重启应用 → 自动启动且 token 不变。用 `curl`/DSH 验证：无 token 或错 token → 401；带 `Authorization: Bearer <McpToken>` 才能 initialize/tools/list。登录后逐个调用 10 个工具；未登录调远程工具应得 `NOT_LOGGED_IN`；`get_settings` 不含 Password/token。DSH 接入见 §4.4「DSH 接入」；应用日志不得出现 token。
+- **手测（R5 安装版，待做）**：双击 `dist\installer\JMComic-qt-moonly-Setup-1.3.8.exe` → 在“选择目标位置”页看默认 `%LOCALAPPDATA%\Programs\JMComic-qt-moonly`，点“浏览”改到自定义路径（如 `D:\Apps\...`）后继续；可选桌面图标（默认不勾），完成页勾“运行” → 首次会要求选下载目录（原有行为），选好后进登录页/主界面，`%LOCALAPPDATA%\JMComic-qt-moonly\data`、`logs` 应生成、安装目录内无 data；当前机 seed 的 MCP 配置会继续启用，选完下载目录后 18765 应监听。升级：有旧版装着时运行新版 Setup → 目标目录页应自动带出上次路径，直接下一步；装完 `DisplayVersion` 更新、数据/配置/下载仍在。卸载：开始菜单→卸载 或 设置→应用；卸载后数据目录保留（如需彻底清空手动删 `%LOCALAPPDATA%\JMComic-qt-moonly`）。另测：安装路径含空格/中文；从 `src/data/config.ini` 复制的配置在 `%LOCALAPPDATA%` 生效（token 不变）。未签名首启 SmartScreen“更多信息→仍要运行”。**未做**：实际 GUI 向导逐页手点（已用静默 `/DIR` 等价验证）、超分版（本轮无超分）。
 - 每轮手测在 §7 记一行：日期、操作、结果、未覆盖项。
 
 ## 3. 架构地图与关键调用链
@@ -163,7 +166,7 @@ python start.py
 
 设置页 `McpHost.ApplySetting` 经 200ms 单发 QTimer 防抖比较 `(enabled, port)`：同值不重启、改端口先停再启、禁用只停 HTTP（bridge 保留）、`Stop()` 后 `_stopped` 阻断再启动。每次状态变更（及 `UpdateMcpStatus`）刷新设置页状态/token/按钮。
 
-## 4. R1/R2/R3/R4 实现要点与约束（源码证据）
+## 4. R1/R2/R3/R4/R5 实现要点与约束（源码证据）
 
 ### 4.1 R1：批量下载“获取信息”自动重试
 
@@ -354,6 +357,48 @@ commies/[JM422866] 作品名/
   - `[未实跑]` 完整 GUI 下的 MCP：headless 的 `QtOwner` 无 MainView 时 `get_downloads`/`list_local_library` 返回 INTERNAL_ERROR (`'NoneType' object is not callable`)；真机 MainView 才有 downloadView/localReadView，待用户启动 GUI 手测。临时 host 启动时 `_NotifyStatus` 对裸 owner 有一条预期 traceback（服务仍正常），已在收尾时停止；用户正常 `cd src; ..\.venv\Scripts\python.exe start.py` 会按 McpEnable=1 自动启动。
   - 回退：`plugin_manager remove_bundle @local/jmcomic-mcp`；删 `~/.dsh/.credentials.yaml` 的 refs.JMCOMIC_MCP_TOKEN（或还原 `.bak-lead-r4`）；设置页取消启用 / `config.ini` McpEnable=0。
 
+### 4.5 R5：Windows exe 安装包与独立用户数据目录（2026-12-22 已实现-待用户验收）
+
+#### 用户需求与默认决定
+- 用户 2026-12-22 原话：“为什么还要用命令行启动，我双击exe不会自动启动吗？（你先帮我打个exe安装包吧，要支持用户手动选择安装路径，并且之后更新了的话把安装包给已经装过旧版本的用户能够自动使用上一次的路径进行更新安装，不会丢失已有数据）”。
+- 此前只提供源码运行，没有 exe；原作者的 Release zip 不含 R1–R4。R5 补上本 fork 的 Windows 安装包。
+- lead 用 `ask_user_question` 问了 4 个方案问题，**300 秒无回答超时**；按推荐默认推进（用户未逐项确认，最终汇报已明示，用户如改口按新决定）：① 先打 **无超分（nosr）** 版（不含 waifu2x/`_超分.epub`；R1/R2、R3 原图 EPUB、R4 MCP 都在）；② 安装版数据/日志放 **独立用户目录** `%LOCALAPPDATA%\JMComic-qt-moonly`，安装路径可任意选；③ 本机安装版**沿用当前 `src/data/config.ini`**（`McpEnable=1`、token 不变）；④ 先本地交付，**不发 GitHub Release**。
+- 更新方式按用户描述实现为 **新版安装包原位覆盖**：同 AppId 的新版本 Setup 默认复用上次安装目录，数据目录不在 `{app}` 内所以不被覆盖/卸载。不实现应用内自动下载更新（原帮助页“检查更新”仍走原作者的 AppUrl/UpdateUrlBack，不能发现 fork 的新版；以后发新版靠新 Setup）。
+
+#### 实现
+- **数据根**：`src/config/setting.py:346-371` 新增 `Setting.GetWindowsDataDir()`（`LOCALAPPDATA` 缺失/空时回退 `~\AppData\Local`）与 `Setting.InitWindowsDataDir()`（仅 `sys.platform=="win32"` 且 `getattr(sys,"frozen",False)` 时 `makedirs(root, exist_ok=True)` + `os.chdir(root)` + return root；其他情况返回 None、不改 cwd）。`src/start.py:60-63` 在 `__main__` 的 `try` 内（Qt/error 导入与 `images_rc` 之后、`Setting.Init()`/`InitLoadSetting()` 之前）调用，使相对 `data/`、`logs/`、`cache/` 都落 `%LOCALAPPDATA%\JMComic-qt-moonly`；异常走现有错误框。源码运行/其他平台行为不变。
+- **数据布局**：`%LOCALAPPDATA%\JMComic-qt-moonly\data\config.ini`、`download.db`…，`...\logs\YYYYMMDD.log`，以及（若 SavePath 为空）相对 `cache`。旧便携 zip/源码 cwd 下的 data **不会自动迁移**；首次安装版若找不到 `SavePath`/`IsInitSave` 会先弹 `DownloadDirView`（原有首启行为，`main_view.py:313-318`），**选完下载目录后才执行 `mcpHost.AutoStart()`**（:322-325）。本机 seed 的 config 只有 `[McpSetting]`，所以首次启动会要求选下载目录。
+- **构建脚本 `script/build_windows_installer.py`（509 行）**：`build_app()`（:295）→ `generate_qrc()` → `copy_imageformat_plugins()`（qjpegxl6/qavif6，同 CI）→ PyInstaller `--onedir --windowed --name JMComic-qt-moonly` + `--hidden-import _cffi_backend` + `--collect-all curl_cffi,mcp,mcp_types,uvicorn,pillow_jxl,pillow_avif` + `--add-binary` VS runtime `msvcp140.dll`/`vcomp140.dll`；staging 在 `build/windows-installer/`，成功后才替换 `dist/app/JMComic-qt-moonly/`；`check_artifact_policy()`（:265）禁止 app 内 `config.ini`/`*.db`/tests/docs/.venv/src/data，并扫描 `src/data/config.ini` 的 McpToken 是否泄漏进产物。`build_installer()`（:397）用 ISCC 先编到 staging 再 `os.replace` 到 `dist/installer/`；`--upgrade-test-version X.Y.Z` 另出 `dist/installer-test/...-upgrade-test.exe`（同 AppId、改 AppVersion，供升级验证，勿发布）。`find_iscc()`（:373）只用 `--iscc` / `INNO_SETUP_ISCC` / 通用路径 / PATH，无本机路径。
+- **Inno 脚本 `script/installer/jmcomic-moonly.iss`（84 行）**：`AppId={{740AE30D-E790-4AD0-8C76-9F6D0932DDBF}`（固定；卸载键 `{740AE30D-...}_is1`）；`AppVersion 1.3.8`；`DefaultDirName={autopf}\JMComic-qt-moonly`（lowest 下 = `%LOCALAPPDATA%\Programs\JMComic-qt-moonly`）；`PrivilegesRequired=lowest`、`DisableDirPage=no`、`UsePreviousAppDir=yes`、`UsePreviousTasks=yes`、`DisableProgramGroupPage=yes`；`[Tasks] desktopicon`（**默认未勾选**）；开始菜单快捷方式必有、桌面快捷方式可选；`WorkingDir={app}`；`CloseApplications=yes`、`RestartApplications=no`；`LicenseFile=LICENSE`、`SetupIconFile=res\icon\icon.ico`、`Compression=lzma2/max`、`ArchitecturesAllowed/InstallIn64BitMode=x64compatible`；`SourceDir=..\..`、只 `Source: dist\app\JMComic-qt-moonly\*`；`[Run]` postinstall 可勾选启动（`skipifsilent`）；**无 `[UninstallDelete]`**，不删 `%LOCALAPPDATA%\JMComic-qt-moonly`。AppId、默认目录、[Files] 来源在升级时不要随意改；版本三处需同步：`APP_VERSION`（build 脚本）、`src/config/config.py` 的 `UpdateVersion`/`RealVersion`、`.iss` 的 `#define MyAppVersion`。
+- **冒烟脚本 `script/smoke_windows_installer.py`（349 行）**：A fresh（空临时 LOCALAPPDATA）：进程存活、生成 data/logs、未启用 MCP 时 18765 不监听；B 预置 `IsInitSave=true`/SavePath/McpEnable=1：18765 监听、无 token 401、initialize/tools/list 200、10 工具、无异常日志；kill 进程树后确认 18765 释放。全部用临时 LOCALAPPDATA（不写真实数据目录）。注意 B 必须种 `IsInitSave=true` + 非空 `SavePath`，否则卡在首启目录选择框。
+- **本机环境/工具**：`.venv` Python 3.11.13 已装 requirements_nosr+mcp 2.4.0；另装 PyInstaller 6.22.3（清华源，仅构建用）；Inno Setup 6.7.4 装在本机用户可写目录（不在仓库；脚本未写死路径）。产物：正式 `dist\installer\JMComic-qt-moonly-Setup-1.3.8.exe` 78,294,703 B / SHA256 `881844B81595921C54843AF6BB2F88E3818DEA809B59AB336CD468E646A8F611`；测试 `dist\installer-test\JMComic-qt-moonly-Setup-1.3.8.1-upgrade-test.exe` 78,294,693 B / SHA256 `7D5F2D15F4766DFC52235648C6C08C898EF0E1A42F388FAC5FDC05A5BE2B619A`；app 2,121 文件 / 252,515,780 B，exe 19,370,605 B / SHA256 `BA6FDECC66B8D7CD6A6444C877991DAB66ACC31EA498A4F503D489903D9A6D49`。`dist/`、`build/`、`src/images_rc.py` 均 ignored，不入库。
+
+#### 验证（2026-12-22）
+- `[实跑]` impl-r5-data：全套 **271 tests OK（21.611s）**（旧 261 + `test_windows_data_path.py` 10）；`test_windows_data_path.py` 10 OK（0.030s）；模拟 frozen 子进程 `Setting.Init()`+`Log.Init()` 生成 `%LOCALAPPDATA%\JMComic-qt-moonly\data` 与 `logs\20261222.log`；源码模式不触发。
+- `[实跑]` impl-r5-build：全量构建 97.6s；**offscreen 冒烟 SMOKE OK 8.0s**（fresh 存活/data/logs/无端口；预置 McpEnable=1 后 18765 监听、无 token 401、initialize 200、tools/list 200 10 工具、日志无缺模块/Traceback、kill 后端口释放）；`--skip-app` 重编主包 27.6s 且 SHA256 与首次一致；`--upgrade-test-version` 24.1s；自检安装→1.3.8.1 不带 `/DIR` 升级→卸载 PASS。
+- `[实跑]` **verify-r5（task-20）独立验证 PASS，无阻塞问题**（临时脚本/日志在 `%TEMP%\jm-r5-verify\REPORT.md`）：
+  - 静态：AppId/lowest/`DisableDirPage=no`/`UsePreviousAppDir=yes`/`UsePreviousTasks=yes` 均在；app 2121 文件无 config.ini/db/tests/docs/.venv/src/data；43 字符 token 在 3 脚本 + 2 安装包 + app exe + 2121 app 文件 **0 命中**；真实本机用户目录、工作区、工具目录绝对路径 **0 命中**。
+  - 测试：复跑 `Ran 271 tests in 21.765s ... OK`（exit 0）；`git diff --check` 无输出。
+  - 安装（正式包静默 `/DIR="...\JM R5 安装 测试\App" /TASKS="desktopicon"`）：exit 0；全部文件在自定义路径；默认 `%LOCALAPPDATA%\Programs\JMComic-qt-moonly` 未创建；桌面 + 开始菜单 .lnk target/workdir 指向该 exe；HKCU 卸载项 `DisplayVersion=1.3.8`、`InstallLocation`/`Inno Setup: App Path`=自定义路径、`Selected Tasks=desktopicon`；无用户 config.ini/download.db。
+  - 安装版 exe（临时 LOCALAPPDATA，临时 seed 加 `IsInitSave=true`/SavePath/McpEnable=1）：1.6s 监听 18765；无 token→401、错 token→401；带 token initialize→200（SSE）、tools/list→200 10 工具；日志只有 2 行（init scene ratio + 预期 nosr Waifu2x WARNING），无 ModuleNotFoundError/Traceback；kill 后端口释放；临时数据目录有 data/logs、安装目录无 data/logs；真实 config SHA 未变。注：按字面只复制 `src/data/config.ini`（81B）时进程存活但 18765 不监听——这是卡在 `main_view.py:313-318` 首次选目录对话框（原有 UX，非 R5 回归）。
+  - 升级（1.3.8.1 测试包**不传 `/DIR` `/TASKS`**）：exit 0（9.2s）；`DisplayVersion=1.3.8.1`；App Path/InstallLocation 仍为旧自定义路径；Selected Tasks 仍 desktopicon；默认路径未创建；升级日志“Directory for uninstall files=<custom>\App”“Will append to existing uninstall log”，Dest 2125 行仅 3 条快捷方式在 custom 外，无 warning/error、Installation process succeeded；桌面+开始菜单 .lnk 仍在、marker 仍在；real config SHA 未变；升级后再启动 1.6s 监听、initialize 200。
+  - 卸载/清理：自定义 `unins000.exe /VERYSILENT` exit 0（2.1s）→ exe/快捷方式/HKCU 键清除、real config 保留；默认路径（不传 /DIR/TASKS）装到 `%LOCALAPPDATA%\Programs\JMComic-qt-moonly`（2123 文件、DisplayVersion=1.3.8、无桌面 lnk、开始菜单 2 个 lnk）→ 卸载 exit 0，全清。最终：JM 进程 0、18765 监听 0、卸载项 0、无快捷方式残留、默认路径不存在、真实数据仅 `data\config.ini`（SHA `8C0E00A1...79095` 未变）；升级 marker 与临时安装目录已删。
+  - 非阻塞观察：Inno 升级时会删旧卸载键重建同 AppId 键（正常）；卸载不删安装目录里的非安装器 marker（Inno 正常行为；不涉及数据目录）；未创建 HKCU App Paths 键（App Path 用 `Inno Setup: App Path` 验证）。无阻塞缺陷。
+- **未实跑/边界**：真实 GUI 向导逐页点击（仅静默 `/DIR`/`/TASKS` 等价验证）；安装后完整 GUI 登录联网/真实下载/EPUB 阅读器/MCP 全工具（仅 offscreen 启动与 10 工具 tools/list + initialize，未在 GUI 登录后调用）；从更早 1.3.7 升级；带超分完整版安装包；代码签名（无证书，首启 SmartScreen 提示）；仅本机非管理员 Win11 x64、Python 3.11.13 验证。
+
+#### 常用操作 / 下一版发布
+```powershell
+# 仓库根目录；构建需先装 .venv 依赖、PyInstaller、Inno Setup 6（不在仓库）
+$env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc PATH
+.\.venv\Scripts\python.exe script\build_windows_installer.py                              # 全量：qrc→PyInstaller→ISCC
+.\.venv\Scripts\python.exe script\build_windows_installer.py --skip-app                   # 只重编安装包
+.\.venv\Scripts\python.exe script\build_windows_installer.py --skip-app --upgrade-test-version 1.3.8.1  # 升级测试包
+.\.venv\Scripts\python.exe script\smoke_windows_installer.py --timeout 120                # 安装版 offscreen 冒烟（用临时 LOCALAPPDATA）
+```
+- **发下一版**：同步改 `src/config/config.py`（`UpdateVersion`/`RealVersion` 和可选 `VersionTime`）、`script/build_windows_installer.py` 的 `APP_VERSION`、`.iss` 的 `#define MyAppVersion`（build 脚本会校验前两处一致），再全量构建；**不要改 AppId**，用户运行新 Setup 即默认沿用旧目录、数据不丢。要发布时再打 tag/上传 GitHub Release（R5 未发布）。
+- **本机现状（2026-12-22 20:25）**：测试安装均已卸载清理；真实 `%LOCALAPPDATA%\JMComic-qt-moonly\data\config.ini` 已由 lead 从 `src/data/config.ini` 复制（SHA 8C0E...），没有 logs；未安装任何版本。用户双击 `dist\installer\...exe` 走 GUI 安装即可。回退：不运行安装包/卸载，数据目录手动删 `%LOCALAPPDATA%\JMComic-qt-moonly`（会删配置/下载记录，谨慎）。从源码运行仍用 `cd src; ..\.venv\Scripts\python.exe start.py`。
+- **隐私**：`src/data/config.ini`（含 token）是 gitignored 本地文件，**不得**提交或打包；R5 新增脚本/docs/安装包扫描无 token、无本机绝对路径。文档不要写本机用户目录/工作区/工具目录的真实绝对路径，统一用 `%LOCALAPPDATA%` 等占位。
+
 ## 5. 当前个性化需求清单与状态
 
 > 状态：`待确认` / `已确认-未实现` / `实现中` / `已实现-待验证` / `已完成` / `已取消`。推进后**必须**更新此表。
@@ -365,9 +410,11 @@ commies/[JM422866] 作品名/
 | R2-后续 | 重新整理现有下载的本子（旧目录/旧记录加 JM 号） | **待排期**（2026-12-21 用户提出以后需要；本次不做） | 用户原话：“现在先暂时不动旧目录，但是之后我应该会需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去”。需另设计迁移/整理方案（改名、download.db 更新、续传路径、重名/中断） | R2 完成后再与用户讨论；不要擅自改旧目录 |
 | R3 | 下载后导出 EPUB（每章一本，原图+超分各一份） | **已实现-待验证**（2026-12-21 实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS，B1/B2 回修并复验 PASS；真机手测待做） | 见 §4.3；实现见 §4.3「实现」：`epub_export.py`/`task_epub.py`/三处钩子/手动导出/设置默认开；`<书目录>/epub/<书名目录名> - <章名>[_超分].epub`；B1/B2 回修（SafeName 反斜杠、tRNS 白底） | 用户真机手测（下载→epub 出现、超分→`_超分`、旧书右键、自动开关、真实阅读器打开）→ 无问题标“已完成”；有 bug 回修 |
 | R4 | 本机 MCP 服务（供 DSH 等本机客户端） | **已实现-待验证**（2026-12-22 实现；verify-r1 独立验证 PASS；R4 145 离线用例 / 全套 261 OK；DSH 已接入并在 headless host 上实调成功） | 见 §4.4：in-process Streamable HTTP `127.0.0.1:18765/mcp` + Bearer；默认关、设置页“MCP 服务（本机）”手动启用；token 首次启用随机生成存 config.ini；10 工具统一信封、仅 `start_download` 写、远程要求已登录、`get_settings` 白名单防泄漏；DSH 配置型 bundle 在 `integrations/dsh/jmcomic-mcp/` | 用户启动完整 GUI 并登录后手测 10 工具（§2.4；headless 下 get_downloads/list_local_library 受限）→ 无问题标“已完成”；有 bug 回修 |
+| R5 | Windows 双击 exe 安装包（手动选安装路径；升级沿用旧路径、不丢数据） | **已实现-待验证**（2026-12-22；无超分 nosr；271 tests OK；verify-r5 独立验证 PASS；待用户 GUI 安装验收） | 见 §4.5：PyInstaller onedir + Inno Setup 6；正式包 `dist\installer\JMComic-qt-moonly-Setup-1.3.8.exe`（gitignored，本地交付未发 Release）；固定 AppId + `UsePreviousAppDir=yes` + `UsePreviousTasks=yes`；安装版数据在 `%LOCALAPPDATA%\JMComic-qt-moonly`；本机已 seed 当前 MCP 配置；默认选项（超分/数据目录/配置/Release）为 4 问超时后的推荐默认 | 用户双击安装、手测 GUI 向导/启动/升级（§2.4 R5）→ 无问题标“已完成”；用户如要带超分完整版/发布 Release 再排期 |
+| R5-后续 | 带超分（waifu2x）完整版 Windows 安装包；GitHub Release 发布 | **待确认**（2026-12-22 用户未回答方案问题；当前只交付 nosr 本地包） | 需额外装 `sr-vulkan` 2.2.1 + 3 个 model 1.0.1（PyPI 清华镜像可用）、重打安装包并验证超分；或打 tag 上传 GitHub Release。当前正式包不含 sr-vulkan、`_超分.epub` 不可用 | 问用户是否要完整版、是否发布 Release / 是否要把安装包挂 GitHub；确认后另开任务 |
 
-- 已确定前提：R1-R4 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）。
-- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待排期；R3 已实现并推送（2026-12-21；全套 116 tests OK + 独立验证 PASS），待用户真机手测；R4 已实现（2026-12-22；全套 261 tests OK；verify-r1 独立验证 PASS；DSH 接入/headless 实调成功），待用户完整 GUI 手测。
+- 已确定前提：R1-R5 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）；R5 只加安装版数据路径/构建脚本，不改下载/命名/EPUB/MCP 业务逻辑。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待排期；R3 已实现并推送（2026-12-21；全套 116 tests OK + 独立验证 PASS），待用户真机手测；R4 已实现（2026-12-22；全套 261 tests OK；verify-r1 独立验证 PASS；DSH 接入/headless 实调成功），待用户完整 GUI 手测；R5（2026-12-22 用户要求 exe 安装包；4 个方案问题超时未答，默认见 §4.5；271 tests OK + verify-r5 PASS）待用户安装验收。
 
 ## 6. 开发约定与坑
 
@@ -411,6 +458,9 @@ commies/[JM422866] 作品名/
 - **R4 MCP 踩坑**：`MCPServer.streamable_http_app()` 每次启动必须新建（session manager 不能重复 run），不能复用 app；`EmbeddedMcpServer` 每次 `start()` 重新创建，stop 后可重启；host `_stopped` 仅正常关窗口调用后不可恢复。`McpBridge` 必须在主线程构造；worker 不要直接实例化 `TaskHttp`/访问 `QtOwner()`。`TaskHttp` 登出会静默丢回调，MCP 请求一律 `_WaitFuture` 20s 超时 + cancel；cleanFlag 用 `mcp:<uuid>`。`get_settings` 必须白名单（`Password = SettingValue...` 是既有危险字段，绝不能带出）；`get_status.token_present` 是登录 token 存在，不是 MCP token。`${credential:...}` 需 `expandTemplates:true`，否则 header 原样发送；`reconnect.maxAttempts` 默认 10 约 151s 可能失联。测试/负向用例的 traceback 是 Log.Error 预期输出。
 - **R4 DSH bundle**：安装/卸载走 `plugin_manager` 的 `install_bundle`/`remove_bundle`，不要手写 profile `package.json`/`cordis.patch.yml`；只改 bundle 目录后如需生效请重新安装。token 放 `~/.dsh/.credentials.yaml` 的 `refs.JMCOMIC_MCP_TOKEN`，不放到 bundle/会话/日志。
 - PyInstaller `-w` 无控制台；调试看 `logs/`（`Setting.LogIndex=2`）和 `QtOwner().ShowMsg`。
+- **R5 安装版数据目录（2026-12-22）**：`Setting.InitWindowsDataDir()` 只在 `sys.platform=="win32"` 且 `sys.frozen` 时触发；源码运行/测试不得触发，否则数据与 cwd 会跑偏。安装版 cwd = `%LOCALAPPDATA%\JMComic-qt-moonly`，新代码不要依赖 cwd=安装目录/源码目录，资源走 qrc 或绝对路径；测试也不要写真实 `%LOCALAPPDATA%`（用临时 env 或 mock）。
+- **R5 安装包（2026-12-22）**：升级靠 Inno 固定 AppId + `UsePreviousAppDir=yes` + `UsePreviousTasks=yes`，**永远不要改 AppId**；数据必须在安装目录外，别给 `%LOCALAPPDATA%\JMComic-qt-moonly` 加 `[UninstallDelete]`。改版本要同步 `APP_VERSION`/`src/config/config.py`/`.iss`；构建机需装 Inno Setup 6 并传 `--iscc` 或 `INNO_SETUP_ISCC`（本机路径不进脚本/文档）。`script/build_windows_installer.py` 的 `check_artifact_policy` 会扫描 token、禁止用户数据进包，绕过它等于把 `src/data/config.ini` 打进安装包，绝对不行。`--upgrade-test-version` 的 `dist/installer-test` 只供测试，不要发布。
+- **R5 首次运行**：安装版 seed 配置只有 `[McpSetting]` 时，`MainView.Init` 会先 `DownloadDirView.exec()`（`main_view.py:313-318`）等用户选下载目录，之后才 `mcpHost.AutoStart()`（:322-325）；offscreen 冒烟若需 MCP 必须给 `IsInitSave=true` + 非空 SavePath，否则不是产品 bug。安装版无签名，首启 SmartScreen 提示“更多信息→仍要运行”正常。
 - 文档行号会随提交漂移：改代码后刷新本文引用。
 
 ## 7. 变更记录 / 开发日志
@@ -419,6 +469,12 @@ commies/[JM422866] 作品名/
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-22 | R5 用户需求 | 用户要求 Windows 双击 exe 安装包：手动选安装路径；后续新版沿上次路径原位升级、不丢已有数据。lead 解释此前仅源码、无 exe，开始 R5 | 用户原话 m03952；方案/计划 m04021；`ask_user_question` 超时 m04023 |
+| 2026-12-22 | R5 方案默认 | 4 项 `ask_user_question`（超分版本/数据目录/是否沿用 MCP 配置/是否 Release）300s 无回答 → 按推荐默认：nosr 无超分、独立 `%LOCALAPPDATA%\JMComic-qt-moonly`、沿用当前 `src/data/config.ini`、本地交付不发 Release；用户未逐项确认，如改口按新决定 | prompt m04021；超时 m04023；最终汇报须说明 |
+| 2026-12-22 | R5 数据目录+测试 | impl-r5-data（task-18）：`Setting.GetWindowsDataDir()`/`InitWindowsDataDir()` + `src/start.py` 调用（try 内、Setting.Init 前）；新增 `tests/test_windows_data_path.py` 10 用例；全套 **271 tests OK（21.611s）**；模拟 frozen 写出 temp data/logs | `[实跑]` 271 tests OK、new 10 OK（0.030s）、compileall=0；verify-r5 复跑 271 OK（21.765s） |
+| 2026-12-22 | R5 构建/冒烟 | impl-r5-build（task-19）：新增 `script/build_windows_installer.py`、`script/installer/jmcomic-moonly.iss`、`script/smoke_windows_installer.py`；PyInstaller 6.22.3 + Inno Setup 6.7.4；正式包 74.67 MiB SHA256 `881844...8F611`；`--upgrade-test-version 1.3.8.1` 测试包 SHA256 `7D5F...B619A`；冒烟 SMOKE OK 8.0s；自检 E2E PASS | `[实跑]` 全量 97.6s、`--skip-app` 27.6s（hash 同首次）、冒烟/自检见 §4.5「验证」 |
+| 2026-12-22 | R5 独立验证 | verify-r5（task-20）**PASS，无阻塞**：271 tests OK；自定义含空格/中文路径安装+桌面/开始菜单 lnk+卸载项；1.3.8.1 不带 `/DIR` 升级仍用旧自定义路径、Selected Tasks 保留、marker/config SHA 不变；安装版 offscreen 18765 监听、401/错 token 401、initialize 200、tools/list 10 工具；卸载/默认路径卸载后无残留，真实配置 SHA 未变。报告 `%TEMP%\jm-r5-verify\REPORT.md` | `[实跑]` 临时脚本/日志同目录；详见 §4.5「验证」；真实 20:07 seed config SHA `8C0E...79095` 未变 |
+| 2026-12-22 | R5 文档/交付 | 回填 `DEVELOPMENT.md` v0.4（§2.2/§2.3/§2.4/§4.5/§5/§6.4/§7/§8/附录）；新增脚本/iss/测试；测试安装均已卸载清理；`dist/installer/JMComic-qt-moonly-Setup-1.3.8.exe` 交用户 GUI 验收；未发 Release | `[实跑]` verify-r5 PASS；提交 `moonly`（哈希见 `git log`）；用户安装/手测待做 |
 | 2026-12-22 | R4 独立验证 | verify-r1（task-17）最终 **PASS**，无阻塞代码缺陷：复跑全套 261 tests OK（21.957s）；真实 HTTP 84 checks/0、host 生命周期 39/0、真实 parser+start_download 真链路 28/0、Setting/UI 30/0；DSH 实调 PASS（headless 限制已确认） | `[实跑]` 脚本 `%TEMP%\jm-r4-verify\verify_{http,host,tools,ui}.py`；详见 §4.4「验证」 |
 | 2026-12-22 | R4 DSH 接入 | `plugin_manager install_bundle` 安装 `@local/jmcomic-mcp` v1.0.0（applied）；`~/.dsh/.credentials.yaml` 写 `refs.JMCOMIC_MCP_TOKEN`；真实 `src/data/config.ini` 启用 18765；临时 headless McpHost 下 DSH 动态加载 10 个 `mcp__jmcomic__*` 工具 | `[实跑]` DSH 调 get_status/get_settings 成功（不泄漏 token）、search→NOT_LOGGED_IN、get_book 非法→INVALID_ARGUMENT；get_downloads/list_local_library 需真实 MainView，headless 报 INTERNAL_ERROR（见 §4.4「DSH 接入」）；临时 host 收尾停止 |
 | 2026-12-22 | R4 实现 | impl-r4-core2/impl-r4-ui：新增 `src/server/mcp/`（bridge/server/tools/host）+ 5 个 MCP 测试文件；`setting.py` McpEnable/McpPort/McpToken；`setting_view.py` MCP 区块；`main_view.py` 生命周期；requirements 加 mcp==2.4.0；`docs/moonly/R4_MCP_SPEC.md`、`integrations/dsh/jmcomic-mcp/` | `[实跑]` 全套 261 tests OK（21.7s）；compileall/diff check 0；**独立验证/DSH 实测见下条/§4.4** |
@@ -441,11 +497,11 @@ commies/[JM422866] 作品名/
 | 2026-12-20 | 调研 | 确认需求背景：误 fork 的 `hect0x7/JMComic-Crawler-Python` 路线已废弃，改用本仓库；`jmcomic==2.6.20` 仅 `JmCryptoTool` 解密 | `git remote -v`；`src/server/req.py:443-444`、`user_handler.py:1314-1315` |
 | 2026-12-20 | 环境 | 记录 HEAD `cddebc3`（2026-12-14）与浅克隆（`rev-list --count HEAD`=1，`.git/shallow`）；完整历史待补 | `git rev-parse --is-shallow-repository` |
 | 待补 | 环境 | 补全 git 历史（上次完整下载遇网络中断） | 未做 |
-| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息/下载）；R1/R2/R3/R4 真机手测（含真机 GUI 下 MCP 工具） | 未做（依赖/导入/实例化/261 离线测试已通过；DSH 对临时 headless host 的 get_status/get_settings 已实调；R4 独立验证见 §4.4） |
+| 待补 | 环境 | 启动完整 GUI 并实跑（登录/搜索/获取信息/下载）；R1/R2/R3/R4/R5 真机手测（含真机 GUI 下 MCP 工具、安装版 GUI 向导/安装后启动） | 未做（依赖/导入/实例化/271 离线测试已通过；DSH 对临时 headless host 的 get_status/get_settings 已实调；R4 独立验证见 §4.4；R5 安装包/升级已由 verify-r5 独立验证，见 §4.5） |
 
 ## 8. 给下一个 agent 的接手清单
 
-- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1/R2/R3/R4 已确认并实现（均待真机手测）；R4 规格见 `R4_MCP_SPEC.md`；R3 细节均已问定，别再自行改规格）。
+- [ ] 读本文 §0/§1/§5/§6；确认需求状态与用户已拍板事项。**不要替用户做未确认的选择**（有疑点按用户全局规则用 `ask_user_question`；R1–R4 已确认并实现（均待真机手测）；R5 的 4 个方案问题超时未答，按推荐默认推进（见 §4.5），用户如改口按新决定；R4 规格见 `R4_MCP_SPEC.md`；R3 细节均已问定，别再自行改规格）。
 - [ ] 查 git：`git status`、`git log -1`；当前应在 `moonly`；不要动 `main`/upstream，不要 force push。
 - [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
 - [x] R1（2026-12-20 已实现；27 离线用例通过；待用户真机手测）：代码见 §4.1「实现」；新提交后 §4.1「现状」的旧行号可能再漂移，以函数名为准。
@@ -453,7 +509,8 @@ commies/[JM422866] 作品名/
 - [ ] R2-后续：旧本子整理（旧目录/旧记录加 JM 号）——用户 2026-12-21 明确要求“加到计划里”，尚未排期/设计；不要擅自改旧目录。
 - [x] R3（2026-12-21 已实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS + B1/B2 回修复验 PASS；**待用户真机手测**）：读 §4.3「实现」（每章一本、原图+超分双版本、`epub/` 子目录、逐章即导、自动开关默认开、封面=本章第一页）；代码 `epub_export.py` + `task_epub.py`，接 `DownloadStatus` 三处钩子、`DownloadView.SelectMenu`、设置页；**真机手测清单见 §2.4** → 有问题回修；无问题标“已完成”。
 - [x] R4（2026-12-22 已实现；R4 145 用例 / 全套 261 离线用例 OK；独立验证 PASS；待用户真机/DSH 实测）：读 §4.4 + `R4_MCP_SPEC.md`；代码 `src/server/mcp/` + `setting.py:198-202` + `setting_view.py` MCP 区块 + `main_view.py` 接线；DSH bundle `integrations/dsh/jmcomic-mcp/`。**不要手动改 profile，安装走 plugin_manager；token 只在 ~/.dsh/.credentials.yaml 的 refs.JMCOMIC_MCP_TOKEN**。
-- [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
+- [x] R5（2026-12-22 已实现并构建；271 tests OK；verify-r5 独立验证 PASS；**待用户双击安装验收**）：读 §4.5 + §2.4 R5；改动 `src/config/setting.py:346-371`、`src/start.py:60-63`、`tests/test_windows_data_path.py`、`script/build_windows_installer.py`、`script/installer/jmcomic-moonly.iss`、`script/smoke_windows_installer.py`。安装包在 `dist/installer/JMComic-qt-moonly-Setup-1.3.8.exe`（gitignored；源码克隆后需自行重建，命令见 §4.5）；升级测试包只作验证；当前默认只做 nosr，超分完整版/R5-后续待用户确认。
+- [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`、`dist/`、`build/`（构建产物均 gitignored）；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
 
 ## 附录 A：关键文件快速索引
@@ -465,6 +522,8 @@ commies/[JM422866] 作品名/
 | 下载状态机 / 完成触发 | `src/view/download/download_status.py`（SetNewStatus 22、DownloadCompleteCallBack 235） |
 | R3 EPUB 导出 | `src/tools/epub_export.py`（纯 Python 构建）、`src/task/task_epub.py`（后台队列）、`download_status.py` 的 `_OnEpsProgress` 钩子、`download_view.py` 的 `导出 EPUB（每章）`、`setting.py` `EpubAutoAfterDownload`、`setting_view.py` 新 checkbox |
 | R4 本机 MCP | `src/server/mcp/`（host/bridge/server/tools）、`setting.py:198-202`、`setting_view.py:216-346`、`main_view.py:95-103,322-327,552-558`；规格 `docs/moonly/R4_MCP_SPEC.md`；DSH bundle `integrations/dsh/jmcomic-mcp/` |
+| R5 安装包 / 数据目录 | 构建 `script/build_windows_installer.py`、`script/installer/jmcomic-moonly.iss`、`script/smoke_windows_installer.py`；数据根 `src/config/setting.py:346-371`、调用 `src/start.py:60-63`、测试 `tests/test_windows_data_path.py`；产物 `dist/installer/JMComic-qt-moonly-Setup-1.3.8.exe`；详见 §4.5 |
+| R5 首个启动引导（原有限制） | `src/view/main/main_view.py:313-318`：`SavePath` 空/`IsInitSave==0` 会先弹 `DownloadDirView`；`:322-325` 才 `mcpHost.AutoStart()`（MCP 冒烟需 seed `IsInitSave=true` + SavePath） |
 | 下载入库 / 恢复 | `src/view/download/download_view.py`（AddDownload 196、Init 138）、`download_db.py` |
 | 请求 / 底层重试 | `src/server/server.py:250-286`、`src/server/req.py:712-726`、`src/server/error.py` |
 | 请求回调 | `src/task/task_http.py`、`src/task/qt_task.py`、`src/server/user_handler.py` |
@@ -472,4 +531,4 @@ commies/[JM422866] 作品名/
 | 封面多选批量入口 | `src/component/list/comic_list_widget.py:101-207,502-510`；`src/qt_owner.py:534-536` |
 | 文件 / 字符串工具 | `src/tools/tool.py`、`src/tools/str.py` |
 | 本地阅读 / NAS zip 参考 | `src/view/tool/local_read_view.py`、`src/task/task_upload.py:137-207` |
-| 构建 / CI | `script/*.py`、`.github/workflows/CI.yml` |
+| 构建 / CI | `script/*.py`（含 `build_windows_installer.py`、`smoke_windows_installer.py`、`installer/*.iss`）、`.github/workflows/CI.yml` |

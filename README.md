@@ -9,13 +9,20 @@
 - 该项目仅供技术研究使用，请勿用于其他用途
 - 如果觉得本项目对你有所帮助，请点个star关注，感谢支持
 - 如有使用中遇到问题，欢迎提ISSUE
+- 本仓库是 `Bilibilimoon/JMComic-qt-moonly` 个性化 fork（默认分支 `moonly`，含 R1–R5）；开发/构建/验证见 [docs/moonly/DEVELOPMENT.md](docs/moonly/DEVELOPMENT.md)。
 
 ## 功能
 - 已实现禁漫天堂大部分功能
 - 支持看图和下载
 
 ## 如何使用
-  ### Windows (测试使用win10)
+  ### Windows（本 fork：JMComic-qt-moonly）
+  - 本 fork 的 Windows 安装包（无超分版，含 R1–R5）：`dist\installer\JMComic-qt-moonly-Setup-1.3.8.exe`。**安装包是本地构建产物，不入库**；构建方法、升级行为、数据目录与验证记录见 [开发文档 §4.5](docs/moonly/DEVELOPMENT.md)。
+  - 双击安装：安装向导里可手动选择安装目录（默认 `%LOCALAPPDATA%\Programs\JMComic-qt-moonly`）；装完可从开始菜单/桌面快捷方式或安装目录 exe 启动；首次启动按提示选下载目录（原有行为，选完 MCP 才自动启动）。
+  - 更新：直接运行新版 Setup，会自动沿用上次安装目录；数据在 `%LOCALAPPDATA%\JMComic-qt-moonly`，升级/卸载不删除。当前未做代码签名，首启 SmartScreen 提示选“更多信息→仍要运行”。
+  - 本包无超分（不含 waifu2x 与 `_超分.epub`）；R1 自动重试、R2 JM 号命名、R3 原图 EPUB、R4 MCP 都在。源码运行/构建见 [开发文档](docs/moonly/DEVELOPMENT.md) §2、§4.5。
+
+  ### Windows 上游原版（测试使用win10）
   1. 下载 [最新的版本](https://github.com/tonquer/JMComic-qt/releases)
   2. 解压zip
   3. 打开start.exe

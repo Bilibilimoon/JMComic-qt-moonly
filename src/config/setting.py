@@ -344,6 +344,32 @@ class Setting:
         return
 
     @staticmethod
+    def GetWindowsDataDir():
+        """Windows 安装版（PyInstaller frozen）的独立用户数据根目录。
+
+        优先 %LOCALAPPDATA%\\JMComic-qt-moonly；LOCALAPPDATA 缺失或为空时
+        回退到 ~\\AppData\\Local\\JMComic-qt-moonly。
+        """
+        base = os.environ.get("LOCALAPPDATA")
+        if not base:
+            base = os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        return os.path.join(base, "JMComic-qt-moonly")
+
+    @staticmethod
+    def InitWindowsDataDir():
+        """Windows 安装版启动时把工作目录切到独立用户数据根，返回该目录。
+
+        仅 PyInstaller frozen 的 Windows 生效：data/、logs/ 等相对路径都会
+        落在该根下；源码运行与 macOS/Linux 不触发（返回 None，不改 cwd）。
+        """
+        if sys.platform != "win32" or not getattr(sys, "frozen", False):
+            return None
+        root = Setting.GetWindowsDataDir()
+        os.makedirs(root, exist_ok=True)
+        os.chdir(root)
+        return root
+
+    @staticmethod
     def GetLegacyConfigPath():
         """v1.3.7 之前，macOS/Linux 把配置放在 ~/.jmcomic，迁移到 XDG 目录时需要沿用旧配置"""
         return os.path.join(os.path.expanduser("~"), ".jmcomic")
