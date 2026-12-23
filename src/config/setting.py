@@ -115,7 +115,8 @@ class SettingValue:
 
 class Setting:
     # 通用设置
-    IsUpdate = SettingValue("GeneraSetting", 1, False)
+    # R7：检查更新已彻底禁用——原「启动时检查更新」设置已移除；旧 config.ini 中
+    # 的旧更新开关键会被忽略，不再有任何开关能重新启用。
     Language = SettingValue("GeneraSetting", 0, False, ["Auto", "zh", "hk", "en"])  # ch-zh ch-hk eu
     ThemeIndex = SettingValue("GeneraSetting", 0, False, ["Auto", "light", "dark"])  #
     ThemeColorIndex = SettingValue("GeneraSetting", 0, False)  #
@@ -275,7 +276,6 @@ class Setting:
     IsGrabGesture = SettingValue("Other", 0, True)
     IsReDownload = SettingValue("Other", 0, False)
     # WebpToPng = SettingValue("Other", 0, False)
-    IsPreUpdate = SettingValue("Other", 0, False)
     UerAgent = SettingValue("Other", "", False)
     GlobalConfig = SettingValue("Other", "", False)
     ForbidWords = SettingValue("Other", [], False)

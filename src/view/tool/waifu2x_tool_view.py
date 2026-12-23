@@ -730,6 +730,8 @@ class Waifu2xToolView(QtWidgets.QWidget, Ui_Waifu2xTool, QtTaskBase):
         if not self.data:
             return
         if not config.CanWaifu2x:
+            # R8a nosr：不再静默返回，给明确中文提示（与下载页同一文案）
+            QtOwner().ShowMsg("当前为无超分版本（nosr），无法使用超分转换。请安装带超分完整版。")
             return
         from sr_vulkan import sr_vulkan as sr
         self.modelName.setEnabled(False)

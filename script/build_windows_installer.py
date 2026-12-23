@@ -1,26 +1,35 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""JMComic-qt-moonly Windows 无超分（nosr）安装包构建脚本。
+"""JMComic-qt-moonly Windows 安装包构建脚本（默认 nosr 无超分；--full 完整超分版）。
 
 流程（全部路径相对仓库根目录）：
-  1. 在 .venv 下用 PYSIDE6_RCC 运行 script/build_qrc.py，重新生成 src/images_rc.py；
+  1. 在对应 venv（默认 .venv；--full 用 build/venv-sr）下用 PYSIDE6_RCC 运行
+     script/build_qrc.py，重新生成 src/images_rc.py；
   2. 把 lib/qjpegxl6.dll、lib/qavif6.dll 复制到 PySide6/plugins/imageformats；
   3. PyInstaller --onedir --windowed 生成
      dist/app/JMComic-qt-moonly/JMComic-qt-moonly.exe；
   4. 调用 Inno Setup 6 的 ISCC 编译 script/installer/jmcomic-moonly.iss，
-     生成 dist/installer/JMComic-qt-moonly-Setup-1.3.9.exe 并打印大小与 SHA256。
+     生成 dist/installer/JMComic-qt-moonly-Setup-1.3.10.exe 并打印大小与 SHA256。
 
 用法（仓库根目录）：
   .venv\Scripts\python.exe script\build_windows_installer.py
   .venv\Scripts\python.exe script\build_windows_installer.py --skip-app
   .venv\Scripts\python.exe script\build_windows_installer.py --skip-installer
-  .venv\Scripts\python.exe script\build_windows_installer.py --upgrade-test-version 1.3.9.1
+  .venv\Scripts\python.exe script\build_windows_installer.py --upgrade-test-version 1.3.10.1
+  build\venv-sr\Scripts\python.exe script\build_windows_installer.py --full
+  build\venv-sr\Scripts\python.exe script\build_windows_installer.py --full --skip-installer
+  build\venv-sr\Scripts\python.exe script\build_windows_installer.py --full --stage-only
 
 --skip-app       跳过 PyInstaller 应用构建，只用现有 dist/app 目录重新打包安装器。
 --skip-installer 只构建应用，不编译安装器。
 --upgrade-test-version X.Y.Z 仅构建一份“同 AppId、新版号”的升级验证测试包，
                  输出到 dist/installer-test/，不会覆盖正式安装包（不用于发布）。
 --iscc PATH      显式指定 ISCC.exe；否则按 INNO_SETUP_ISCC 环境变量、常见安装路径、PATH 查找。
+--full           完整超分版：必须用 build\venv-sr 的 Python 运行；额外打入 sr_vulkan 2.2.1
+                 原生扩展 + sr_vulkan_model_waifu2x/realcugan/realesrgan 三个模型包（41 个模型），
+                 并校验产物齐全。不带 --full 时行为与以往 nosr 完全一致（用 .venv）。
+--stage-only     只做 PyInstaller staging 可行性构建（build\windows-installer\dist 下），
+                 不替换 dist/app、不编译安装器；用于不污染正式产物的构建/启动检查。
 
 说明：
   * 不签名（无代码签名证书）；用户首次运行会看到 SmartScreen 提示。
@@ -44,11 +53,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_NAME = "JMComic-qt-moonly"
-APP_VERSION = "1.3.9"
+APP_VERSION = "1.3.10"
 EXE_NAME = APP_NAME + ".exe"
 VENV_DIR = ROOT / ".venv"
 VENV_PYTHON = VENV_DIR / "Scripts" / "python.exe"
 VENV_SCRIPTS = VENV_DIR / "Scripts"
+# --full 完整超分构建专用 venv（与 nosr 的 .venv 隔离，避免改动基线环境）
+FULL_VENV_DIR = ROOT / "build" / "venv-sr"
+FULL_VENV_PYTHON = FULL_VENV_DIR / "Scripts" / "python.exe"
+FULL_VENV_SCRIPTS = FULL_VENV_DIR / "Scripts"
+SR_MODEL_PACKAGES = (
+    "sr_vulkan_model_waifu2x",
+    "sr_vulkan_model_realcugan",
+    "sr_vulkan_model_realesrgan",
+)
+SR_PIP_PACKAGES = ("sr-vulkan",) + tuple(p.replace("_", "-") for p in SR_MODEL_PACKAGES)
 APP_DIR = ROOT / "dist" / "app" / APP_NAME
 INSTALLER_DIR = ROOT / "dist" / "installer"
 INSTALLER_PATH = INSTALLER_DIR / ("%s-Setup-%s.exe" % (APP_NAME, APP_VERSION))
@@ -136,25 +155,45 @@ def run_stream(cmd, log_path=None, env=None, cwd=None):
     return output
 
 
-def check_venv():
-    """确认用的是仓库 .venv 的 Python 3.11，且 PyInstaller 可用。"""
+def check_venv(full=False):
+    """确认用的是对应模式的 venv Python 3.11，且 PyInstaller 可用。
+
+    默认 nosr → 仓库 .venv；--full 完整超分 → build/venv-sr（与 .venv 隔离）。
+    """
+    expected = (FULL_VENV_PYTHON if full else VENV_PYTHON).resolve()
     actual = Path(sys.executable).resolve()
-    expected = VENV_PYTHON.resolve()
     if actual != expected:
-        raise BuildError("请使用仓库 .venv 的 Python 运行本脚本：.venv\\Scripts\\python.exe script\\build_windows_installer.py（当前: %s）" % actual)
+        hint = ("build\\venv-sr\\Scripts\\python.exe script\\build_windows_installer.py --full"
+                if full else ".venv\\Scripts\\python.exe script\\build_windows_installer.py")
+        raise BuildError("请使用 %s 的 Python 运行本脚本：%s（当前: %s）"
+                         % ("build\\venv-sr" if full else "仓库 .venv", hint, actual))
     if sys.version_info[:2] != (3, 11):
         info("[warn] 预期 Python 3.11，当前 %s" % sys.version.split()[0])
     if importlib.util.find_spec("PyInstaller") is None:
-        raise BuildError("当前 .venv 未安装 PyInstaller。请先运行：.venv\\Scripts\\python.exe -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple pyinstaller")
+        raise BuildError("当前 venv 未安装 PyInstaller。请先运行：%s -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple pyinstaller==6.22.3" % sys.executable)
     try:
         info("Python: %s (%s)" % (sys.version.split()[0], sys.executable))
         info("PyInstaller: %s" % importlib.metadata.version("pyinstaller"))
     except Exception:
         pass
+    if full:
+        missing = [name for name in ("sr_vulkan",) + SR_MODEL_PACKAGES
+                   if importlib.util.find_spec(name) is None]
+        if missing:
+            raise BuildError("完整超分构建缺少模块: %s；请先在 build\\venv-sr 安装 src\\requirements.txt："
+                             "build\\venv-sr\\Scripts\\python.exe -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r src\\requirements.txt"
+                             % missing)
+        versions = []
+        for dist in SR_PIP_PACKAGES:
+            try:
+                versions.append("%s==%s" % (dist, importlib.metadata.version(dist)))
+            except importlib.metadata.PackageNotFoundError:
+                raise BuildError("完整超分构建缺少分发包元数据: %s（请重装 build\\venv-sr 依赖）" % dist)
+        info("完整超分依赖: " + ", ".join(versions))
 
 
 def verify_source_version():
-    """确认 src/config/config.py 的版本号与安装包版本 1.3.9 对齐。"""
+    """确认 src/config/config.py 的版本号与安装包版本 1.3.10 对齐。"""
     cfg = ROOT / "src" / "config" / "config.py"
     text = cfg.read_text(encoding="utf-8", errors="replace")
     found = {}
@@ -168,11 +207,11 @@ def verify_source_version():
     info("源码版本校验通过: UpdateVersion=RealVersion=%s" % APP_VERSION)
 
 
-def generate_qrc():
+def generate_qrc(full=False):
     """用 PYSIDE6_RCC 运行 script/build_qrc.py，重新生成 src/images_rc.py。"""
-    rcc = VENV_SCRIPTS / "pyside6-rcc.exe"
+    rcc = (FULL_VENV_SCRIPTS if full else VENV_SCRIPTS) / "pyside6-rcc.exe"
     if not rcc.is_file():
-        raise BuildError("未找到 PySide6 rcc 工具: %s（请在 .venv 安装 PySide6==6.9.3）" % rcc)
+        raise BuildError("未找到 PySide6 rcc 工具: %s（请在对应 venv 安装 PySide6==6.9.3）" % rcc)
     info("生成 src/images_rc.py（PYSIDE6_RCC=%s）..." % rcc)
     run_stream(
         [sys.executable, str(ROOT / "script" / "build_qrc.py")],
@@ -262,8 +301,51 @@ def _check_token_not_packaged(app_dir, token):
         raise BuildError("安全校验失败：app 目录中出现 src/data/config.ini 的 McpToken，涉及: %s" % hits[:10])
 
 
-def check_artifact_policy(app_dir):
-    """构建产物合规检查，返回 (文件数, 总字节)。"""
+def _check_full_sr_payload(app_dir):
+    """完整超分产物检查：sr_vulkan 原生扩展 + 3 个模型包必须随包，且模型路径可被 initSet 找到。
+
+    运行时 sr_vulkan.sr_vulkan.initSet() 用 dirname(sr_vulkan.__file__) 的
+    ../sr_vulkan_model_<family>/models 找模型，所以 _internal/sr_vulkan 与
+    _internal/sr_vulkan_model_*/models 的目录结构必须保持这个相对关系。
+    """
+    internal = app_dir / "_internal"
+    pkg_dir = internal / "sr_vulkan"
+    pyd_hits = sorted(pkg_dir.glob("sr_vulkan*.pyd")) if pkg_dir.is_dir() else []
+    if not pyd_hits:
+        pyd_hits = sorted(internal.rglob("sr_vulkan*.pyd"))
+    if not pyd_hits:
+        raise BuildError("完整超分产物缺少 sr_vulkan 原生扩展（预期 _internal/sr_vulkan/sr_vulkan*.pyd）")
+    if not pkg_dir.is_dir():
+        raise BuildError("完整超分产物缺少 _internal/sr_vulkan 目录（sr_vulkan.__file__ 定位模型要靠它）")
+    required_models = (
+        ("sr_vulkan_model_waifu2x", "WAIFU2X_ANIME_UP2X_DENOISE3X"),
+        ("sr_vulkan_model_waifu2x", "WAIFU2X_CUNET_UP2X_DENOISE3X"),
+        ("sr_vulkan_model_realcugan", "REALCUGAN_SE_UP2X_DENOISE3X"),
+        ("sr_vulkan_model_realesrgan", "REALESRGAN_X4PLUSANIME_UP4X"),
+    )
+    total_bins = 0
+    for pkg in SR_MODEL_PACKAGES:
+        mdir = internal / pkg / "models"
+        if not mdir.is_dir():
+            raise BuildError("完整超分产物缺少模型目录: %s" % rel(mdir))
+        bins = sorted(mdir.glob("*.bin"))
+        params = sorted(mdir.glob("*.param"))
+        if not bins or len(bins) != len(params):
+            raise BuildError("模型目录 %s 的 .bin/.param 数量异常: %d/%d" % (rel(mdir), len(bins), len(params)))
+        total_bins += len(bins)
+    for pkg, stem in required_models:
+        for ext in (".bin", ".param"):
+            p = internal / pkg / "models" / (stem + ext)
+            if not p.is_file():
+                raise BuildError("完整超分产物缺少必需模型文件: %s" % rel(p))
+    if total_bins < 41:  # waifu2x 19 + realcugan 17 + realesrgan 5
+        raise BuildError("完整超分产物模型文件不全: 仅 %d 个 .bin（预期 41）" % total_bins)
+    model_bytes = sum(p.stat().st_size for p in internal.glob("sr_vulkan_model_*/models/*"))
+    info("完整超分产物检查通过: %s + %d 个模型 (.bin/.param) 共 %s" % (rel(pyd_hits[0]), total_bins, human_size(model_bytes)))
+
+
+def check_artifact_policy(app_dir, full=False):
+    """构建产物合规检查，返回 (文件数, 总字节)。full=True 时额外校验 sr_vulkan + 模型齐全。"""
     if not app_dir.is_dir():
         raise BuildError("应用目录不存在: %s" % app_dir)
     exe = app_dir / EXE_NAME
@@ -288,21 +370,28 @@ def check_artifact_policy(app_dir):
         raise BuildError("安全校验失败：app 目录中出现不应打包的目录: %s" % forbidden_dirs)
     # 检查没有把 src/data 目录结构带进来（例如 _internal/data 下带 config.ini 已在上方拦截）
     _check_token_not_packaged(app_dir, _read_mcp_token())
-    info("产物合规检查通过: %d 个文件, %s；无 config.ini/db/token/src/data/tests/docs/.venv" % (len(files), human_size(total)))
+    if full:
+        _check_full_sr_payload(app_dir)
+    info("产物合规检查通过: %d 个文件, %s；无 config.ini/db/token/src/data/tests/docs/.venv%s" % (
+        len(files), human_size(total), "；含 sr_vulkan + 3 模型包" if full else ""))
     return len(files), total
 
 
-def build_app():
-    """PyInstaller onedir 构建，staging 成功后原子替换 dist/app/JMComic-qt-moonly。"""
-    banner("步骤 1/2：生成 qrc 并构建 PyInstaller onedir 应用")
-    check_venv()
+def build_app(full=False, stage_only=False):
+    """PyInstaller onedir 构建；成功后才替换 dist/app/JMComic-qt-moonly。
+
+    full=True 打包完整超分版（sr_vulkan + 3 模型包）；stage_only=True 只保留
+    build/windows-installer/dist 下的 staging（不替换 dist/app，不编译安装器）。
+    """
+    banner("步骤 1/2：生成 qrc 并构建 PyInstaller onedir 应用%s" % ("（完整超分 full）" if full else "（nosr 无超分）"))
+    check_venv(full)
     verify_source_version()
     if not (ROOT / "res" / "icon" / "icon.ico").is_file():
         raise BuildError("缺少图标: res/icon/icon.ico")
     if not ISS_PATH.is_file():
         raise BuildError("缺少 Inno Setup 脚本: %s" % ISS_PATH)
 
-    generate_qrc()
+    generate_qrc(full)
     pyside_dir = copy_imageformat_plugins()
     import shiboken6
     shiboken_dir = Path(shiboken6.__file__).resolve().parent
@@ -343,8 +432,23 @@ def build_app():
         "--hidden-import", "win32timezone",
         "--add-binary", "%s;." % vs_dlls[0],
         "--add-binary", "%s;." % vs_dlls[1],
-        str(ROOT / "src" / "start.py"),
     ]
+    if full:
+        # 完整超分：sr_vulkan 2.2.1 自带 PyInstaller hook（entry point pyinstaller40），
+        # 这里再用 collect-all 显式兜底（py + sr_vulkan.pyd 进 _internal/sr_vulkan/，
+        # 模型进 _internal/sr_vulkan_model_*/models/）。sr_vulkan.sr_vulkan.initSet() 用
+        # dirname(sr_vulkan.__file__) 的 ../sr_vulkan_model_*/models 找模型，目录相对位置不能变。
+        # 注：sr_vulkan 的 hook 还声明了未安装的 sr_vulkan_model_realsr，PyInstaller 会有
+        # 一条 "Hidden import ... not found" 警告，属预期（requirements.txt 不含 realsr）。
+        cmd += [
+            "--hidden-import", "sr_vulkan",
+            "--hidden-import", "sr_vulkan.sr_vulkan",
+            "--collect-all", "sr_vulkan",
+            "--collect-all", "sr_vulkan_model_waifu2x",
+            "--collect-all", "sr_vulkan_model_realcugan",
+            "--collect-all", "sr_vulkan_model_realesrgan",
+        ]
+    cmd.append(str(ROOT / "src" / "start.py"))
     run_stream(cmd, log_path=LOG_DIR / "pyinstaller.log")
 
     staged = STAGE_DIST / APP_NAME
@@ -355,7 +459,15 @@ def build_app():
         src = ROOT / extra
         if src.is_file():
             shutil.copy2(str(src), str(staged / extra))
-    check_artifact_policy(staged)
+    check_artifact_policy(staged, full=full)
+
+    if stage_only:
+        exe = staged / EXE_NAME
+        info("")
+        info("[stage-only] PyInstaller staging 构建完成（未替换 dist/app，不编译安装器）:")
+        info("  %s" % rel(exe))
+        info("  目录总大小: %s" % human_size(sum(p.stat().st_size for p in staged.rglob("*") if p.is_file())))
+        return exe
 
     # 成功后才替换正式目录
     if APP_DIR.exists():
@@ -364,7 +476,7 @@ def build_app():
     shutil.move(str(staged), str(APP_DIR))
     exe = APP_DIR / EXE_NAME
     info("")
-    info("应用构建完成:")
+    info("应用构建完成%s:" % ("（完整超分 full）" if full else "（nosr 无超分）"))
     info("  %s" % rel(exe))
     info("  exe 大小: %s；目录总大小: %s" % (human_size(exe.stat().st_size), human_size(sum(p.stat().st_size for p in APP_DIR.rglob("*") if p.is_file()))))
     return exe
@@ -394,19 +506,19 @@ def find_iscc(explicit=None):
     raise BuildError("未找到 Inno Setup 6 的 ISCC.exe。请安装 Inno Setup 6 到用户可写目录，或设置环境变量 INNO_SETUP_ISCC=<ISCC.exe 路径>，或加 --iscc PATH。")
 
 
-def build_installer(upgrade_test_version=None, iscc_path=None):
+def build_installer(upgrade_test_version=None, iscc_path=None, full=False):
     """调用 ISCC 生成安装包；先在 staging 编译成功，再移动到 dist。"""
     banner("步骤 2/2：Inno Setup 编译安装包")
     exe = APP_DIR / EXE_NAME
     if not exe.is_file():
         raise BuildError("未找到 %s；请先构建应用（不要同时加 --skip-app），或运行不带 --skip-app 的完整构建。" % rel(exe))
-    check_artifact_policy(APP_DIR)
+    check_artifact_policy(APP_DIR, full=full)
     iscc = find_iscc(iscc_path)
     info("ISCC: %s" % iscc)
 
     if upgrade_test_version:
         if not re.match(r"^\d+\.\d+\.\d+(\.\d+)?$", upgrade_test_version):
-            raise BuildError("--upgrade-test-version 需形如 1.3.9.1：%r" % upgrade_test_version)
+            raise BuildError("--upgrade-test-version 需形如 1.3.10.1：%r" % upgrade_test_version)
         if upgrade_test_version == APP_VERSION:
             raise BuildError("--upgrade-test-version 不能与正式版本相同")
         version = upgrade_test_version
@@ -459,11 +571,13 @@ def build_installer(upgrade_test_version=None, iscc_path=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="JMComic-qt-moonly Windows nosr installer 构建脚本（PyInstaller onedir + Inno Setup 6）",
+        description="JMComic-qt-moonly Windows 安装包构建脚本（默认 nosr 无超分；--full 完整超分版；PyInstaller onedir + Inno Setup 6）",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--skip-app", action="store_true", help="跳过 PyInstaller 应用构建，复用现有 dist/app 目录")
     parser.add_argument("--skip-installer", action="store_true", help="只构建应用，不编译安装包")
+    parser.add_argument("--full", action="store_true", help="完整超分版：用 build\\venv-sr 构建并打入 sr_vulkan + 3 个模型包（默认 nosr 用 .venv）")
+    parser.add_argument("--stage-only", action="store_true", help="只做 PyInstaller staging 可行性构建（不替换 dist/app、不编译安装器）")
     parser.add_argument("--upgrade-test-version", metavar="X.Y.Z", default=None, help="另出升级验证测试包（同 AppId，输出 dist/installer-test，不覆盖正式包）")
     parser.add_argument("--iscc", metavar="PATH", default=None, help="显式指定 ISCC.exe 路径（否则 env INNO_SETUP_ISCC / 常见路径 / PATH）")
     args = parser.parse_args(argv)
@@ -471,20 +585,31 @@ def main(argv=None):
         parser.error("--skip-app 与 --skip-installer 不能同时使用（那将什么都不做）")
     if args.upgrade_test_version and args.skip_installer:
         parser.error("--upgrade-test-version 需要编译安装器，不能与 --skip-installer 同用")
-    if not args.skip_installer and not ISS_PATH.is_file():
+    if args.stage_only and args.skip_app:
+        parser.error("--stage-only 需要重新构建应用，不能与 --skip-app 同用")
+    if args.stage_only and args.upgrade_test_version:
+        parser.error("--stage-only 不编译安装器，不能与 --upgrade-test-version 同用")
+    if not args.skip_installer and not args.stage_only and not ISS_PATH.is_file():
         raise BuildError("缺少 Inno Setup 脚本: %s" % ISS_PATH)
 
     t0 = time.time()
-    banner("JMComic-qt-moonly Windows 安装包构建")
+    banner("JMComic-qt-moonly Windows 安装包构建（%s）" % ("完整超分 full" if args.full else "nosr 无超分"))
     info("仓库根目录: %s" % ROOT)
-    info("目标: %s %s%s" % (APP_NAME, APP_VERSION, "（升级验证测试包: %s）" % args.upgrade_test_version if args.upgrade_test_version else ""))
+    info("目标: %s %s%s%s" % (APP_NAME, APP_VERSION,
+                             "（完整超分 full）" if args.full else "（nosr 无超分）",
+                             "（升级验证测试包: %s）" % args.upgrade_test_version if args.upgrade_test_version else ""))
 
     if not args.skip_app:
-        build_app()
+        build_app(full=args.full, stage_only=args.stage_only)
     else:
         info("[skip-app] 跳过 PyInstaller 构建，使用现有 dist 产物。")
+    if args.stage_only:
+        banner("staging 构建完成（%.1fs）" % (time.time() - t0))
+        info("staging exe: %s" % rel(STAGE_DIST / APP_NAME / EXE_NAME))
+        info("未替换 dist/app、未编译安装器；可用 script\\smoke_windows_installer.py --exe <该 exe>%s 冒烟。" % (" --full" if args.full else ""))
+        return 0
     if not args.skip_installer:
-        build_installer(args.upgrade_test_version, args.iscc)
+        build_installer(args.upgrade_test_version, args.iscc, full=args.full)
     else:
         info("[skip-installer] 跳过 Inno Setup 编译。")
 

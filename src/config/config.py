@@ -24,11 +24,10 @@ AppUrl = "https://app.jpacg.cc/JMComic"
 AppUrl2 = "https://app2.jpacg.cc/JMComic"
 AppUrl3 = "https://app3.jpacg.cc/JMComic"
 
-UpdateUrlBack = "https://github.com/tonquer/JMComic-qt/"
 
-UpdateVersion = "v1.3.9"
-RealVersion = "v1.3.9"
-VersionTime = "2026-12-22"
+UpdateVersion = "v1.3.10"
+RealVersion = "v1.3.10"
+VersionTime = "2026-12-23"
 
 Waifu2xVersion = "2.0.1"
 LoginUserName = ""

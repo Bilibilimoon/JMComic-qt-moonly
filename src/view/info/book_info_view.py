@@ -629,7 +629,7 @@ class BookInfoView(QtWidgets.QWidget, Ui_BookInfo, QtTaskBase):
             pic = QtGui.QPixmap()
             pic.loadFromData(data)
             self._SetRoundedCoverPixmap(pic)
-            if Setting.CoverIsOpenWaifu.value:
+            if Setting.CoverIsOpenWaifu.value and config.CanWaifu2x:
                 w, h, mat, _ = ToolUtil.GetPictureSize(self.pictureData)
                 if max(w, h) <= Setting.CoverMaxNum.value:
                     model = ToolUtil.GetModelByIndex(Setting.CoverLookModelName.value, Setting.CoverLookScale.value, mat)

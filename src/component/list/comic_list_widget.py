@@ -352,7 +352,7 @@ class ComicListWidget(BaseListWidget):
             widget.SetPicture(data)
             indexModel = self.indexFromItem(item)
             self.ConvertQImage(widget, data, indexModel)
-            if Setting.CoverIsOpenWaifu.value:
+            if Setting.CoverIsOpenWaifu.value and config.CanWaifu2x:
                 self.Waifu2xPicture(indexModel, True)
             pass
         else:
@@ -440,6 +440,9 @@ class ComicListWidget(BaseListWidget):
                 pass
 
     def Waifu2xPicture(self, index, isIfSize=False):
+        # R8a nosr：无超分版本不发起封面超分（菜单已有 CanWaifu2x 守卫，这里兜住自动/其他调用）
+        if not config.CanWaifu2x:
+            return
         widget = self.indexWidget(index)
         assert isinstance(widget, ComicItemWidget)
         if widget and widget.picData:

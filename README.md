@@ -9,7 +9,7 @@
 - 该项目仅供技术研究使用，请勿用于其他用途
 - 如果觉得本项目对你有所帮助，请点个star关注，感谢支持
 - 如有使用中遇到问题，欢迎提ISSUE
-- 本仓库是 `Bilibilimoon/JMComic-qt-moonly` 个性化 fork（默认分支 `moonly`，含 R1–R6）；开发/构建/验证见 [docs/moonly/DEVELOPMENT.md](docs/moonly/DEVELOPMENT.md)。
+- 本仓库是 `Bilibilimoon/JMComic-qt-moonly` 个性化 fork（默认分支 `moonly`，含 R1–R10 个性化改动）；开发/构建/验证见 [docs/moonly/DEVELOPMENT.md](docs/moonly/DEVELOPMENT.md)。
 
 ## 功能
 - 已实现禁漫天堂大部分功能
@@ -17,11 +17,13 @@
 
 ## 如何使用
   ### Windows（本 fork：JMComic-qt-moonly）
-  - 本 fork 的 Windows 安装包（无超分版，含 R1–R6）：`dist\installer\JMComic-qt-moonly-Setup-1.3.9.exe`。**安装包是本地构建产物，不入库**；构建方法、升级行为、数据目录与验证记录见 [开发文档 §4.5 与 §4.6](docs/moonly/DEVELOPMENT.md)。
+  - 本 fork 的 Windows 安装包（v1.3.10 完整超分版，含 R1–R10）：`dist\installer\JMComic-qt-moonly-Setup-1.3.10.exe`。**安装包是本地构建产物，不入库**；构建方法、升级行为、数据目录与验证记录见 [开发文档 §4.5–§4.11](docs/moonly/DEVELOPMENT.md)。
   - 双击安装：安装向导里可手动选择安装目录（默认 `%LOCALAPPDATA%\Programs\JMComic-qt-moonly`）；装完可从开始菜单/桌面快捷方式或安装目录 exe 启动；首次启动按提示选下载目录（原有行为，选完 MCP 才自动启动）。
   - 关闭主窗口（X / Alt+F4）时默认会弹出“关闭确认”：默认选中“最小化到系统托盘”，也可选“退出”或勾选“不再询问（可在设置中重新开启）”；点取消/Esc 留在主界面。选最小化后主窗口隐藏、托盘图标保留，单击/双击托盘或菜单“显示主界面”恢复；托盘菜单“退出”直接退出。设置页“关闭窗口时先询问”可开关（不询问时按既有“关闭后退出 / 关闭后最小化到托盘”执行）；阅读器页点关闭仍只关阅读器。
   - 更新：直接运行新版 Setup，会自动沿用上次安装目录；数据在 `%LOCALAPPDATA%\JMComic-qt-moonly`，升级/卸载不删除。当前未做代码签名，首启 SmartScreen 提示选“更多信息→仍要运行”。
-  - 本包无超分（不含 waifu2x 与 `_超分.epub`）；R1 自动重试、R2 JM 号命名、R3 原图 EPUB、R4 MCP、R6 关闭到托盘都在。源码运行/构建见 [开发文档](docs/moonly/DEVELOPMENT.md) §2、§4.5–§4.6。
+  - v1.3.10 起**彻底禁用检查更新**：启动不再请求版本接口，帮助页的“检测更新 / 前往更新 / 接受 Beta 更新”入口已移除（仅保留接口配置 `config.txt` 拉取）；旧配置里的 `IsUpdate`/`IsPreUpdate` 键会被忽略。
+  - 本包是**完整超分版**：随包 `sr_vulkan 2.2.1` 与 waifu2x / realcugan / realesrgan 三族模型（41 个）。`sr.init`/`sr.add` 三族与 frozen 构建、full smoke 已实测（本机 RTX 5080）；完整 GUI 点“开始转换”与阅读器 `_超分.epub` 待安装后手测（需 Vulkan 显卡）。无超分的 nosr 1.3.9 旧包仍留在 `dist\installer\` 可按需回退。
+  - R1 自动重试、R2 JM 号命名、R3 原图 EPUB、R4 MCP、R6 关闭到托盘、R7 禁更新、R8 nosr 降级守卫都在。旧版 1.3.0 的 365 条完整下载已迁入本机新版库（download 366 行，含原 1500742；详见 §4.10）；DSH MCP skill 位于 `integrations/dsh/jmcomic-mcp/skills/`（§4.11）。源码运行/构建见 [开发文档](docs/moonly/DEVELOPMENT.md) §2、§4.5–§4.11。
 
   ### Windows 上游原版（测试使用win10）
   1. 下载 [最新的版本](https://github.com/tonquer/JMComic-qt/releases)
@@ -50,6 +52,10 @@
   3. 运行
 
 ## 如何编译
+  ### Windows（本 fork）
+  - 无超分（nosr）：`.venv\Scripts\python.exe script\build_windows_installer.py`
+  - 完整超分（--full）：`build\venv-sr\Scripts\python.exe script\build_windows_installer.py --full`（专用 venv 与依赖初始化见[开发文档 §4.9](docs/moonly/DEVELOPMENT.md)）
+  - 冒烟：`.venv\Scripts\python.exe script\smoke_windows_installer.py --full --exe dist\app\JMComic-qt-moonly\JMComic-qt-moonly.exe`
   ### 使用Git Actions编译
   运行script/build_qrc.py生成qrc文件
   1. 查看编译结果[Git Actions编译](https://github.com/tonquer/JMComic-qt/actions) 

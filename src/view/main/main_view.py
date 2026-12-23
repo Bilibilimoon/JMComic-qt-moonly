@@ -302,8 +302,7 @@ class MainView(Main, QtTaskBase):
             self.waifu2xToolView.SetStatus(False)
             Setting.IsOpenWaifu.SetValue(0)
 
-        if Setting.IsUpdate.value:
-            self.helpView.InitUpdate()
+        # R7：检查更新已彻底禁用——启动时不再检查版本（无论新装还是旧配置）。
 
         TaskMulti().Start()
         self.searchView.InitWord()

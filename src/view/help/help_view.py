@@ -19,6 +19,12 @@ from view.help.help_log_widget import HelpLogWidget
 
 
 class HelpView(QWidget, Ui_Help, QtTaskBase):
+    """帮助页。
+
+    R7：应用内「检查更新」已彻底禁用——本页没有检测更新/前往更新入口，
+    也不会再发起任何版本检查请求。Init() 仍调用 InitUpdateConfig()
+    拉取接口配置 config.txt（域名、HeaderVer 等），与版本检查无关。
+    """
 
     def __init__(self, parent=None):
         QWidget.__init__(self, parent)
@@ -35,12 +41,8 @@ class HelpView(QWidget, Ui_Help, QtTaskBase):
         self.isCheckUp = False
         self.logButton.clicked.connect(self.OpenLogDir)
 
-        self.verCheck.clicked.connect(self.InitUpdate)
+        # R7：检测更新按钮与 Beta 更新选项已从界面移除，这里只保留接口配置拉取。
         self.configButton.clicked.connect(self.InitUpdateConfig)
-        #
-        # self.updateUrl = [config.UpdateUrl, config.UpdateUrl2, config.UpdateUrl3]
-        # self.updatePreUrl = [config.UpdateUrlApi, config.UpdateUrl2Api, config.UpdateUrl3Api]
-        self.updateBackUrl = [config.UpdateUrlBack]
         self.checkUpdateIndex = 0
         self.helpLogWidget = HelpLogWidget()
         if Setting.IsShowCmd.value:
@@ -48,17 +50,11 @@ class HelpView(QWidget, Ui_Help, QtTaskBase):
         else:
             self.helpLogWidget.hide()
         self.openCmd.clicked.connect(self.helpLogWidget.show)
-        self.updateWidget.setVisible(False)
-        self.selectUrl = ""
-        self.updateButton.clicked.connect(self.OpenUpdateUrl)
-        self.preCheckBox.setChecked(bool(Setting.IsPreUpdate.value))
-        self.preCheckBox.clicked.connect(self.SwitchCheckPre)
         self.configVer.setText("{}({})".format(GlobalConfig.Ver.value, GlobalConfig.VerTime.value))
         # self.dnsCheck = ThreadPrintDns()
         self.isCheckDns = False
         self.configUrlList = [config.AppUrl, config.AppUrl2, config.AppUrl3]
         self.configUrlIndex = 0
-        self.updateUrlIndex = 0
         self.echConfigIndex = 0
         self.dohDomainList = []
 
@@ -74,15 +70,13 @@ class HelpView(QWidget, Ui_Help, QtTaskBase):
         self.configVer.setText("{}({})".format(GlobalConfig.Ver.value, GlobalConfig.VerTime.value))
 
     def Init(self):
+        # R7：只拉取接口配置 config.txt；版本检查已彻底移除。
         self.InitUpdateConfig()
         # self.UpdateDbInfo()
 
-    def SwitchCheckPre(self):
-        Setting.IsPreUpdate.SetValue(int(self.preCheckBox.isChecked()))
-
     def InitUpdateConfig(self):
         # self.configUrlIndex = 0
-        self.UpdateText(self.configButton, Str.CheckUp, "#7fb80e", False)
+        self.UpdateText(self.configButton, Str.UpdateConfigIng, "#7fb80e", False)
         self.AddHttpTask(req.CheckUpdateConfigReq(self.configUrlList), self.InitUpdateConfigBack)
 
     def InitUpdateConfigBack(self, raw):
@@ -98,7 +92,7 @@ class HelpView(QWidget, Ui_Help, QtTaskBase):
                 return
             # self.StartCheckDns()
             data = raw.get("data")
-            self.UpdateText(self.configButton, Str.AlreadyUpdate, QtOwner().GetThemeColor(), True)
+            self.UpdateText(self.configButton, Str.UpdateConfigSuc, QtOwner().GetThemeColor(), True)
             if not data:
                 return
             updated = GlobalConfig.UpdateSetting(data)
@@ -119,49 +113,6 @@ class HelpView(QWidget, Ui_Help, QtTaskBase):
         # self.dnsCheck.hostList.extend(GlobalConfig.PicUrlList.value)
         # self.dnsCheck.start()
         # self.isCheckDns = True
-
-    def InitUpdate(self):
-        self.checkUpdateIndex = 0
-        self.UpdateText(self.verCheck, Str.CheckUp, "#7fb80e", False)
-        self.StartUpdate()
-
-    def StartUpdate(self):
-        self.updateWidget.setVisible(False)
-        # if self.checkUpdateIndex > len(self.updateUrl) -1:
-        #     self.UpdateText(self.verCheck, Str.AlreadyUpdate, QtOwner().GetThemeColor(), True)
-        #     return
-        # self.updateUrlIndex = 0
-        self.AddHttpTask(req.CheckUpdateReq(self.configUrlList, Setting.IsPreUpdate.value), self.InitUpdateBack)
-
-    def InitUpdateBack(self, raw):
-        try:
-            st = raw.get("st")
-            if st != Str.Ok:
-                self.UpdateText(self.verCheck, st, "#d71345", True)
-                # self.updateUrlIndex += 1
-                # if self.updateUrlIndex >= len(self.configUrlList):
-                #     return
-                # self.AddHttpTask(req.CheckUpdateReq(self.configUrlList[self.updateUrlIndex], Setting.IsPreUpdate.value),
-                #                  self.InitUpdateBack)
-                return
-            data = raw.get("data")
-            if not data:
-                self.UpdateText(self.verCheck, Str.AlreadyUpdate, QtOwner().GetThemeColor(), True)
-                return
-            if data == "no":
-                self.UpdateText(self.verCheck, Str.AlreadyUpdate, QtOwner().GetThemeColor(), True)
-                return
-
-            self.AddHttpTask(req.CheckUpdateInfoReq(self.configUrlList, data), self.InitUpdateInfoBack)
-            self.UpdateText(self.verCheck, Str.HaveUpdate, "#d71345", True)
-        except Exception as es:
-            Log.Error(es)
-
-    def InitUpdateInfoBack(self, raw):
-        data = raw.get("data")
-        self.SetNewUpdate(self.updateBackUrl[self.checkUpdateIndex],
-                          Str.GetStr(Str.CurVersion) + config.UpdateVersion + ", " + Str.GetStr(
-                              Str.CheckUpdateAndUp) + "\n\n" + data)
 
     def SwitchCurrent(self, **kwargs):
         self.configVer.setText("{}({})".format(GlobalConfig.Ver.value, GlobalConfig.VerTime.value))
@@ -190,15 +141,4 @@ class HelpView(QWidget, Ui_Help, QtTaskBase):
     def OpenLogDir(self):
         path = Setting.GetLogPath()
         QDesktopServices.openUrl(QUrl.fromLocalFile(path))
-        return
-
-    def SetNewUpdate(self, updateUrl, updateLog):
-        self.updateWidget.setVisible(True)
-        self.selectUrl = updateUrl
-        self.updateLabel.setText(updateLog)
-        QtOwner().owner.navigationWidget.SetNewUpdate()
-        return
-
-    def OpenUpdateUrl(self):
-        QDesktopServices.openUrl(QUrl(self.selectUrl))
         return

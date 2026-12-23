@@ -444,49 +444,8 @@ class ServerReq(object):
         return JmCryptoTool.decode_resp_data(data, ts=self.now)
 
 
-# 检查更新
-class CheckUpdateReq(ServerReq):
-    def __init__(self, url2List, isPre=False):
-        method = "GET"
-        data = dict()
-        data["version"] = config.RealVersion
-        data["platform"] = platform.platform()
-        params = ToolUtil.DictToUrl(data)
-        if not isPre:
-            newList = [v + "/version.txt?" + params for v in url2List[1:]]
-            url = url2List[0] + "/version.txt?" + params
-        else:
-            newList = [v + "/version_pre.txt?" + params for v in url2List[1:]]
-            url = url2List[0] + "/version_pre.txt?" + params
-        super(self.__class__, self).__init__(url, {}, method)
-        self.isParseRes = False
-        self.useImgProxy = False
-        self.resetUrl = newList
-        self.resetCnt = len(url2List)
-
-        self.headers['cache-control'] = 'no-cache'
-        self.headers['expires'] = '0'
-        self.headers['pragma'] = 'no-cache'
-
-
-# 检查更新
-class CheckUpdateInfoReq(ServerReq):
-    def __init__(self, url2List, newVersion):
-        method = "GET"
-        data = dict()
-        data["version"] = config.RealVersion
-        data["platform"] = platform.platform()
-        params = ToolUtil.DictToUrl(data)
-        url = url2List[0] + "/{}.txt?".format(newVersion) + params
-        super(self.__class__, self).__init__(url, {}, method)
-        self.isParseRes = False
-        self.useImgProxy = False
-        self.resetUrl = [v + "/{}.txt?".format(newVersion) + params for v in url2List[1:]]
-        self.resetCnt = len(url2List)
-
-        self.headers['cache-control'] = 'no-cache'
-        self.headers['expires'] = '0'
-        self.headers['pragma'] = 'no-cache'
+# R7：旧版版本检查请求类已彻底移除（不再有任何请求会访问版本检查接口）。
+# 仅保留下方 CheckUpdateConfigReq（config.txt 接口配置拉取），InitUpdateConfig 仍在使用。
 
 
 # 检查更新配置

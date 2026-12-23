@@ -1,7 +1,8 @@
 ; ============================================================================
-; JMComic-qt-moonly - Windows 安装脚本（Inno Setup 6；无超分 nosr 版）
+; JMComic-qt-moonly - Windows 安装脚本（Inno Setup 6；默认 nosr，--full 为完整超分版）
 ;
-; 推荐编译：.venv\Scripts\python.exe script\build_windows_installer.py
+; 推荐编译：.venv\Scripts\python.exe script\build_windows_installer.py（nosr）
+;           build\venv-sr\Scripts\python.exe script\build_windows_installer.py --full（完整超分）
 ; 手工编译（仓库根目录；先设 INNO_SETUP_ISCC 指向 ISCC.exe，或 ISCC 在 PATH 中）：
 ;   "%INNO_SETUP_ISCC%" script\installer\jmcomic-moonly.iss
 ;
@@ -21,9 +22,9 @@
 #define MyAppName "JMComic-qt-moonly"
 #define MyAppExeName "JMComic-qt-moonly.exe"
 
-; 正式版 = 1.3.9。构建脚本仅在升级验证时用 ISCC /D 覆盖为 1.3.9.1 的测试包。
+; 正式版 = 1.3.10。构建脚本仅在升级验证时用 ISCC /D 覆盖为 1.3.10.1 的测试包。
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.9"
+  #define MyAppVersion "1.3.10"
 #endif
 #ifndef MyAppOutputDir
   #define MyAppOutputDir "dist\installer"
@@ -39,7 +40,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppName}
-AppComments=Windows nosr build. User data is kept in %LOCALAPPDATA%\JMComic-qt-moonly.
+AppComments=Windows build. User data is kept in %LOCALAPPDATA%\JMComic-qt-moonly.
 DefaultDirName={autopf}\JMComic-qt-moonly
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest

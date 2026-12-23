@@ -88,29 +88,6 @@ class Ui_SettingNew(object):
 
         self.verticalLayout_4.addWidget(self.generalLabel)
 
-        self.frame_1 = QFrame(self.scrollAreaWidgetContents)
-        self.frame_1.setObjectName(u"frame_1")
-        font1 = QFont()
-        font1.setPointSize(12)
-        self.frame_1.setFont(font1)
-        self.frame_1.setStyleSheet(u"")
-        self.verticalLayout_3 = QVBoxLayout(self.frame_1)
-        self.verticalLayout_3.setObjectName(u"verticalLayout_3")
-        self.label_update = QLabel(self.frame_1)
-        self.label_update.setObjectName(u"label_update")
-        self.label_update.setMaximumSize(QSize(16777215, 16777215))
-        self.label_update.setFont(font1)
-
-        self.verticalLayout_3.addWidget(self.label_update)
-
-        self.checkBox_IsUpdate = QCheckBox(self.frame_1)
-        self.checkBox_IsUpdate.setObjectName(u"checkBox_IsUpdate")
-
-        self.verticalLayout_3.addWidget(self.checkBox_IsUpdate)
-
-
-        self.verticalLayout_4.addWidget(self.frame_1)
-
         self.frame_16 = QFrame(self.scrollAreaWidgetContents)
         self.frame_16.setObjectName(u"frame_16")
         self.frame_16.setFrameShape(QFrame.Shape.StyledPanel)
@@ -120,6 +97,8 @@ class Ui_SettingNew(object):
         self.label_37 = QLabel(self.frame_16)
         self.label_37.setObjectName(u"label_37")
         self.label_37.setMaximumSize(QSize(16777215, 16777215))
+        font1 = QFont()
+        font1.setPointSize(12)
         self.label_37.setFont(font1)
 
         self.verticalLayout_20.addWidget(self.label_37)
@@ -1634,8 +1613,6 @@ class Ui_SettingNew(object):
         self.waifu2xButton.setText(QCoreApplication.translate("SettingNew", u"Waifu2x", None))
         self.downloadButton.setText(QCoreApplication.translate("SettingNew", u"\u4e0b\u8f7d\u4e0e\u7f13\u5b58", None))
         self.generalLabel.setText(QCoreApplication.translate("SettingNew", u"\u901a\u7528", None))
-        self.label_update.setText(QCoreApplication.translate("SettingNew", u"\u66f4\u65b0\uff1a", None))
-        self.checkBox_IsUpdate.setText(QCoreApplication.translate("SettingNew", u"\u542f\u52a8\u65f6\u68c0\u67e5\u66f4\u65b0", None))
         self.label_37.setText(QCoreApplication.translate("SettingNew", u"\u89e6\u63a7\uff08\u91cd\u542f\u751f\u6548\uff09\uff08\u5982\u679c\u51fa\u73b0\u70b9\u51fb\u56fe\u7247\u4f4d\u7f6e\u9519\u4e71\uff0c\u8bf7\u4f7f\u7528100%\u7f29\u653e\uff09\uff1a", None))
         self.grabGestureBox.setText(QCoreApplication.translate("SettingNew", u"\u542f\u7528\u89e6\u63a7\u4f18\u5316", None))
         self.label_6.setText(QCoreApplication.translate("SettingNew", u"\u4e3b\u9898\uff1a", None))

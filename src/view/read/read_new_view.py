@@ -141,14 +141,16 @@ class ReadNewView(QtWidgets.QWidget):
                 action = popMenu.addAction(Str.GetStr(Str.OpenAutoWaifu2x))
             action.triggered.connect(self.qtTool.checkBox.click)
 
-        item = self.scrollArea.get_cur_pos_item(self.menuPos)
-        if item:
-            if not item.is_cur_is_waifu2x:
-                action = popMenu.addAction(Str.GetStr(Str.OpenCurWaifu2x) + "(F2)")
-                action.triggered.connect(partial(self.scrollArea.open_waifu2x_state, item.index))
-            else:
-                action = popMenu.addAction(Str.GetStr(Str.CloseCurWaifu2x) + "(F2)")
-                action.triggered.connect(partial(self.scrollArea.close_waifu2x_state, item.index))
+        # R8a nosr：无超分时隐藏“当前页超分/关闭当前页超分”菜单项（F2/勾选框入口在 open_waifu2x_state 内仍有兜底提示）
+        if config.CanWaifu2x:
+            item = self.scrollArea.get_cur_pos_item(self.menuPos)
+            if item:
+                if not item.is_cur_is_waifu2x:
+                    action = popMenu.addAction(Str.GetStr(Str.OpenCurWaifu2x) + "(F2)")
+                    action.triggered.connect(partial(self.scrollArea.open_waifu2x_state, item.index))
+                else:
+                    action = popMenu.addAction(Str.GetStr(Str.CloseCurWaifu2x) + "(F2)")
+                    action.triggered.connect(partial(self.scrollArea.close_waifu2x_state, item.index))
 
         action = popMenu.addAction(Str.GetStr(Str.ToggleDoublePageAlign) + "(F10)")
         action.triggered.connect(self.scrollArea.change_double_page)

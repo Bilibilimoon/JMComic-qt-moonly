@@ -25,12 +25,20 @@ from view.download.download_item import DownloadItem
 from view.download.download_status import DownloadStatus
 
 
+# R8a：无超分（nosr）环境下的友好降级。
+# start.py 在 sr_vulkan 导入失败时会置 config.CanWaifu2x=False；此时 TaskWaifu2x.Run
+# 跳过 sr.add 直接给 Status.AddError（界面显示“Add错误”）。这里所有会触发下载页
+# 超分转换的入口都先经 _CanConvert() 拦截；完整版（CanWaifu2x=True）行为保持不变。
+WAIFU2X_NOSR_MSG = "当前为无超分版本（nosr），无法使用超分转换。请安装带超分完整版。"
+
+
 class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
     def __init__(self):
         super(self.__class__, self).__init__()
         Ui_Download.__init__(self)
         DownloadStatus.__init__(self)
         self.setupUi(self)
+        self._noSrTipShown = False
 
         # if config.Language == "English":
         #     HorizontalHeaderLabels = ["id", "Title", "Download Status", "Download Progress", "Download Chapters", "Download Speed", "Convert Progress", "Covert Chapters", "Covert Time", "Convert Status"]
@@ -99,6 +107,22 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         self.searchText = ""
         self.formatButton.clicked.connect(self.OpenFormatWidget)
 
+    # ---- R8a：nosr 超分转换入口守门 -------------------------------------
+    def _CanConvert(self):
+        """当前环境是否支持超分转换（nosr 版 config.CanWaifu2x=False）。"""
+        return bool(getattr(config, "CanWaifu2x", False))
+
+    def _ShowNoSrTip(self):
+        """nosr 下转换入口的中文提示（硬编码，避免动 Str/多语言文件）。"""
+        QtOwner().ShowMsg(WAIFU2X_NOSR_MSG)
+
+    def _ShowNoSrTipOnce(self):
+        """自动转换路径只提示一次，避免批量 AddDownload 时反复弹提示。"""
+        if getattr(self, "_noSrTipShown", False):
+            return
+        self._noSrTipShown = True
+        self._ShowNoSrTip()
+
     def OpenFormatWidget(self):
         widget = DownloadFormatWidget(QtOwner().owner)
         widget.exec()
@@ -145,6 +169,12 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         # self.webp2Png.setChecked(bool(Setting.WebpToPng.value))
         self.skipPic.setCheckable(True)
         self.skipPic.setChecked(bool(Setting.IsSkipPic.value))
+        # R8a：nosr 不支持超分；旧配置若残留 DownloadAuto=1，启动时对齐 UI 与设置，
+        # 避免自动转换继续排队（main_view 也会在 nosr 时置 0，这里兜底）。
+        if not self._CanConvert():
+            if Setting.DownloadAuto.value:
+                Setting.DownloadAuto.SetValue(0)
+            self.radioButton.setChecked(False)
 
     def GetDownloadEpsInfo(self, bookId, epsId) :
         info = self.GetDownloadInfo(bookId)
@@ -198,6 +228,8 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         if not downloadIds:
             return
         bookId = str(bookId)
+        wantConvert = bool(Setting.DownloadAuto.value or isWaifu2x)
+        canConvert = self._CanConvert()
         if bookId not in self.downloadDict:
             task = DownloadItem()
             task.bookId = bookId
@@ -211,8 +243,11 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             task.tableRow = rowCont
             self.tableWidget.insertRow(rowCont)
             self.SetNewStatus(task, task.Waiting)
-            if Setting.DownloadAuto.value or isWaifu2x:
-                self.SetNewCovertStatus(task, task.Waiting)
+            if wantConvert:
+                if canConvert:
+                    self.SetNewCovertStatus(task, task.Waiting)
+                else:
+                    self._ShowNoSrTipOnce()
         else:
             task = self.downloadDict.get(bookId)
             downloadIds.sort()
@@ -224,10 +259,12 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             if task.status == task.Success:
                 self.SetNewStatus(task, task.Waiting)
             if task.convertStatus == task.ConvertSuccess:
-                if Setting.DownloadAuto.value or isWaifu2x:
+                if wantConvert and canConvert:
                     self.SetNewCovertStatus(task, task.Waiting)
                 else:
                     self.SetNewCovertStatus(task, task.Pause)
+                if wantConvert and not canConvert:
+                    self._ShowNoSrTipOnce()
 
         self.UpdateTableItem(task)
         self.db.AddDownloadDB(task)
@@ -358,7 +395,7 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
 
                 if task.convertStatus in [task.Converting, task.Waiting]:
                     menu.addAction(pauseConvertAction)
-                elif task.convertStatus in [task.Pause, task.Error]:
+                elif task.convertStatus in [task.Pause, task.Error] and self._CanConvert():
                     menu.addAction(startConvertAction)
                 if title:
                     nas = QMenu(Str.GetStr(Str.NetNas))
@@ -378,7 +415,9 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
                 menu = QMenu(self.tableWidget)
                 menu.addAction(startAction)
                 menu.addAction(pauseAction)
-                menu.addAction(startConvertAction)
+                # R8a：nosr 下不提供“开始转换”，其余项（含“开始”等）保持原样。
+                if self._CanConvert():
+                    menu.addAction(startConvertAction)
                 menu.addAction(pauseConvertAction)
 
             menu.addAction(addLocalAction)
@@ -550,6 +589,8 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             selectRows.add(index.row())
         if not selectRows:
             return
+        canConvert = self._CanConvert()
+        autoTipShown = False
         for row in selectRows:
             col = 0
             bookId = self.tableWidget.item(row, col).text()
@@ -563,9 +604,19 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             if Setting.DownloadAuto.value:
                 if task.convertStatus not in [task.Pause, task.Error]:
                     continue
+                if not canConvert:
+                    # R8a：nosr 下下载照常开始，但绝不能把转换置 Waiting（否则 AddError）。
+                    if not autoTipShown:
+                        self._ShowNoSrTip()
+                        autoTipShown = True
+                    continue
                 self.SetNewCovertStatus(task, task.Waiting)
 
     def ClickConvertStart(self):
+        # R8a：nosr 下“开始转换”入口直接中文提示并返回，不排队、不改状态、不会 AddError。
+        if not self._CanConvert():
+            self._ShowNoSrTip()
+            return
         selected = self.tableWidget.selectedIndexes()
         selectRows = set()
         for index in selected:
@@ -581,6 +632,23 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             if task.convertStatus not in [task.Pause, task.Error]:
                 continue
             self.SetNewCovertStatus(task, task.Waiting)
+
+    def StartItemConvert(self, task):
+        """R8a：nosr 下兜底拦住等待中的转换任务，避免它进入 TaskWaifu2x 报 AddError。
+
+        正常入口已在上方守卫，convertList 不会出现新的 Waiting；这里再兜住
+        旧内存残留 / 外部直接塞入 convertList 的情况：改回 Pause 并移出转换队列。
+        完整版（CanWaifu2x=True）原样走 DownloadStatus.StartItemConvert。
+        """
+        if not self._CanConvert():
+            Log.Info("nosr 无超分环境，跳过转换任务, bookId:{}".format(getattr(task, "bookId", "")))
+            if task.convertStatus == task.Waiting:
+                task.convertStatus = task.Pause
+                task.convertMsg = ""
+                self._SetTaskConvertNone(task)
+                self.UpdateTableItem(task)
+            return
+        return DownloadStatus.StartItemConvert(self, task)
 
     def DelRecording(self):
         selected = self.tableWidget.selectedIndexes()
@@ -669,6 +737,8 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         QtOwner().OpenBookInfo(bookId, bookName)
 
     def StartAll(self):
+        canConvert = self._CanConvert()
+        autoTipShown = False
         for row in range(self.tableWidget.rowCount()):
             col = 0
             bookId = self.tableWidget.item(row, col).text()
@@ -680,6 +750,11 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             self.SetNewStatus(task, task.Waiting)
             if Setting.DownloadAuto.value:
                 if task.convertStatus not in [task.Pause, task.Error]:
+                    continue
+                if not canConvert:
+                    if not autoTipShown:
+                        self._ShowNoSrTip()
+                        autoTipShown = True
                     continue
                 self.SetNewCovertStatus(task, task.Waiting)
 
@@ -695,6 +770,10 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             self.SetNewStatus(task, task.Pause)
 
     def StartConvertAll(self):
+        # R8a：nosr 下“开始转换”按钮（全部）直接中文提示并返回，不排队、不产生 AddError。
+        if not self._CanConvert():
+            self._ShowNoSrTip()
+            return
         for row in range(self.tableWidget.rowCount()):
             col = 0
             bookId = self.tableWidget.item(row, col).text()
@@ -717,6 +796,12 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
             self.SetNewCovertStatus(task, task.Pause)
 
     def SetAutoConvert(self):
+        # R8a：nosr 下不允许打开“下载自动进行超分”，勾上就撤回并中文提示。
+        if not self._CanConvert() and self.radioButton.isChecked():
+            self.radioButton.setChecked(False)
+            Setting.DownloadAuto.SetValue(0)
+            self._ShowNoSrTip()
+            return
         Setting.DownloadAuto.SetValue(int(self.radioButton.isChecked()))
 
     def Sort(self, col):

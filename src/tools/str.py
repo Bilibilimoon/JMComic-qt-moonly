@@ -208,7 +208,6 @@ class Str:
     Download = 92            # 下载
     Delete = 93              # 删除
     CurVersion = 94          # 当前版本
-    CheckUpdateAndUp = 95    # 检查到更新，是否前往更新
     CopyAndroid = 96         # 复制Android下载地址
     CopyIos = 97             # 复制IOS下载地址
     SetDir = 98              # 请设置目录
@@ -221,10 +220,7 @@ class Str:
     PressCtrlEnter = 105     # 按Ctrl+Enter发送消息
     DelWaifu2xConvert = 106     # 取消图片超分
     NeedResetSave = 107      # 需要重启保存
-    CheckUp = 108            # 检查更新
     DailyUpdated = 109            # 今日已更新
-    HaveUpdate = 110            # 有更新
-    AlreadyUpdate = 111            # 已是最新
     AgoUpdate = 112                # 最近更新
     LeaveMsg = 113                # 留言板
     Rank = 114                # 排行榜
@@ -319,6 +315,8 @@ class Str:
     NotOpenLocal = 205            # 重复规则
     HistoryNum = 206            # 记录数
     HotTags = 207               # 热词
+    UpdateConfigIng = 208          # 正在更新配置
+    UpdateConfigSuc = 209          # 配置已更新
 
     @classmethod
     def Reload(cls):
@@ -513,7 +511,6 @@ class Str:
         cls.strDict[cls.Download] = QCoreApplication.translate("cls.obj",  "下载", None)
         cls.strDict[cls.Delete] = QCoreApplication.translate("cls.obj",  "删除", None)
         cls.strDict[cls.CurVersion] = QCoreApplication.translate("cls.obj",  "当前版本", None)
-        cls.strDict[cls.CheckUpdateAndUp] = QCoreApplication.translate("cls.obj",  "检查到更新，是否前往更新", None)
         cls.strDict[cls.CopyAndroid] = QCoreApplication.translate("cls.obj",  "复制Android下载地址", None)
         cls.strDict[cls.CopyIos] = QCoreApplication.translate("cls.obj",  "复制IOS下载地址", None)
         cls.strDict[cls.SetDir] = QCoreApplication.translate("cls.obj",  "请设置目录", None)
@@ -526,10 +523,7 @@ class Str:
         cls.strDict[cls.PressCtrlEnter] = QCoreApplication.translate("cls.obj",  "按Ctrl+Enter发送消息", None)
         cls.strDict[cls.DelWaifu2xConvert] = QCoreApplication.translate("cls.obj",  "取消图片超分", None)
         cls.strDict[cls.NeedResetSave] = QCoreApplication.translate("cls.obj",  "需要重启保存", None)
-        cls.strDict[cls.CheckUp] = QCoreApplication.translate("cls.obj",  "检查更新", None)
         cls.strDict[cls.DailyUpdated] = QCoreApplication.translate("cls.obj",  "今日已更新", None)
-        cls.strDict[cls.HaveUpdate] = QCoreApplication.translate("cls.obj",  "有更新", None)
-        cls.strDict[cls.AlreadyUpdate] = QCoreApplication.translate("cls.obj",  "已是最新", None)
         cls.strDict[cls.AgoUpdate] = QCoreApplication.translate("cls.obj",  "最近更新", None)
         cls.strDict[cls.LeaveMsg] = QCoreApplication.translate("cls.obj",  "留言板", None)
         cls.strDict[cls.Rank] = QCoreApplication.translate("cls.obj",  "排行版", None)
@@ -624,6 +618,8 @@ class Str:
         cls.strDict[cls.NotOpenLocal] = QCoreApplication.translate("cls.obj", "帮助界面未启用本地库", None)
         cls.strDict[cls.HistoryNum] = QCoreApplication.translate("cls.obj", "记录数", None)
         cls.strDict[cls.HotTags] = QCoreApplication.translate("cls.obj", "热词", None)
+        cls.strDict[cls.UpdateConfigIng] = QCoreApplication.translate("cls.obj", "正在更新配置", None)
+        cls.strDict[cls.UpdateConfigSuc] = QCoreApplication.translate("cls.obj", "配置已更新", None)
 
 
     @classmethod

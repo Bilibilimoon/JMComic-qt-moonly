@@ -26,65 +26,7 @@ from .server import handler, Task, Server
 from curl_cffi import requests as requests2, CurlInfo
 
 
-@handler(req.CheckUpdateReq)
-class CheckUpdateHandler(object):
-    def __call__(self, task):
-        data = {"st": task.status, "data": ""}
-        try:
-            if not task.res.GetText() or task.status == Status.NetError:
-                return
-            if task.res.raw.status_code != 200:
-                return
-            verData = task.res.GetText()
-            info = verData.replace("v", "").split(".")
-            if len(info) >= 4:
-                version = int(info[0]) * 1000 + int(info[1]) * 100 + int(info[2]) * 10 + int(info[3]) * 1
-            else:
-                version = int(info[0]) * 1000 + int(info[1]) * 100 + int(info[2]) * 10
-
-            info2 = re.findall(r"\d+\d*", os.path.basename(config.RealVersion))
-            if len(info2) >= 4:
-                curversion = int(info2[0]) * 1000 + int(info2[1]) * 100 + int(info2[2]) * 10 + int(info2[3]) * 1
-            else:
-                curversion = int(info2[0]) * 1000 + int(info2[1]) * 100 + int(info2[2]) * 10
-            from config.setting import Setting
-            if not Setting.IsPreUpdate.value:
-                version //= 10
-                curversion //= 10
-
-            if version > curversion:
-                data["data"] = verData.replace("\r\n", "").replace("\n", "")
-            else:
-                data["data"] = "no"
-        except Exception as es:
-            pass
-        finally:
-            if task.backParam:
-                TaskBase.taskObj.taskBack.emit(task.backParam, pickle.dumps(data))
-
-
-@handler(req.CheckUpdateInfoReq)
-class CheckUpdateInfoHandler(object):
-    def __call__(self, task):
-        data = {"st": task.status, "data": ""}
-        try:
-            if not task.res.GetText() or task.status == Status.NetError:
-                return
-            if task.res.raw.status_code != 200:
-                data["st"] = Str.NotFound
-                return
-
-            raw = task.res.GetText()
-            data["data"] = raw
-            if not raw:
-                data["st"] = Str.NotFound
-        except Exception as es:
-            pass
-        finally:
-            if task.bakParam:
-                TaskBase.taskObj.taskBack.emit(task.bakParam, pickle.dumps(data))
-
-
+# R7：旧版版本检查处理器已彻底移除，仅保留 config.txt 接口配置拉取。
 @handler(req.CheckUpdateConfigReq)
 class CheckUpdateConfigHandler(object):
     def __call__(self, task):

@@ -120,13 +120,6 @@ QScrollArea {background-color:transparent;}</string>
                  </property>
                 </widget>
                </item>
-               <item row="0" column="2">
-                <widget class="QCheckBox" name="preCheckBox">
-                 <property name="text">
-                  <string>接受Beta版本更新</string>
-                 </property>
-                </widget>
-               </item>
                <item row="1" column="0">
                 <widget class="QLabel" name="label_9">
                  <property name="font">
@@ -185,13 +178,6 @@ QScrollArea {background-color:transparent;}</string>
                 <widget class="QPushButton" name="logButton">
                  <property name="text">
                   <string>打开日志目录</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="1" column="2">
-                <widget class="QPushButton" name="verCheck">
-                 <property name="text">
-                  <string>检测更新</string>
                  </property>
                 </widget>
                </item>
@@ -278,42 +264,6 @@ QScrollArea {background-color:transparent;}</string>
                 <widget class="QPushButton" name="configButton">
                  <property name="text">
                   <string>更新配置</string>
-                 </property>
-                </widget>
-               </item>
-              </layout>
-             </widget>
-            </item>
-            <item>
-             <widget class="QWidget" name="updateWidget" native="true">
-              <layout class="QVBoxLayout" name="verticalLayout_4">
-               <item>
-                <widget class="QLabel" name="label_8">
-                 <property name="font">
-                  <font>
-                   <pointsize>16</pointsize>
-                  </font>
-                 </property>
-                 <property name="text">
-                  <string>新版本：</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QLabel" name="updateLabel">
-                 <property name="text">
-                  <string/>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QPushButton" name="updateButton">
-                 <property name="text">
-                  <string>前往更新</string>
-                 </property>
-                 <property name="icon">
-                  <iconset resource="../res/images.qrc">
-                   <normaloff>:/png/icon/new.svg</normaloff>:/png/icon/new.svg</iconset>
                  </property>
                 </widget>
                </item>

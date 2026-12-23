@@ -41,6 +41,10 @@ from tools.str import Str
 from view.read.read_perf_probe import timed, time_block, Timer
 
 
+# R8a：nosr 无超分降级提示（与 view.download.download_view.WAIFU2X_NOSR_MSG 保持一致）
+WAIFU2X_NOSR_MSG = "当前为无超分版本（nosr），无法使用超分转换。请安装带超分完整版。"
+
+
 class ReadNewGraphics(QGraphicsView):
     # 单张图沿滚动轴的长宽比上限（len/cross ≤ 4）。防止极端长图（如 1:20 的长条图）
     # 占满好几屏、把布局拉得没法看；超长图会被等比压缩到这个比例。
@@ -3835,6 +3839,12 @@ class ReadNewGraphics(QGraphicsView):
 
     def open_waifu2x_state(self, idx):
         if idx >= len(self._items) or idx < 0:
+            return
+        if not config.CanWaifu2x:
+            # R8a nosr：无超分版本不允许把单页置为超分（F2 / 勾选框等入口统一在此兜底），
+            # 否则会进 TaskWaifu2x 得到 AddError。提示并把勾选状态恢复成实际值。
+            QtOwner().ShowMsg(WAIFU2X_NOSR_MSG)
+            self.update_cur_waifu2x_state()
             return
         if ReadMode.isDouble(self._mode) and idx == self._cur_idx:
             items = self._page_items(self._page)

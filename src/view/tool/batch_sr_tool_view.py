@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QFileDialog, QTableWidgetItem, QAbstractItemView, QHeaderView
 
+from config import config
 from config.setting import Setting, SettingValue
 from interface.ui_batch_sr import Ui_BatchSrTool
 from qt_owner import QtOwner
@@ -15,6 +16,10 @@ from task.task_local import LocalData
 from tools.str import Str
 from tools.tool import ToolUtil
 from view.tool.batch_sr_tool_db import BatchSrToolDb
+
+
+# R8a：nosr 无超分降级提示（与 view.download.download_view.WAIFU2X_NOSR_MSG 保持一致）
+WAIFU2X_NOSR_MSG = "当前为无超分版本（nosr），无法使用超分转换。请安装带超分完整版。"
 
 
 class BatchSrItem(QtTaskBase):
@@ -342,7 +347,19 @@ class BatchSrToolView(QtWidgets.QWidget, Ui_BatchSrTool, QtTaskBase):
         self.UpdateProcessLabel()
         return
 
+    def _CanConvert(self):
+        return bool(getattr(config, "CanWaifu2x", False))
+
+    def _ShowNoSrTip(self):
+        QtOwner().ShowMsg(WAIFU2X_NOSR_MSG)
+
     def StartItemConvert(self):
+        # R8a nosr：不切 StartConvert、不起定时器、不扫描入队，只给明确中文提示
+        if not self._CanConvert():
+            if self.timer.isActive():
+                self.timer.stop()
+            self._ShowNoSrTip()
+            return
         if self.curState == self.StartConvert:
             self.PauseItemConvert()
         else:
@@ -412,6 +429,14 @@ class BatchSrToolView(QtWidgets.QWidget, Ui_BatchSrTool, QtTaskBase):
         if self.curState != self.StartConvert:
             return
 
+        # R8a nosr 兜底：即使状态/定时器被异常置为转换中，也绝不向 TaskWaifu2x 入队
+        if not self._CanConvert():
+            self.timer.stop()
+            self.SwitchState(self.PauseConvert)
+            self.UpdateConvertLabel()
+            self._ShowNoSrTip()
+            return
+
         downloadNum = self.maxConvertNum
         addNum = downloadNum - len(self.convertingIndex)
 
@@ -437,8 +462,11 @@ class BatchSrToolView(QtWidgets.QWidget, Ui_BatchSrTool, QtTaskBase):
             self.UpdateConvertLabel()
 
     def StartItemConvertToTask(self, task):
-        self.convertingIndex.add(task.index)
         assert isinstance(task, BatchSrItem)
+        if not self._CanConvert():
+            self._ShowNoSrTip()
+            return False
+        self.convertingIndex.add(task.index)
         task.status = task.Converting
         loadPath = os.path.join(os.path.join(self.inputDirPath, task.path), task.fileName)
         if Setting.BatchSrFmt.value:

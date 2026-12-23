@@ -653,7 +653,6 @@ class SettingView(QtWidgets.QWidget, Ui_SettingNew):
             BindRadio(Setting.ShowCloseType, self.showCloseButtonGroup, (self.showCloseButton0, self.showCloseButton1)),
             BindCheck(Setting.CloseAskOnClose, self.closeAskBox, after_save=self._SyncNotShowCloseTipSetting),
             BindCheck(Setting.IsUseScaleFactor, self.mainScaleBox),
-            BindCheck(Setting.IsUpdate, self.checkBox_IsUpdate),
             # BindCheck(Setting.ChatProxy, self.chatProxy),
             BindCheck(Setting.IsOpenWaifu, self.readCheckBox),
             BindCheck(Setting.PreDownWaifu2x, self.preDownWaifu2x),
