@@ -1,6 +1,6 @@
 # JMComic-qt-moonly 开发文档
 
-- 文档版本：v0.8（2026-12-20 初建；2026-12-21 R1–R3；2026-12-22 R4–R6 与 1.3.9；2026-12-23 R2-后续 旧下载整理；同日 R7 禁更新 / R8 nosr 守卫 + 完整超分版 / R9 旧库迁移 / R10 DSH skill / 1.3.10 回填 / 1.3.11 表头列宽自适应）
+- 文档版本：v0.9（2026-12-20 初建；2026-12-21 R1–R3；2026-12-22 R4–R6 与 1.3.9；2026-12-23 R2-后续 旧下载整理；同日 R7 禁更新 / R8 nosr 守卫 + 完整超分版 / R9 旧库迁移 / R10 DSH skill / 1.3.10 回填 / 1.3.11 表头列宽自适应 / DSH 0.3.0-rc.5 MCP 凭据模板兼容修复）
 - 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
 - 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；R4 基于 `f5e9bd5`；R5 基于 `e5f5ff7`；R6 基于 `11c675c`；R7–R10 与 1.3.10 基于 `2e77ef6`（2026-12-23，R2-后续 文档提交）。各轮实现后行号见 §4.1–§4.12「实现」，以最终工作区为准；未动文件仍按 `cddebc3`；1.3.11 表头修复基于 `3402dc7`（2026-12-23 v0.7 文档提交），代码提交 `967470b`（2026-12-23，8 文件 +500/−28）。
 - 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
@@ -357,6 +357,7 @@ commies/[JM422866] 作品名/
 - bundle 文件：`integrations/dsh/jmcomic-mcp/`（package.json `@local/jmcomic-mcp` v1.0.0；cordis.patch.yml 插入 id `mcp-jmcomic`、module `@deepseek-ai/dsh-mcp-client`、serverName `jmcomic`、transport streamable-http、url `http://127.0.0.1:18765/mcp`、headers `Authorization: 'Bearer ${credential:JMCOMIC_MCP_TOKEN}'`、expandTemplates:true、toolCallTimeoutMs 60000、startupTimeoutMs 10000、closeTimeoutMs 5000、failOnStartupError:false、reconnect enabled/initialDelayMs 1000/maxDelayMs 30000/maxAttempts 2880；locale/en.json+zh.json、icon.svg、README.md）。
 - 凭据：`~/.dsh/.credentials.yaml` 顶层 `refs` 加 `JMCOMIC_MCP_TOKEN`；token 不写 bundle/源码/日志。安装用 `plugin_manager action=install_bundle target=<绝对路径>`，不要手改 profile。
 - 注意事项：`${credential:...}` 需 `expandTemplates:true`；`reconnect.maxAttempts` 调大（默认 10 次约 151s 会失联），`failOnStartupError:false` 允许先开 DSH 后开 JMComic；改端口要同步改 bundle URL。
+ - DSH 0.3.0-rc.5 兼容（2026-12-23 实测）：`@deepseek-ai/dsh-mcp-client` 的 `McpTemplateBinding` 在构造和解析时调用 `ctx.get('credentials')`，bundle 的 `mcp-jmcomic` 行必须声明 `inject: [credentials]`，否则报 `MCP credential templates require a credentials provider`。已在该 bundle 的 `cordis.patch.yml` 与 README 中补齐；在 DSH 里对条目关闭→启用后 `include:mcp-jmcomic`=`active`，10 个 `mcp__jmcomic__*` 工具恢复，`get_status` 实调 ok（logged_in=true，app v1.3.11）。`~/.dsh/profiles/desktop/cordis.patch.yml` 哈希前后一致。
 - DSH 接入状态（2026-12-22 已实际接入并实测）：
   - 安装：`plugin_manager action=install_bundle` → `@local/jmcomic-mcp` v1.0.0 `application=applied`；`list_bundles` 确认 installed/enabled/removable。`~/.dsh/.credentials.yaml` 的 `refs.JMCOMIC_MCP_TOKEN` 已写入（来自真实 `src/data/config.ini` 的 McpToken；备份 `.bak-lead-r4`）；仓库/会话/日志不存 token。
   - 真实配置：`src/data/config.ini`（gitignore）`McpEnable=1`、`McpPort=18765`；`src` cwd 启动临时 headless `McpHost`（`%TEMP%\jm-r4-integration\host.py`）监听 127.0.0.1:18765。DSH 动态加载 10 个 `mcp__jmcomic__*` 工具并实际调用：`get_status` ok（logged_in=false、token_present=false、v1.3.8、port 18765、无 token）；`get_settings` ok（SavePath=''、SaveNameWithJM=1、EpubAutoAfterDownload=1、paths 相对）；`search` → NOT_LOGGED_IN；`get_book('not-a-number')` → INVALID_ARGUMENT。响应中未出现 MCP token。
@@ -604,6 +605,7 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-23 | DSH 0.3.0-rc.5 MCP 凭据模板修复 | 升级 DSH 后 JM MCP 报 `MCP credential templates require a credentials provider`：mcp-client 新检查要求凭据提供方；bundle `mcp-jmcomic` 行缺 `inject: [credentials]`，在 `integrations/dsh/jmcomic-mcp/cordis.patch.yml` 补上并同步 README | `[实跑]` 经 plugin_manager 关闭→重新启用（changed=true×2；profile patch 哈希不变）后 `include:mcp-jmcomic` active，10 个 `mcp__jmcomic__*` 工具恢复，`get_status` ok（logged_in=true，app v1.3.11）；无 DSH 重启 |
 | 2026-12-23 | 1.3.11 表头列宽自适应 | 用户反馈 1.3.10 下载页表头截断；根因 QSS padding 14/20px + font-weight 600（pink 9pt 4 字需 80px vs 列宽 78/82/86；teal 需 93px）、无 QSS 14/16pt 需 80/88px、stretch 最后列窄窗无下限；`download_view.py` 加 `_HEADER_BASE_WIDTHS` 下限 + `QFontMetrics`/`PM_HeaderMargin`/排序箭头/`sectionSizeFromContents`、`max(当前/设计/所需)`、Style/Font/DPI/sortIndicator/resize 重算，不缩字体；新增 `tests/test_download_header_width.py` 9 用例（含 QT_SCALE_FACTOR=1.5 子进程） | `[实跑]` 9 新测 OK；全套 359 tests OK（lead 复跑 72.095s，本任务并发构建下 97.511s）；详见 §4.12 |
 | 2026-12-23 | 1.3.11 集成/文档/交付 | 版本三处 + test_mcp_tools 断言升 1.3.11；README/DEVELOPMENT v0.8 回填 §4.12；SKILL 两份同步 v1.3.11（哈希一致）；1.3.11 full 包 `dist\installer\JMComic-qt-moonly-Setup-1.3.11.exe` 192,655,240 B SHA256 `ABBA72...B6D81` / 构建 181.9s / 退出码 0；旧 1.3.10 包保留 | `[实跑]` 359 tests OK（lead 复跑 88.355s）；构建 181.9s；1.3.11 full smoke PASS 9.4s（用户退出 1.3.10 后，build/smoke_1311_full.log）；代码提交 967470b；未安装（待用户手动安装）；见 §4.12 |
 | 2026-12-23 | R7 彻底禁用检查更新 | 删除 IsUpdate/IsPreUpdate、启动 InitUpdate、帮助页检测更新/前往更新/Beta 控件、设置页更新块、UpdateUrlBack、CheckUpdateReq/InfoReq+handlers；保留 CheckUpdateConfigReq（config.txt）；Str 208/209 新文案；新增 tests/test_update_disabled.py 17 用例 | `[实跑]` 17 用例 OK；全套 350 OK（36.69s）；AST/UI 扫描通过；详见 §4.8 |
@@ -668,6 +670,7 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 - [x] R9（2026-12-23 已实跑）：365 条迁入新版 download.db，366/477，live_postcheck 48/48；见 §4.10；不要重复/回滚除非需要。
 - [x] R10（2026-12-23 已交付）：DSH MCP skill `jmcomic-moonly-mcp`（repo + 安装副本）；见 §4.11。
 - [x] 1.3.11 表头修复（2026-12-23 已构建 + 冒烟）：`download_view.py` 列宽自适应 + `tests/test_download_header_width.py` 9 新测 / 359 全套 OK（lead 复跑 88.355s）；1.3.11 full 包 `dist\installer\JMComic-qt-moonly-Setup-1.3.11.exe`（192,655,240 B，SHA256 `ABBA72...B6D81`，构建 181.9s）；full smoke PASS 9.4s（用户退出 1.3.10 后）；代码提交 967470b；见 §4.12。未安装（待用户手动安装/目视）。
+ - [x] DSH 0.3.0-rc.5 兼容（2026-12-23）：bundle 的 `mcp-jmcomic` 行已补 `inject: [credentials]`；toggle 后 active，10 个 `mcp__jmcomic__*` 工具恢复并实调 `get_status` 成功；改 bundle 后如不生效，用 plugin_manager 关闭→启用（或重启 DSH）；见 §4.4 DSH 接入。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`、`dist/`、`build/`（构建产物均 gitignored）；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
 

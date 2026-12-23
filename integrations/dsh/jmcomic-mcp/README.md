@@ -19,6 +19,11 @@
 
 - `failOnStartupError: false`：JMComic-qt 没开或未启用 MCP 时 DSH 仍可启动；
   `reconnect.maxAttempts: 2880`（指数退避到 30 秒一次）会一直等它上线。
+- `inject: [credentials]`：DSH 0.3.0-rc.5 用 `ctx.get('credentials')` 解析
+  `${credential:JMCOMIC_MCP_TOKEN}` 模板，若 MCP 行没有注入凭据提供方，会先于它
+  激活并报 `MCP credential templates require a credentials provider`。此字段让 Cordis
+  等凭据提供方就绪后再启动本行；升级 bundle 时不要删除。
+ - 改完本 bundle 的 `cordis.patch.yml` 后若 DSH 仍用旧配置，在插件管理对 `include:mcp-jmcomic` 关闭再启用（或重启 DSH），不要手改 profile。
 - 只连接 `http://127.0.0.1:18765/mcp`；如果改了 JMComic 的端口，需同步改 `cordis.patch.yml`。
 - 服务在 JMComic-qt 退出或关闭 MCP 后立即停止；DSH 侧会尝试重连。
 - 本 bundle 只负责连接；工具的实际行为、登录与下载设置由 JMComic-qt 决定。

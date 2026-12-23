@@ -2,9 +2,14 @@
 # - JMComic-qt listens only on 127.0.0.1 and requires a bearer token generated in its settings.
 # - The token lives in DSH's credential store as JMCOMIC_MCP_TOKEN (never in this file).
 # - failOnStartupError stays false: DSH can boot before JMComic-qt is opened; reconnect waits for it.
+# - inject credentials: DSH 0.3.0-rc.5 checks ctx.get('credentials') while resolving
+#   `${credential:...}` templates. Without the injection this row can start before the
+#   credentials provider is active and fail with 'MCP credential templates require a
+#   credentials provider'. The injection makes Cordis wait for that provider.
 - insert:
     - id: mcp-jmcomic
       name: '@deepseek-ai/dsh-mcp-client'
+      inject: [credentials]
       config:
         serverName: jmcomic
         transport: streamable-http
