@@ -235,6 +235,38 @@
           </property>
          </widget>
         </item>
+         <item>
+          <widget class="QPushButton" name="epubAllButton">
+           <property name="minimumSize">
+            <size>
+             <width>108</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>为所有可导出章节补缺导出 EPUB：已有文件跳过、不覆盖（右键「导出 EPUB（每章）」可强制覆盖）</string>
+           </property>
+           <property name="text">
+            <string>全部导出 EPUB</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="epubPauseButton">
+           <property name="minimumSize">
+            <size>
+             <width>108</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>取消所有排队中的 EPUB 导出；正在写入的章节在下一页前停止（不写半成品，旧 EPUB 保留）。暂停期间不自动导出；再次点「全部导出 EPUB」或右键「导出 EPUB（每章）」即恢复。</string>
+           </property>
+           <property name="text">
+            <string>暂停导出 EPUB</string>
+           </property>
+          </widget>
+         </item>
        </layout>
       </item>
      </layout>
@@ -303,6 +335,26 @@
        <string>转换状态</string>
       </property>
      </column>
+     <column>
+      <property name="text">
+       <string>EPUB 进度</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>EPUB 章节</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>EPUB 耗时</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>EPUB 状态</string>
+      </property>
+     </column>
     </widget>
    </item>
   </layout>
@@ -334,6 +386,18 @@
    <slot>StopConvertAll()</slot>
   </connection>
   <connection>
+   <sender>epubAllButton</sender>
+   <signal>clicked()</signal>
+   <receiver>Download</receiver>
+   <slot>StartAllEpub()</slot>
+  </connection>
+  <connection>
+   <sender>epubPauseButton</sender>
+   <signal>clicked()</signal>
+   <receiver>Download</receiver>
+   <slot>PauseAllEpub()</slot>
+  </connection>
+  <connection>
    <sender>radioButton</sender>
    <signal>clicked()</signal>
    <receiver>Download</receiver>
@@ -345,6 +409,8 @@
   <slot>StopAll()</slot>
   <slot>StartConvertAll()</slot>
   <slot>StopConvertAll()</slot>
+   <slot>StartAllEpub()</slot>
+   <slot>PauseAllEpub()</slot>
   <slot>SetAutoConvert()</slot>
  </slots>
 </ui>

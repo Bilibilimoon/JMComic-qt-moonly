@@ -3,7 +3,7 @@
 
 全离线（offscreen + 临时配置目录），不读写真实 data/、不碰真实配置；不联网。
 覆盖：
-- 默认字体：11 列表头文本所需宽度 <= 实际列宽；原设计列宽（标题 220、时间 140 等）不缩小；
+- 默认字体：15 列表头文本所需宽度 <= 实际列宽；原设计列宽（标题 220、时间 140 等）不缩小；
 - 主题 QSS（padding 14px/20px + font-weight 600）在视图构造后应用（真实启动顺序：
   MainView 构造 DownloadView 后 SettingView.SetTheme 才 setStyleSheet）时列宽自适应；
 - 应用字体放大（9..20pt，模拟字号/DPI 放大）与单独放大 header 字体：列宽变大、表头字体不被缩小；
@@ -146,7 +146,7 @@ class DownloadHeaderWidthBase(unittest.TestCase):
     def _assertAllHeadersFit(self, view):
         table = view.tableWidget
         header = table.horizontalHeader()
-        self.assertEqual(table.columnCount(), 11)
+        self.assertEqual(table.columnCount(), 15)
         for column in range(table.columnCount()):
             text = table.horizontalHeaderItem(column).text()
             self.assertTrue(text, "第 %d 列表头文本为空" % column)
@@ -164,10 +164,13 @@ class DownloadHeaderWidthTest(DownloadHeaderWidthBase):
     def test_default_font_all_headers_fit_and_design_widths_kept(self):
         view = self._makeView()
         self._assertAllHeadersFit(view)
-        widths = [view.tableWidget.columnWidth(i) for i in range(11)]
+        widths = [view.tableWidget.columnWidth(i) for i in range(15)]
         # 默认 9pt 下原设计列宽（含 标题 220 / 时间 140）保持不变
         self.assertEqual(widths[:10], [72, 140, 220, 78, 78, 82, 86, 78, 78, 78])
-        self.assertGreaterEqual(widths[10], self._requiredWidth(view, 10))
+        # R11 新列 10..13（转换状态 + EPUB 进度/章节/耗时）不截断；最后列 14 由 stretch+required 处理
+        for column in range(10, 14):
+            self.assertGreaterEqual(widths[column], self._requiredWidth(view, column))
+        self.assertGreaterEqual(widths[14], self._requiredWidth(view, 14))
 
     def test_theme_qss_applied_after_view_init_adapts_all_headers(self):
         """真实启动顺序：DownloadView 先构造，随后 SettingView.SetTheme 才 setStyleSheet。"""
@@ -175,7 +178,7 @@ class DownloadHeaderWidthTest(DownloadHeaderWidthBase):
             with self.subTest(theme=theme):
                 view = self._makeView(theme=theme)
                 self._assertAllHeadersFit(view)
-                widths = [view.tableWidget.columnWidth(i) for i in range(11)]
+                widths = [view.tableWidget.columnWidth(i) for i in range(15)]
                 # 4 字表头列被主题 padding（14/20px）撑宽，而不是截断；设计宽不缩小
                 self.assertGreater(widths[3], 78)
                 self.assertGreaterEqual(widths[1], 140)
@@ -251,12 +254,15 @@ class DownloadHeaderWidthTest(DownloadHeaderWidthBase):
         self.assertGreaterEqual(header.sectionSize(3), need)
 
     def test_window_resize_keeps_last_column_readable_and_wide_stretches(self):
-        view = self._makeView(width=1400, theme=PINK_THEME)
+        # R11：15 列总宽约 1544px（pink 主题），宽窗口需 >= 1900 才无横向滚动条
+        view = self._makeView(width=2000, theme=PINK_THEME)
         table = view.tableWidget
         header = table.horizontalHeader()
-        requiredLast = self._requiredWidth(view, 10)
+        lastColumn = table.columnCount() - 1
+        self.assertEqual(lastColumn, 14)
+        requiredLast = self._requiredWidth(view, lastColumn)
         self._assertAllHeadersFit(view)
-        self.assertGreater(header.sectionSize(10), requiredLast, "宽窗口最后列应拉伸")
+        self.assertGreater(header.sectionSize(lastColumn), requiredLast, "宽窗口最后列应拉伸")
         self.assertFalse(table.horizontalScrollBar().isVisible())
         self.assertEqual(header.length(), table.viewport().width())
         # 拉窄到“剩余宽度 < 最后一列所需宽度”的区间：最后一列不能被挤到文字宽度以下
@@ -264,7 +270,7 @@ class DownloadHeaderWidthTest(DownloadHeaderWidthBase):
         QCoreApplication.processEvents()
         QCoreApplication.processEvents()
         self._assertAllHeadersFit(view)
-        self.assertGreaterEqual(header.sectionSize(10), requiredLast)
+        self.assertGreaterEqual(header.sectionSize(lastColumn), requiredLast)
         self.assertTrue(table.horizontalScrollBar().isVisible())
         # 更窄：仍全部完整（横向滚动条兜底）
         view.resize(900, 560)
@@ -272,11 +278,11 @@ class DownloadHeaderWidthTest(DownloadHeaderWidthBase):
         QCoreApplication.processEvents()
         self._assertAllHeadersFit(view)
         # 再拉宽：恢复拉伸且不出现滚动条
-        view.resize(1500, 560)
+        view.resize(2000, 560)
         QCoreApplication.processEvents()
         QCoreApplication.processEvents()
         self._assertAllHeadersFit(view)
-        self.assertGreater(header.sectionSize(10), requiredLast)
+        self.assertGreater(header.sectionSize(lastColumn), requiredLast)
         self.assertFalse(table.horizontalScrollBar().isVisible())
 
     def test_user_resize_and_header_sort_still_work(self):

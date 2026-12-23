@@ -7,6 +7,8 @@
 - 后台 worker 只读任务快照与磁盘文件，不碰 DownloadItem / BookMgr / Setting / QtOwner；
 - 完成后通过 QtTaskQObject.epubBack(taskId, st, msg) 回到主线程，由 HandlerTask 调 callBack：
   `callBack(st, msg)`（backParam=None）或 `callBack(st, backParam, msg)`；
+- PauseAll()：可恢复暂停——epoch 递增使正在 Build 的章节在下一页前取消（清理 .part-*）；
+  清空 tasks/flagToIds/_activeKeys 且不回调旧任务，worker 线程保持存活，Resume() 后可继续入队；
 - Stop() 置取消标志并投递哨兵：正在处理的章节在每页前检查取消，排队任务直接取消。
 """
 import os
@@ -43,6 +45,7 @@ class QtEpubTask:
         self.callBack = None
         self.backParam = None
         self.cleanFlag = ""
+        self._pauseEpoch = 0
 
 
 class TaskEpub(TaskBase, QtTaskBase):
@@ -55,6 +58,8 @@ class TaskEpub(TaskBase, QtTaskBase):
         self._activeLock = threading.RLock()
         self._activeKeys = set()
         self._stopEvent = threading.Event()
+        self._paused = False
+        self._pauseEpoch = 0
         self.thread.start()
         self.taskObj.epubBack.connect(self.HandlerTask)
 
@@ -86,6 +91,9 @@ class TaskEpub(TaskBase, QtTaskBase):
             outPath = os.path.abspath(str(outPath))
         except Exception:
             return 0
+        if self._paused:
+            Log.Info("EPUB 导出已暂停，跳过入队: {}".format(outPath))
+            return 0
         bookId = "" if bookId is None else str(bookId)
         variant = VARIANT_WAIFU2X if str(variant) == VARIANT_WAIFU2X else VARIANT_ORIGINAL
         if dedupeKey is None and bookId != "":
@@ -113,6 +121,10 @@ class TaskEpub(TaskBase, QtTaskBase):
             Log.Error(es)
             return 0
         with self._activeLock:
+            # 与 PauseAll 共用 _activeLock：保证暂停判定与 epoch 记录/登记原子，不会在暂停后漏进任务
+            if self._paused:
+                Log.Info("EPUB 导出已暂停，跳过入队: {}".format(outPath))
+                return 0
             if dedupeKey is not None and dedupeKey in self._activeKeys:
                 Log.Info("EPUB 导出任务已在进行，忽略重复入队: {}".format(dedupeKey))
                 return 0
@@ -130,6 +142,7 @@ class TaskEpub(TaskBase, QtTaskBase):
             task.callBack = callBack
             task.backParam = backParam
             task.cleanFlag = cleanFlag
+            task._pauseEpoch = self._pauseEpoch
             taskId = self._RegisterTask(task, cleanFlag or None)
             if dedupeKey is not None:
                 self._activeKeys.add(dedupeKey)
@@ -143,6 +156,37 @@ class TaskEpub(TaskBase, QtTaskBase):
     def IsBusy(self) -> bool:
         with self._activeLock:
             return bool(self._activeKeys)
+
+    def PauseAll(self) -> int:
+        """可恢复暂停：取消所有当前 EPUB 导出任务（GUI 线程调用）。
+
+        - self._paused=True 并递增 _pauseEpoch：正在 Build 的旧任务在下一页处理前的
+          cancel_check 返回 True（抛 EpubExportCancelled，.part-* 清理、旧 EPUB 保留）；
+        - 清空 tasks、flagToIds、_activeKeys；旧任务记录已不存在，worker 收尾时
+          _GetTask 返回 None 直接退出，不 emit epubBack、不回调旧任务；
+        - 不置 _stopEvent、不投递 "" 哨兵：worker 线程保持存活，Resume() 后可继续入队。
+
+        Returns:
+            本次取消的任务数（len(tasks)，含正在执行与排队的任务）。
+        """
+        with self._activeLock:
+            self._paused = True
+            self._pauseEpoch += 1
+            with self._taskLock:
+                count = len(self.tasks)
+                self.tasks.clear()
+                self.flagToIds.clear()
+            self._activeKeys.clear()
+        return count
+
+    def Resume(self) -> None:
+        """恢复导出（不清 epoch，不复活已取消任务）；未暂停时调用也安全。"""
+        with self._activeLock:
+            self._paused = False
+
+    def IsPaused(self) -> bool:
+        with self._activeLock:
+            return self._paused
 
     def Stop(self):
         """应用关闭：置取消标志并投递哨兵；正在导出的章节在下一页前停止。"""
@@ -194,9 +238,13 @@ class TaskEpub(TaskBase, QtTaskBase):
             return
         result = None
         try:
+            def cancelCheck():
+                # Stop()：_stopEvent 置位；PauseAll()：epoch 递增，旧任务在下一页检查点退出。
+                return (self._stopEvent.is_set() or
+                        getattr(task, "_pauseEpoch", -1) != self._pauseEpoch)
             result = task.meta.Build(task.imagePaths, task.outPath,
                                      missingPages=task.missingPages,
-                                     cancel_check=self._stopEvent.is_set)
+                                     cancel_check=cancelCheck)
         except EpubExportCancelled as es:
             Log.Info("EPUB 导出已取消: {}".format(task.outPath))
             for warning in getattr(es, "warnings", ()):

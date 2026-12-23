@@ -121,12 +121,17 @@ class FakeItem:
 
 
 class FakeTable:
-    """只实现 DownloadView.SelectMenu / ClickExportEpub 用到的 tableWidget 接口。"""
+    """只实现 DownloadView.SelectMenu / ClickExportEpub / UpdateTableItem 用到的 tableWidget 接口。"""
 
     def __init__(self, rows=None, selected=(), clicked=None):
         self.rows = rows or []
         self.selected = list(selected)
         self.clicked = clicked
+        self.items = {}
+
+    def setItem(self, row, col, item):
+        # R11：_QueueEpubExport/_FinalizeEpubJob 会调用 UpdateTableItem 刷新 EPUB 列；这里只记录不渲染
+        self.items[(row, col)] = item
 
     def selectedIndexes(self):
         return [FakeIndex(r) for r in self.selected]
@@ -371,7 +376,12 @@ class AutoHookTest(IntegrationBase):
         self.assertIs(call["auto"], True)
         self.assertIs(call["overwrite"], False)
         self.assertEqual(call["dedupeKey"], ("77", 5, VARIANT_ORIGINAL))
-        self.assertIsNone(call["backParam"])
+        # R11：自动回调用 job 字典做完成态结算（不再为 None），手动 batch 的 backParam 另有断言
+        self.assertIsInstance(call["backParam"], dict)
+        self.assertEqual(call["backParam"].get("bookId"), "77")
+        self.assertEqual(call["backParam"].get("epsId"), 5)
+        self.assertEqual(call["backParam"].get("variant"), VARIANT_ORIGINAL)
+        self.assertIs(call["backParam"].get("auto"), True)
         self.assertEqual(call["callBack"], self.harness._OnAutoEpubBack)
         # 顺序：先记 DB/更新状态，再入队导出（自动导失败不会影响已完成的下载状态）
         kinds = [e[0] for e in self.harness.events]

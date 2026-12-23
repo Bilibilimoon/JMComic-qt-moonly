@@ -25,9 +25,9 @@ AppUrl2 = "https://app2.jpacg.cc/JMComic"
 AppUrl3 = "https://app3.jpacg.cc/JMComic"
 
 
-UpdateVersion = "v1.3.11"
-RealVersion = "v1.3.11"
-VersionTime = "2026-12-23"
+UpdateVersion = "v1.3.12"
+RealVersion = "v1.3.12"
+VersionTime = "2026-12-24"
 
 Waifu2xVersion = "2.0.1"
 LoginUserName = ""

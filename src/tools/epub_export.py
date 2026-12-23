@@ -13,6 +13,7 @@
 import io
 import os
 import re
+import threading
 import time
 import uuid
 import warnings
@@ -55,6 +56,14 @@ _IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "webp", "jxl", "avif", "bmp", 
 
 _CONTENT_DIR = "OEBPS"
 _OPF_PATH = "OEBPS/content.opf"
+
+#: R11：同进程「读旧 EPUB 标识」与「os.replace 覆盖同一路径」互斥锁。
+#: Windows 上 zipfile 读句柄打开目标文件时，worker 的 os.replace 会抛 PermissionError(13)
+#:（曾被误报成 EPUB_BUSY_MESSAGE）。以下两段短操作共用本锁、串行执行：
+#:   - _ReadEpubIdentifier 的整个 zip 读取（含 BuildEpubPath 探测既有文件的一致段）；
+#:   - BuildEpub 末尾的 os.replace(tmpPath, outPath)。
+#: 图片解码/压缩/写临时文件等耗时步骤不持锁。用 RLock 允许同线程嵌套（BuildEpubPath 内读）。
+_EPUB_IO_LOCK = threading.RLock()
 
 
 class EpubExportError(Exception):
@@ -213,10 +222,14 @@ def _ComposeEpubFileName(bookName, epsPart, variant=VARIANT_ORIGINAL, disambigua
 
 
 def _ReadEpubIdentifier(path) -> str:
-    """读取已存在 EPUB 的 dc:identifier（仅用于同名不同章判定）；失败返回空串。"""
+    """读取已存在 EPUB 的 dc:identifier（仅用于同名不同章判定）；失败返回空串。
+
+    R11：整个 zip 读取持 _EPUB_IO_LOCK，与 BuildEpub 的 os.replace 互斥（见模块注释）。
+    """
     try:
-        with zipfile.ZipFile(path, "r") as zf:
-            data = zf.read(_OPF_PATH)
+        with _EPUB_IO_LOCK:
+            with zipfile.ZipFile(path, "r") as zf:
+                data = zf.read(_OPF_PATH)
         match = re.search(r'<dc:identifier[^>]*>([^<]+)</dc:identifier>', data.decode("utf-8", "ignore"))
         if not match:
             return ""
@@ -250,24 +263,27 @@ def BuildEpubPath(savePath, epsTitle, epsId, variant=VARIANT_ORIGINAL, bookTitle
     plainName = _ComposeEpubFileName(bookName, safeEps, variant, "", budget)
     plainPath = os.path.join(epubDir, plainName)
     # 仅当已有同名的其它章节 EPUB 时改名（与自身同名 → 正常覆盖）
-    if str(bookId or "") and os.path.isfile(plainPath):
-        existing = _ReadEpubIdentifier(plainPath)
-        if existing and existing != ident:
-            counter = 1
-            while counter <= 50:
-                disamb = " ({})".format(idx + 1) if counter == 1 else " ({}-{})".format(idx + 1, counter)
-                candName = _ComposeEpubFileName(bookName, safeEps, variant, disamb, budget)
-                candPath = os.path.join(epubDir, candName)
-                if not os.path.isfile(candPath):
-                    disambiguator = disamb
-                    break
-                candIdent = _ReadEpubIdentifier(candPath)
-                if not candIdent or candIdent == ident:
-                    disambiguator = disamb
-                    break
-                counter += 1
-            else:
-                disambiguator = " ({})".format(idx + 1)
+    # R11：isfile→读标识→候选存在性检查整段与 os.replace 共用 _EPUB_IO_LOCK，
+    # 保证探测期间 worker 不会替换文件（要么看到完整旧文件，要么等替换后看新文件）。
+    with _EPUB_IO_LOCK:
+        if str(bookId or "") and os.path.isfile(plainPath):
+            existing = _ReadEpubIdentifier(plainPath)
+            if existing and existing != ident:
+                counter = 1
+                while counter <= 50:
+                    disamb = " ({})".format(idx + 1) if counter == 1 else " ({}-{})".format(idx + 1, counter)
+                    candName = _ComposeEpubFileName(bookName, safeEps, variant, disamb, budget)
+                    candPath = os.path.join(epubDir, candName)
+                    if not os.path.isfile(candPath):
+                        disambiguator = disamb
+                        break
+                    candIdent = _ReadEpubIdentifier(candPath)
+                    if not candIdent or candIdent == ident:
+                        disambiguator = disamb
+                        break
+                    counter += 1
+                else:
+                    disambiguator = " ({})".format(idx + 1)
     return os.path.join(epubDir, _ComposeEpubFileName(bookName, safeEps, variant, disambiguator, budget))
 
 
@@ -721,7 +737,10 @@ def BuildEpub(imagePaths: Sequence[str], outPath: str, *,
         zf.close()
         zf = None
         try:
-            os.replace(tmpPath, outPath)
+            # R11：与 _ReadEpubIdentifier/BuildEpubPath 的读探测共用 _EPUB_IO_LOCK：
+            # 主线程正在读旧 EPUB 标识时等待其读完再覆盖，避免 Windows 上误报“文件被占用”。
+            with _EPUB_IO_LOCK:
+                os.replace(tmpPath, outPath)
         except PermissionError:
             raise EpubExportError(EPUB_BUSY_MESSAGE, warningsList)
         except OSError as es:

@@ -1,4 +1,5 @@
 import os
+import time
 
 from config import config
 from config.setting import Setting
@@ -29,6 +30,9 @@ class DownloadStatus(QtTaskBase):
         self.downloadDict : dict[int, DownloadItem] = {}  # bookId ：downloadInfo
         self.convertList = []
         self.convertingList = []
+        # R11：EPUB 导出运行态（仅内存）。_epubJobs: taskId -> 导出 job（与回调 backParam 同一 dict）
+        self._epubJobs = {}
+        self._epubPaused = False
 
     def SetNewStatus(self, task: DownloadItem, status, statusMsg=""):
         if status == task.status:
@@ -320,6 +324,129 @@ class DownloadStatus(QtTaskBase):
             self.SetNewCovertStatus(task, task.Error, st)
 
     # ------------------------------------------------------------------
+    # R11：EPUB 进度统计 / 暂停恢复（状态层）
+    # ------------------------------------------------------------------
+
+    def GetEpubEligibleItems(self, task):
+        """R11：返回该书可导出的 [(epsId, variant), ...]（顺序同 ClickExportEpub）。
+
+        - 原图版：info.isDownloadComplete()；
+        - 超分版：info.isConvertComplete() 且 waifu2x 该章 0001..picCnt 齐全；
+        - 按 epsId 的 int 值升序，每章先原图后超分；空章 / 未完成章不返回；
+        - 纯判定，不触发下载/超分，不抛异常（异常时返回已收集部分或空列表）。
+        """
+        items = []
+        try:
+            if not task:
+                return items
+            epsInfo = getattr(task, "epsInfo", None) or {}
+            try:
+                epsIds = sorted(getattr(task, "epsIds", None) or [], key=int)
+            except Exception:
+                epsIds = list(getattr(task, "epsIds", None) or [])
+            for epsId in epsIds:
+                try:
+                    info = epsInfo.get(epsId)
+                    if not info or not info.epsTitle:
+                        continue
+                    try:
+                        picCnt = int(info.picCnt or 0)
+                    except Exception:
+                        picCnt = 0
+                    if picCnt <= 0:
+                        continue
+                    if info.isDownloadComplete():
+                        items.append((epsId, VARIANT_ORIGINAL))
+                    if info.isConvertComplete() and self._HasWaifu2xImages(task, info, picCnt):
+                        items.append((epsId, VARIANT_WAIFU2X))
+                except Exception as es:
+                    Log.Error(es)
+                    continue
+        except Exception as es:
+            Log.Error(es)
+        return items
+
+    @staticmethod
+    def _EmptyEpubStats():
+        """R11：无 task / 异常时的空 EPUB 统计。"""
+        return {
+            "totalItems": 0, "doneItems": 0, "totalChapters": 0, "doneChapters": 0,
+            "pending": 0, "failed": 0, "elapsed": None, "state": "none",
+        }
+
+    def GetEpubStats(self, task):
+        """R11：汇总该书 EPUB 导出统计（磁盘事实 + 内存运行态），任何异常返回空统计。
+
+        键：totalItems / doneItems / totalChapters / doneChapters / pending / failed /
+            elapsed / state（none|idle|running|done|partial|partial_failed|failed）。
+        口径见 build/_r11_design.md §2：done 只看 BuildEpubPath 成功且 os.path.isfile；
+        totalChapters=至少 1 个 eligible 项的章数；doneChapters=至少 1 个 eligible 版本
+        已存在文件的章数；failed 只统计当前 eligible key 中出现在 task.epubFailedKeys 的个数。
+        """
+        try:
+            if not task:
+                return self._EmptyEpubStats()
+            items = self.GetEpubEligibleItems(task)
+            epsInfo = getattr(task, "epsInfo", None) or {}
+            savePath = getattr(task, "savePath", "") or ""
+            title = getattr(task, "title", "") or ""
+            bookId = getattr(task, "bookId", "")
+            doneItems = 0
+            totalChapters = set()
+            doneChapters = set()
+            for epsId, variant in items:
+                totalChapters.add(epsId)
+                info = epsInfo.get(epsId)
+                if not info:
+                    continue
+                outPath = ""
+                try:
+                    outPath = BuildEpubPath(savePath, info.epsTitle, epsId, variant,
+                                            bookTitle=title, bookId=bookId)
+                except Exception as es:
+                    Log.Error(es)
+                    outPath = ""
+                if outPath and os.path.isfile(outPath):
+                    doneItems += 1
+                    doneChapters.add(epsId)
+            try:
+                pending = int(getattr(task, "epubPending", 0) or 0)
+            except Exception:
+                pending = 0
+            if pending < 0:
+                pending = 0
+            failedKeys = getattr(task, "epubFailedKeys", None) or ()
+            failed = 0
+            for key in items:
+                try:
+                    if key in failedKeys:
+                        failed += 1
+                except Exception:
+                    pass
+            elapsed = getattr(task, "epubElapsed", None)
+            totalItems = len(items)
+            if totalItems == 0:
+                state = "none"
+            elif pending > 0:
+                state = "running"
+            elif failed > 0:
+                state = "partial_failed" if doneItems > 0 else "failed"
+            elif doneItems >= totalItems:
+                state = "done"
+            elif doneItems > 0:
+                state = "partial"
+            else:
+                state = "idle"
+            return {
+                "totalItems": totalItems, "doneItems": doneItems,
+                "totalChapters": len(totalChapters), "doneChapters": len(doneChapters),
+                "pending": pending, "failed": failed, "elapsed": elapsed, "state": state,
+            }
+        except Exception as es:
+            Log.Error(es)
+            return self._EmptyEpubStats()
+
+    # ------------------------------------------------------------------
     # R3：EPUB 自动 / 手动导出（GUI 线程构建快照，worker 只读快照）
     # ------------------------------------------------------------------
 
@@ -336,6 +463,9 @@ class DownloadStatus(QtTaskBase):
         """
         queued = []
         try:
+            if getattr(self, "_epubPaused", False):
+                # R11：暂停期间不自动排新任务（恢复由“全部导出 EPUB”/右键导出入口触发）。
+                return queued
             if not bool(Setting.EpubAutoAfterDownload.value):
                 return queued
             if not task:
@@ -406,8 +536,18 @@ class DownloadStatus(QtTaskBase):
 
     def _QueueEpubExport(self, task, epsId, variant=VARIANT_ORIGINAL, auto=True, overwrite=None,
                          backParam=None, callBack=None):
-        """GUI 线程：扫描该章图片、计算输出路径、建快照并交给 TaskEpub；返回 taskId（0=跳过/去重）。"""
+        """GUI 线程：扫描该章图片、计算输出路径、建快照并交给 TaskEpub；返回 taskId（0=跳过/去重）。
+
+        R11：
+        - 入口若处于暂停态先 ResumeEpubExports()（防直接调用卡在暂停态）；
+        - 自动路径（backParam is None）构造 job 并作为 backParam 回传；
+        - 手动路径 backParam is dict：原地补 bookId/epsId（不改 batch/variant）；
+        - AddEpubTask 返回 taskId>0 后登记 _epubJobs、task.epubPending += 1 并刷新表格；
+          返回 0 的路径（已存在/去重/图片不齐等）不增 pending、不登记 job。
+        """
         try:
+            if getattr(self, "_epubPaused", False):
+                self.ResumeEpubExports()
             from task.task_epub import TaskEpub
             info = task.epsInfo.get(epsId) if task else None
             if not info or not info.epsTitle:
@@ -449,20 +589,55 @@ class DownloadStatus(QtTaskBase):
             dedupeKey = (str(task.bookId), epsId, variant)
             if callBack is None and auto:
                 callBack = self._OnAutoEpubBack
-            return TaskEpub().AddEpubTask(
+            job = None
+            if isinstance(backParam, dict):
+                job = backParam
+                # 手动路径：原地补 bookId/epsId，不改 batch/variant（batch 对象同一性保持）
+                job["bookId"] = str(task.bookId)
+                job["epsId"] = epsId
+                job.setdefault("variant", variant)
+            elif backParam is None:
+                job = {"bookId": str(task.bookId), "epsId": epsId, "variant": variant, "auto": bool(auto)}
+            taskId = TaskEpub().AddEpubTask(
                 outPath, imagePaths, meta,
                 bookId=str(task.bookId), epsId=epsId, variant=variant,
                 missingPages=missingPages, auto=bool(auto), overwrite=bool(overwrite),
-                dedupeKey=dedupeKey, callBack=callBack, backParam=backParam,
+                dedupeKey=dedupeKey, callBack=callBack,
+                backParam=job if job is not None else backParam,
             )
+            if taskId:
+                if job is not None:
+                    job["taskId"] = taskId
+                    job["startedAt"] = time.monotonic()
+                    jobs = getattr(self, "_epubJobs", None)
+                    if not isinstance(jobs, dict):
+                        jobs = {}
+                        self._epubJobs = jobs
+                    jobs[taskId] = job
+                    try:
+                        task.epubPending = int(getattr(task, "epubPending", 0) or 0) + 1
+                    except Exception:
+                        task.epubPending = 1
+                    try:
+                        self.UpdateTableItem(task)
+                    except Exception as es:
+                        Log.Error(es)
+            return taskId
         except Exception as es:
             Log.Error(es)
             return 0
 
-    @staticmethod
-    def _OnAutoEpubBack(st, msg):
-        """自动导出完成回调（信号投递回主线程）：成功只记日志，失败弹提示。"""
+    def _OnAutoEpubBack(self, st, job=None, msg=None):
+        """自动导出完成回调（信号投递回主线程）：成功只记日志，失败弹提示。
+
+        兼容旧 2 参调用 (st, msg)；R11 主路径为 (st, job, msg)。
+        """
         try:
+            if msg is None and not isinstance(job, dict):
+                job, msg = None, job
+            self._FinalizeEpubJob(job, st)
+            if isinstance(job, dict) and job.get("paused"):
+                return
             if st == Status.Ok:
                 Log.Info("EPUB 自动导出完成: {}".format(msg))
             else:
@@ -473,6 +648,10 @@ class DownloadStatus(QtTaskBase):
     def _OnManualEpubBack(self, st, job, msg):
         """手动批量导出完成回调（主线程）：失败逐条 ShowErrOne，全部完成后汇总 ShowMsg。"""
         try:
+            self._FinalizeEpubJob(job, st)
+            if isinstance(job, dict) and job.get("paused"):
+                # R11：暂停后迟到的回调不更新 batch、不弹汇总/错误
+                return
             batch = job.get("batch") if isinstance(job, dict) else None
             if batch is None:
                 return
@@ -493,3 +672,125 @@ class DownloadStatus(QtTaskBase):
                     QtOwner().ShowMsg("EPUB 导出完成（原图 {} / 超分 {}）".format(okOriginal, okWaifu))
         except Exception as es:
             Log.Error(es)
+
+    def _FinalizeEpubJob(self, job, st):
+        """R11：结算一次 EPUB 导出完成（成功或失败）；一次回调只结算一次。
+
+        - job 非 dict → return；job.get("paused") → 只清理 _epubJobs 记录（不改 pending/failed/elapsed）；
+        - task 存在：epubPending = max(0, epubPending-1)；st==Status.Ok → discard 失败 key，
+          否则 add；epubElapsed = round(最近 startedAt 到现在的 wall time, 2)；UpdateTableItem；
+        - 删除 _epubJobs[taskId]；task 不存在（记录已删）仅清理 job 记录，不报错。
+        """
+        try:
+            if not isinstance(job, dict):
+                return
+            jobs = getattr(self, "_epubJobs", None)
+            if not isinstance(jobs, dict):
+                jobs = {}
+                self._epubJobs = jobs
+            taskId = job.get("taskId")
+            if job.get("paused"):
+                if taskId in jobs:
+                    jobs.pop(taskId, None)
+                return
+            if job.get("_finalized"):
+                return
+            job["_finalized"] = True
+            rec = jobs.pop(taskId, None) if taskId is not None else None
+            downloadDict = getattr(self, "downloadDict", None) or {}
+            task = downloadDict.get(str(job.get("bookId", "")))
+            if not task:
+                return
+            try:
+                task.epubPending = max(0, int(getattr(task, "epubPending", 0) or 0) - 1)
+            except Exception:
+                task.epubPending = 0
+            failedKeys = getattr(task, "epubFailedKeys", None)
+            if not isinstance(failedKeys, set):
+                failedKeys = set(failedKeys or ())
+                task.epubFailedKeys = failedKeys
+            key = (job.get("epsId"), job.get("variant"))
+            try:
+                if st == Status.Ok:
+                    failedKeys.discard(key)
+                else:
+                    failedKeys.add(key)
+            except Exception as es:
+                Log.Error(es)
+            startedAt = None
+            if isinstance(rec, dict):
+                startedAt = rec.get("startedAt")
+            if startedAt is None:
+                startedAt = job.get("startedAt")
+            if startedAt is not None:
+                try:
+                    task.epubElapsed = round(max(0.0, time.monotonic() - float(startedAt)), 2)
+                except Exception:
+                    pass
+            try:
+                self.UpdateTableItem(task)
+            except Exception as es:
+                Log.Error(es)
+        except Exception as es:
+            Log.Error(es)
+
+    # ------------------------------------------------------------------
+    # R11：EPUB 导出暂停 / 恢复（状态层）
+    # ------------------------------------------------------------------
+
+    def PauseEpubExports(self) -> int:
+        """R11：暂停 EPUB 导出（取消所有已排队任务；正在写的章在下一页检查点停下）。
+
+        - 置 _epubPaused=True（暂停期间 _OnEpsProgress 不再自动排队）；
+        - 调 TaskEpub().PauseAll() 取消任务（异常只记日志，按 0，不崩）；
+        - 给在途 job / batch 标 paused；清空 _epubJobs；
+        - 所有 epubPending>0 的 task 归零并刷新表格；不新增 failedKeys、不改 epubElapsed；
+        - 返回 TaskEpub().PauseAll() 的取消数。
+        """
+        self._epubPaused = True
+        count = 0
+        try:
+            from task.task_epub import TaskEpub
+            count = TaskEpub().PauseAll()
+            try:
+                count = int(count or 0)
+            except Exception:
+                count = 0
+        except Exception as es:
+            Log.Error(es)
+            count = 0
+        jobs = getattr(self, "_epubJobs", None)
+        if isinstance(jobs, dict):
+            for job in list(jobs.values()):
+                if isinstance(job, dict):
+                    job["paused"] = True
+                    batch = job.get("batch")
+                    if isinstance(batch, dict):
+                        batch["paused"] = True
+            jobs.clear()
+        else:
+            self._epubJobs = {}
+        downloadDict = getattr(self, "downloadDict", None) or {}
+        for task in list(downloadDict.values()):
+            try:
+                if int(getattr(task, "epubPending", 0) or 0) > 0:
+                    task.epubPending = 0
+                    try:
+                        self.UpdateTableItem(task)
+                    except Exception as es:
+                        Log.Error(es)
+            except Exception as es:
+                Log.Error(es)
+        return count
+
+    def ResumeEpubExports(self) -> bool:
+        """R11：恢复 EPUB 导出。未暂停时是 no-op 返回 False（不实例化/不碰 TaskEpub）。"""
+        if not getattr(self, "_epubPaused", False):
+            return False
+        self._epubPaused = False
+        try:
+            from task.task_epub import TaskEpub
+            TaskEpub().Resume()
+        except Exception as es:
+            Log.Error(es)
+        return True

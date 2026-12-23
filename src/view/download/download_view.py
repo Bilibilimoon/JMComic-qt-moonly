@@ -13,7 +13,7 @@ from config.setting import Setting
 from interface.ui_download import Ui_Download
 from qt_owner import QtOwner
 from task.qt_task import QtTaskBase
-from tools.epub_export import HasCompleteChapterImages, VARIANT_ORIGINAL, VARIANT_WAIFU2X
+from tools.epub_export import BuildEpubPath, HasCompleteChapterImages, VARIANT_ORIGINAL, VARIANT_WAIFU2X
 from tools.langconv import Converter
 from tools.log import Log
 from tools.status import Status
@@ -32,11 +32,52 @@ from view.download.download_status import DownloadStatus
 WAIFU2X_NOSR_MSG = "当前为无超分版本（nosr），无法使用超分转换。请安装带超分完整版。"
 
 
+class SortableTableItem(QTableWidgetItem):
+    """R11：EPUB 统计列的可排序表格项（按数值 key 比较，而不是显示文本）。"""
+
+    def __init__(self, text, sortKey):
+        super().__init__(text)
+        self._sortKey = sortKey
+
+    def sortKey(self):
+        return self._sortKey
+
+    def __lt__(self, other):
+        if isinstance(other, SortableTableItem):
+            return self._sortKey < other._sortKey
+        # PySide6 的 QTableWidgetItem.__lt__ 是虚函数：对其他类型直接 super().__lt__(other)
+        # 会递归回到本重载（RecursionError，混合类型列 sortItems 会异常终止）。
+        # 这里按 QTableWidgetItem 默认语义（文本）回退，保证混合列也能排序。
+        return str(self.text()) < str(other.text() if hasattr(other, "text") else "")
+
+
+# R11：EPUB 4 列（11..14）的状态文案与排序优先级（见 build/_r11_design.md §2）
+EPUB_STATE_TEXT = {
+    "none": "—",
+    "idle": "未导出",
+    "running": "导出中",
+    "done": "已完成",
+    "partial": "部分完成",
+    "partial_failed": "部分失败",
+    "failed": "导出失败",
+}
+EPUB_STATE_SORT_PRIORITY = {
+    "running": 0,
+    "failed": 1,
+    "partial_failed": 2,
+    "idle": 3,
+    "partial": 4,
+    "done": 5,
+    "none": 6,
+}
+
+
 class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
     # 下载页表头列宽自适应（1.3.10 用户反馈：表头文字被截断）。
-    # 下面 10 个宽度是原布局的设计下限（标题 220、时间 140 等保持不变），
+    # 前 10 个宽度是原布局的设计下限（标题 220、时间 140 等保持不变），
+    # 第 11..14 列为 R11 新增的 EPUB 4 列（EPUB 状态列仍由 stretch + required 处理）。
     # 实际列宽 = max(设计宽度, 表头文本实际所需宽度)，不缩小表头字体。
-    _HEADER_BASE_WIDTHS = (72, 140, 220, 78, 78, 82, 86, 78, 78, 78)
+    _HEADER_BASE_WIDTHS = (72, 140, 220, 78, 78, 82, 86, 78, 78, 78, 78, 88, 88, 88)
     _HEADER_LAYOUT_EVENTS = {
         QEvent.Type.StyleChange,
         QEvent.Type.FontChange,
@@ -65,7 +106,7 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         self.tableWidget.verticalHeader().setVisible(False)
         self.tableWidget.verticalHeader().setDefaultSectionSize(34)
         self.tableWidget.setShowGrid(False)
-        self.tableWidget.setColumnCount(11)
+        self.tableWidget.setColumnCount(15)
         # self.tableWidget.setHorizontalHeaderLabels(HorizontalHeaderLabels)
         self.timer = QTimer(self.tableWidget)
         self.timer.setInterval(1000)
@@ -118,7 +159,7 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
 
     # ---- 表头列宽自适应 ---------------------------------------------------
     def _HeaderRequiredWidths(self):
-        """测量 11 列表头文字完整显示所需的列宽（px）；只读，不改 UI/不改字体。
+        """测量 15 列表头文字完整显示所需的列宽（px）；只读，不改 UI/不改字体。
 
         所需宽度不是写死的：
         - QFontMetrics.horizontalAdvance(表头文本)：按当前实际字体（字号/DPI/字重）度量；
@@ -168,7 +209,7 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
                 table.setColumnWidth(column, target)
         # 最后一列由 stretchLastSection 拉伸；先给它“所需宽度”作为下限。
         # 窗口足够宽时 Qt 拉伸到最后列填满剩余空间；窗口过窄放不下时由横向滚动条
-        # 兜底，而不是把“转换状态”挤到文字宽度以下。
+        # 兜底，而不是把“EPUB 状态”挤到文字宽度以下。
         if lastColumn >= len(self._HEADER_BASE_WIDTHS):
             table.setColumnWidth(lastColumn, required[lastColumn])
 
@@ -180,7 +221,7 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         # 窗口缩放后 stretchLastSection 会把最后一列重新分配到剩余宽度；
-        # 剩余宽度小于“转换状态”所需宽度时，把最后一列拉回所需宽度并由横向滚动条兜底。
+        # 剩余宽度小于“EPUB 状态”所需宽度时，把最后一列拉回所需宽度并由横向滚动条兜底。
         self._UpdateHeaderColumnWidths()
 
     def eventFilter(self, watched, event):
@@ -386,7 +427,52 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         self.tableWidget.setItem(info.tableRow, 8, QTableWidgetItem("{}/{}".format(str(info.curConvertEps), str(info.convertEpsCnt))))
         self.tableWidget.setItem(info.tableRow, 9, QTableWidgetItem("{}".format(str(info.convertTick))))
         self.tableWidget.setItem(info.tableRow, 10, QTableWidgetItem(info.GetConvertStatusMsg()))
+        self._UpdateEpubColumns(info)
         return
+
+    def _UpdateEpubColumns(self, info):
+        """R11：写入 11..14 列（EPUB 进度 / 章节 / 耗时 / 状态），并按数值 sortKey 排序。"""
+        stats = None
+        try:
+            stats = self.GetEpubStats(info)
+        except Exception:
+            stats = None
+        if not isinstance(stats, dict):
+            stats = {}
+        try:
+            totalItems = int(stats.get("totalItems") or 0)
+            doneItems = int(stats.get("doneItems") or 0)
+            totalChapters = int(stats.get("totalChapters") or 0)
+            doneChapters = int(stats.get("doneChapters") or 0)
+        except (TypeError, ValueError):
+            totalItems = doneItems = totalChapters = doneChapters = 0
+        if totalItems <= 0:
+            progressKey = (-1.0, 0, 0)
+        else:
+            progressKey = (doneItems / float(totalItems), doneItems, totalItems)
+        if totalChapters <= 0:
+            chapterKey = (-1.0, 0, 0)
+        else:
+            chapterKey = (doneChapters / float(totalChapters), doneChapters, totalChapters)
+        elapsed = stats.get("elapsed")
+        try:
+            elapsedValue = None if elapsed is None else float(elapsed)
+        except (TypeError, ValueError):
+            elapsedValue = None
+        if elapsedValue is None:
+            elapsedText = "—"
+            elapsedKey = -1.0
+        else:
+            elapsedText = "{:.1f}s".format(elapsedValue)
+            elapsedKey = elapsedValue
+        state = stats.get("state") or "none"
+        if state not in EPUB_STATE_TEXT:
+            state = "none"
+        table = self.tableWidget
+        table.setItem(info.tableRow, 11, SortableTableItem("{}/{}".format(doneItems, totalItems), progressKey))
+        table.setItem(info.tableRow, 12, SortableTableItem("{}/{}".format(doneChapters, totalChapters), chapterKey))
+        table.setItem(info.tableRow, 13, SortableTableItem(elapsedText, elapsedKey))
+        table.setItem(info.tableRow, 14, SortableTableItem(EPUB_STATE_TEXT[state], EPUB_STATE_SORT_PRIORITY[state]))
 
     def RemoveRecord(self, bookId):
         task = self.downloadDict.get(bookId)
@@ -599,11 +685,13 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
     def ClickExportEpub(self):
         """右键“导出 EPUB（每章）”：遍历选中书籍的全部已完成章节，直接覆盖已有 EPUB。
 
+        - 入口先恢复被暂停的 EPUB 导出（未暂停时 no-op）；
         - 原图版：info.isDownloadComplete()（只读 original/，缺图跳过，无有效图报错）；
         - 超分版：info.isConvertComplete() 且 waifu2x 该章 0001..picCnt 齐全；
         - 未完成章跳过；不触发下载/超分；
         - 主线程提示：开始提示 → 每条失败 ShowErrOne → 全部完成汇总 ShowMsg。
         """
+        self.ResumeEpubExports()
         selected = self.tableWidget.selectedIndexes()
         selectRows = set()
         for index in selected:
@@ -656,6 +744,86 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
                 QtOwner().ShowErrOne("EPUB 导出失败：未能创建导出任务")
             return
         QtOwner().ShowMsg("已开始导出 EPUB：原图 {} 章、超分 {} 章".format(startedOriginal, startedWaifu))
+
+    def StartAllEpub(self):
+        """顶部“全部导出 EPUB”：按当前表行顺序为所有书补缺导出（已有跳过、不覆盖）。
+
+        - 遍历所有表行（含隐藏筛选行，不按选择集）；
+        - eligible 沿用 R3 判定（GetEpubEligibleItems），不含未完成章节；
+        - outPath 已存在 → skippedExisting += 1 并跳过；否则 overwrite=False 入队同一 batch；
+        - 不触发下载/超分，不修改下载/转换状态。
+        """
+        self.ResumeEpubExports()
+        batch = {"total": 0, "done": 0, "okOriginal": 0, "okWaifu": 0, "failed": 0}
+        startedOriginal = 0
+        startedWaifu = 0
+        skippedExisting = 0
+        eligibleCount = 0
+        eligibleList = []
+        candidates = []
+        for row in range(self.tableWidget.rowCount()):
+            item = self.tableWidget.item(row, 0)
+            if item is None:
+                continue
+            bookId = item.text()
+            task = self.downloadDict.get(bookId)
+            if not task:
+                continue
+            assert isinstance(task, DownloadItem)
+            try:
+                eligibleItems = self.GetEpubEligibleItems(task)
+            except Exception:
+                eligibleItems = []
+            for epsId, variant in eligibleItems:
+                eligibleCount += 1
+                eligibleList.append((task, epsId, variant))
+                info = task.epsInfo.get(epsId) if getattr(task, "epsInfo", None) else None
+                if not info or not info.epsTitle:
+                    continue
+                outPath = BuildEpubPath(task.savePath, info.epsTitle, epsId, variant,
+                                        bookTitle=task.title, bookId=task.bookId)
+                if outPath and os.path.isfile(outPath):
+                    skippedExisting += 1
+                    continue
+                candidates.append((task, epsId, variant))
+        touched = []
+        for task, epsId, variant in candidates:
+            job = {"batch": batch, "variant": variant}
+            taskId = self._QueueEpubExport(task, epsId, variant, auto=False, overwrite=False,
+                                           backParam=job, callBack=self._OnManualEpubBack)
+            if taskId:
+                batch["total"] += 1
+                if variant == VARIANT_WAIFU2X:
+                    startedWaifu += 1
+                else:
+                    startedOriginal += 1
+                if task not in touched:
+                    touched.append(task)
+        for task in touched:
+            self.UpdateTableItem(task)
+        if batch["total"] > 0:
+            msg = "已开始导出 EPUB：原图 {} 章、超分 {} 章".format(startedOriginal, startedWaifu)
+            if skippedExisting > 0:
+                msg += "（跳过已有 {} 项）".format(skippedExisting)
+            QtOwner().ShowMsg(msg)
+            return
+        if eligibleCount > 0:
+            from task.task_epub import TaskEpub
+            if any(TaskEpub().IsKeyActive((str(t.bookId), e, v)) for t, e, v in eligibleList):
+                QtOwner().ShowMsg("EPUB 正在导出中，请稍候")
+                return
+        if eligibleCount == 0:
+            QtOwner().ShowMsg("没有可导出的已完成章节")
+            return
+        if skippedExisting == eligibleCount:
+            QtOwner().ShowMsg("所有可导出的 EPUB 已存在，无需重复导出")
+            return
+        QtOwner().ShowErrOne("EPUB 导出失败：未能创建导出任务")
+
+    def PauseAllEpub(self):
+        """顶部“暂停导出 EPUB”：暂停状态层（取消排队/在跑检查点）并提示。"""
+        self.PauseEpubExports()
+        QtOwner().ShowMsg("已暂停导出 EPUB")
 
     def ClickDownloadEps(self):
         selected = self.tableWidget.selectedIndexes()

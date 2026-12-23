@@ -81,6 +81,11 @@ class DownloadItem(QtTaskBase):
         self.dirty = True
         self.resetCnt = 0
 
+        # R11：EPUB 导出运行态（仅内存，不落库；进度/章节/已完成文件每次按磁盘现算）
+        self.epubPending = 0            # 已入队/在跑的 EPUB 导出项数（原图版、超分版各 1 项）
+        self.epubFailedKeys = set()     # 最近完成的失败项 (epsId, variant)
+        self.epubElapsed = None         # 最近一次完成（成功或失败）的导出耗时（秒，2 位小数）
+
     @property
     def curDownloadPic(self):
         if self.status == self.Success:

@@ -22,9 +22,9 @@
 #define MyAppName "JMComic-qt-moonly"
 #define MyAppExeName "JMComic-qt-moonly.exe"
 
-; 正式版 = 1.3.11。构建脚本仅在升级验证时用 ISCC /D 覆盖为 1.3.11.1 的测试包。
+; 正式版 = 1.3.12。构建脚本仅在升级验证时用 ISCC /D 覆盖为 1.3.12.1 的测试包。
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.11"
+  #define MyAppVersion "1.3.12"
 #endif
 #ifndef MyAppOutputDir
   #define MyAppOutputDir "dist\installer"
