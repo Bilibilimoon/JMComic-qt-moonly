@@ -1,6 +1,6 @@
 # JMComic-qt-moonly 开发文档
 
-- 文档版本：v0.5（2026-12-20 初建；2026-12-21 R1–R3 实现/验证回填；2026-12-22 R4 MCP 实现/验证回填；2026-12-22 R5 Windows 安装包与独立数据目录回填；2026-12-22 R6 关闭询问/最小化到系统托盘与 1.3.9 安装包回填）
+- 文档版本：v0.6（2026-12-20 初建；2026-12-21 R1–R3 实现/验证回填；2026-12-22 R4 MCP 实现/验证回填；2026-12-22 R5 Windows 安装包与独立数据目录回填；2026-12-22 R6 关闭询问/最小化到系统托盘与 1.3.9 安装包回填）；2026-12-23 R2-后续 旧下载整理（子智能体只读盘点 + 推荐默认执行）回填
 - 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
 - 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；R4 基于 `f5e9bd5`（2026-12-21，R1–R3 之后的文档提交）；R5 基于 `e5f5ff7`（2026-12-22，R4 提交）；R6 基于 `11c675c`（2026-12-22，R5 文档收尾）。各轮实现后行号见 §4.1–§4.6「实现」，以最终工作区为准；未动文件仍按 `cddebc3`。
 - 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
@@ -18,7 +18,7 @@
   - 运行时结论必须写明是否**实际跑过**：没跑过写 `[未实跑]` / `[待验证]`；尚未写的方案写 `[设计/未实现]`。
   - 禁止把推测写成事实；不确定处写“待确认”，并在 §5 标出需要用户拍板的点。
 - **状态词汇**（§5 统一）：`待确认` → `已确认-未实现` → `实现中` → `已实现-待验证` → `已完成`；取消写 `已取消` 并记原因。
-- **当前验证局限（2026-12-22 R6 更新）**：仓库内 `.venv`（Python 3.11.13）已装 `requirements_nosr.txt` + `mcp==2.4.0` + 构建用 PyInstaller 6.22.3；离线用例 **297 个全部通过**（R1–R3 116 + R4 145 + R5 10 + R6 26，见 §2.4）。R1–R4 经 verify-r1 独立验证 PASS；R5（Windows 安装包/独立数据目录）经 verify-r5 独立验证 PASS，详见 §4.5；R6（关闭询问/最小化到系统托盘）经 verify-r6 独立验证（首轮 + 回修复验）PASS，详见 §4.6。R5/R6 已实跑：构建、静默安装到自定义/默认路径、1.3.8→1.3.9 不带 `/DIR` 的原位升级（沿用旧路径 + 数据保留）、卸载、安装版 offscreen 启动、localhost MCP 10 工具连通、关闭询问/最小化托盘/退出路由（offscreen）。**仍未实跑**：完整 GUI 人工手测（登录联网、真实下载、EPUB 阅读器、真机 GUI 下的 MCP 工具，R1–R4 同样待做）、安装向导 GUI 逐页点击（静默开关等价验证同一逻辑）、从更早 1.3.7 升级、带超分完整版安装包；不要拿 offscreen 冒充完整 GUI。
+- **当前验证局限（2026-12-23 R2-后续 更新）**：仓库内 `.venv`（Python 3.11.13）已装 `requirements_nosr.txt` + `mcp==2.4.0` + 构建用 PyInstaller 6.22.3；离线用例 **297 个全部通过**（R1–R3 116 + R4 145 + R5 10 + R6 26，见 §2.4）。R1–R4 经 verify-r1 独立验证 PASS；R5（Windows 安装包/独立数据目录）经 verify-r5 独立验证 PASS，详见 §4.5；R6（关闭询问/最小化到系统托盘）经 verify-r6 独立验证（首轮 + 回修复验）PASS，详见 §4.6。R5/R6 已实跑：构建、静默安装到自定义/默认路径、1.3.8→1.3.9 不带 `/DIR` 的原位升级（沿用旧路径 + 数据保留）、卸载、安装版 offscreen 启动、localhost MCP 10 工具连通、关闭询问/最小化托盘/退出路由（offscreen）。**仍未实跑**：完整 GUI 人工手测（登录联网、真实下载、EPUB 阅读器、真机 GUI 下的 MCP 工具，R1–R4 同样待做）、安装向导 GUI 逐页点击（静默开关等价验证同一逻辑）、从更早 1.3.7 升级、带超分完整版安装包；不要拿 offscreen 冒充完整 GUI。 2026-12-23 已实机观测：用户手动安装并登录 1.3.9（get_status 显示 logged_in=true、v1.3.9）；真实新下载 [JM1500742] 403/403 完成并生成 epub；子智能体经真实 MCP 调用 get_status/get_downloads/get_settings/get_book/get_book_comments/search 等 17 次全部成功（详见 §4.7）。其余真机路径（R1 重试、R2 设置页/NAS、R4 start_download、阅读器等）仍未覆盖。
 
 ## 1. 项目速览
 
@@ -30,8 +30,8 @@
 | 本 fork | `Bilibilimoon/JMComic-qt-moonly`（remote `origin`） | `git remote -v` |
 | 本地分支 | `main` = 上游镜像；`moonly` = 个人开发分支（当前检出） | `git branch -a` |
 | 默认分支 | GitHub fork `Bilibilimoon/JMComic-qt-moonly` 的默认分支 = `moonly`（2026-12-21 由 `main` 改来）；别人 clone / Download ZIP 默认即得到个性化代码 | `gh api repos/Bilibilimoon/JMComic-qt-moonly --jq .default_branch` |
-| HEAD | `moonly` 最新提交 = R6 关闭询问/最小化到系统托盘 + 1.3.9 安装包 + 文档（2026-12-22；父提交 `11c675c` = R5 文档收尾；`git log --oneline -10`）；更早：`02097d5` R5 实现+验证回填、`e5f5ff7` R4 实现+验证回填、`f5e9bd5` 默认分支/同步文档、`c1c3641` R3 实现、`c99da5c` R3 定案、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -10` |
-| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = 最新提交，已推 `origin/moonly`（含 R4、R5、R6，2026-12-22） | `git rev-parse` |
+| HEAD | `moonly` 最新代码提交 = `94cafa0`（R6 关闭询问/最小化到系统托盘 + 1.3.9 安装包 + 文档，2026-12-22）；其上为 2026-12-23 的 R2-后续 旧下载整理文档提交（无源码改动）；更早：`02097d5` R5 实现+验证回填、`e5f5ff7` R4 实现+验证回填、`f5e9bd5` 默认分支/同步文档、`c1c3641` R3 实现、`c99da5c` R3 定案、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -10` |
+| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = 最新提交，已推 `origin/moonly`（含 R4、R5、R6 与 2026-12-23 R2-后续 文档） | `git rev-parse` |
 | 克隆深度 | **浅克隆**：`--is-shallow-repository`=true，存在 `.git/shallow`（graft `cddebc3` 之后的本轮提交可见）；完整历史仍待补全 | `git rev-parse` / `.git/shallow` |
 
 - 应用版本常量：`src/config/config.py:29-31` 的 `UpdateVersion`/`RealVersion` = `v1.3.9`，`VersionTime` = 2026-12-22。
@@ -433,6 +433,26 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 - `[只读实跑]` `E:\JM下载` 顶层 `cache` + `commies`：40,740 文件 / 32,418,806,550 B；`commies` 365 个书名目录，全部无 `[JM` 前缀，每目录仅 `original` + `waifu2x`。旧 `E:\jmcomic_v1.3.0_windows_x64\jmcomic\data\download.db`（download 1031 行 / 1031 唯一 bookId；download_eps 1149 行；另有 local_read.db 20480B、config.ini 3899B、history/favorite/nas/disk_cache/batch_sr_tool.db）：1031 行的 savePath 全部映射 commies 下 1031 个唯一 topdir，**365 个磁盘存在、666 个 missing、0 磁盘 orphan、0 一目录多 bookId**。旧版还含旧 config 与多库、`E:\JM下载\cache` 子目录 book/book_new/cover/user/waifu2x。
 - MCP 侧：`get_downloads` 读 `downloadView.downloadDict`（新 `download.db` 载入），`list_local_library` 读 `LocalReadDb.LoadLocalBook`（`local_read.db`）；远程 `search/get_book` 需登录。整理前需先确认旧数据库是否迁移到安装版 `data` 目录（只改目录名不改旧库会让旧记录路径失效）；**未动手**，待用户 1.3.9 安装并登录后由子智能体先报告清单与方案。
 
+### 4.7 R2-后续：旧下载整理（2026-12-23 已执行）
+
+#### 用户要求、只读盘点与默认决定
+- 用户 m05132（2026-12-23 07:49）：“已经可以了，叫个子智能体帮我整理一下旧的下载吧。软件启动了并且已经登录了”。此前 m04502 已提出旧下载整理；R6 默认是“先只读盘点、确认后再改”。
+- `[只读实跑]` 子智能体 oldlib-db（task-29）/ oldlib-mcp（task-30），报告在 `build/oldlib-audit/db/REPORT.md`、`build/oldlib-audit/mcp/REPORT.md`（gitignored）：
+  - MCP get_status：logged_in=true、v1.3.9、download_dir=E:/JM下载；get_settings：SaveNameType=1、SaveNameWithJM=1、EpubAutoAfterDownload=1、MultiNum=5；list_local_library count=0（local_read.db 是阅读库，新旧均 0 行）。
+  - get_downloads：仅 1 个新任务 1500742《永远娘 Vol.2 (纵6000x) [中国翻译]》，07:50 129/403 → 07:53 402/403 → 07:56 403/403 完成（active=0）；新目录 `[JM1500742] [源五郎]永远娘 Vol.2 (纵6000x) [中国翻译]`，403 webp + 1 epub（429,402,121 B），无 waifu2x（nosr 正常）。
+  - MCP 视图只看新 download.db（1 行），完全看不到旧库 1031 条/365 个旧目录；10 工具 = 9 只读 + 仅 `start_download` 写（只把新下载入队），无改名/移动/改旧库 API。旧下载整理必须做文件/DB 操作，MCP 用于只读核对；抽 3 本旧书 1492728/458811/1455374 的 get_book、get_book_comments、search 全成功（未批量查 365 次）。
+  - `E:\JM下载` 07:54 盘点：40,831 文件 / 33,033,653,322 B；commies 366 目录（365 旧 + 1 新）/ 36,078 文件；cache 4,753 文件。12-22 的 40,740 → 07:50 的 40,532 差异来自新下载原图 +129 与 cache 30 天 TTL 清理 -337；旧 commies 自 12-01 未变（推断/对账见 db REPORT §1.1）。
+  - 旧 download.db（旧版 v1.3.0 安装目录，非新 app 读取）：1031 行 / 1031 唯一 bookId，download_eps 1149 行；365 个磁盘存在（每目录 original+waifu2x 各 17,837 张，全部完整）、666 个 missing（64.6%）、旧 orphan 0、一目录多 id 0、重名 0；7 条 status/convertStatus=2007 但文件齐全；旧库无 author 字段，旧目录名 = GetCanSaveName(title)（旧规则）。
+- `ask_user_question` 4 问（naming / old_db / migrate / extras）**420s 超时无回答** → 按推荐默认执行：① **原目录名最前加 `[JM{bookId}] `，保留原名不截断**（不按现行 83 字规则截 97 个）；② 同步更新旧库 365 条 savePath/convertPath；③ **不迁新版 download.db**；④ 666 missing 与 7 条旧状态保持原样。用户如改口按新决定；未做“补作者/严格 SaveNameType=1”。
+
+#### 实际执行（2026-12-23 08:17，lead）
+- 脚本 `build/oldlib-audit/apply/apply_oldlib.py --apply`：校验旧库 SHA → 365 次 `os.rename(commies/<old>, commies/[JM{bookId}] <old>)`，逐条写 `apply_journal.jsonl` → 旧库 `BEGIN IMMEDIATE` 单事务 UPDATE 365 行 savePath/convertPath 并 COMMIT。目录内容/章节目录/图片、download_eps、status/tick/bookId/title、666 missing、cache、新 `[JM1500742]`、新 download.db 均未动。
+- 备份/证据（均在 gitignored `build/oldlib-audit/apply/`）：`backup/old_download.db.before`（旧库原件 sha256 `6a2ce490...32531b`）、`plan_prefix_only.json`（365 条 old↔new + 新旧路径）、`apply_journal.jsonl`（367 行 = begin + 365 rename + db_commit）、`verify.json`、`RESULT.md`。未提交到仓库。
+- 校验：旧库 sha before `6a2ce49026c7d728aeb6945f81300e1ed2247da518f5a0eb2b7b27d16832531b` → after `420d207302a48c31f904945ea549e661b91c28d7968d0860fe1be22e5105a7de`；PRAGMA integrity_check ok；rows 1031 / eps 1149；download_eps 内容 hash 不变；非 365 行（666 missing）全字段不变；365 条新 savePath/convertPath 均存在；365 个新目录 original+waifu2x 文件数/字节与改名前逐条一致（17,837/17,837 张；旧 commies 35,674 文件 / 31,339,231,736 B）；366 目录全部 `[JM…]` 前缀、0 旧名；新下载目录未动；MCP get_downloads 仍 total=1 active=0；app 6 进程、18765 仍监听。
+- 踩坑：首次 `--apply` 在 `sorted(con.execute(...).fetchall())` 抛 `TypeError: '<' not supported between instances of 'sqlite3.Row' and 'sqlite3.Row'`，发生在任何 rename/DB UPDATE 之前（已确认旧库 SHA 未变、366 目录/365 旧名仍在）；改 `tuple(r)` 后重跑成功。教训：sqlite3.Row 先转 tuple 再排序；失败后先验证没有部分写入再重试。
+- 未做/后续：**未迁移**旧记录 → 新版下载页 / `get_downloads` 仍只有 `[JM1500742]` 1 条；如要只迁 365 条完整旧记录（不迁 666 missing），需用户另确认、先退出 app、备份新库后再改；未把 7 条 2007 改状态、未删 666 missing、未给旧目录补作者（用户可见文件名 = `[JM{id}] 原目录名`，不是新下载的 `[JM] [作者]书名`）。回滚：旧库用 backup 覆盖 + 按 plan/journal 反向 rename（未实跑）。
+
+
 ## 5. 当前个性化需求清单与状态
 
 > 状态：`待确认` / `已确认-未实现` / `实现中` / `已实现-待验证` / `已完成` / `已取消`。推进后**必须**更新此表。
@@ -441,7 +461,7 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 |---|---|---|---|---|
 | R1 | 批量下载窗口“获取信息”失败后有限次自动重试 | **已实现-待验证**（2026-12-20 实现；27 离线用例 + 独立验证 PASS；真机手测待做） | 已确认方案见 §4.1「设计」；实现细节见 §4.1「实现」：`Setting.GetInfoRetryCount`（默认 2，0..10，设置页“下载与缓存”可调）；重试中状态“正在重试 (r/max)”；只重试临时性失败 | 用户真机手测（设置页改次数、断网看重试）→ 无问题则标“已完成”；有 bug 回修 |
 | R2 | 下载文件名称可选加 JM 号 | **已实现-待验证**（2026-12-21 实现；27+21=48 离线用例 + 独立验证 PASS；真机手测待做） | 确认：仅书名目录、`[JM{id}] 作品名`、**默认开**、旧目录/旧记录本次不迁移、NAS 远端目录/整本 zip 加 JM（章节 zip 不加）、本地书架标题保留前缀。实现见 §4.2「实现」：`Setting.SaveNameWithJM` + `BuildBookDirName` + `GetDownloadPath/GetConvertPath` + `setting_view` checkbox + `nas_item` | 用户真机手测（新下载目录名带 JM、设置页开关、NAS 上传、本地书架标题）→ 无问题则标“已完成”；有 bug 回修。旧本子整理见 R2-后续 |
-| R2-后续 | 重新整理现有下载的本子（旧目录/旧记录加 JM 号） | **待用户确认 / 准备中**（2026-12-22 用户在 R6 再次要求整理 `E:\JM下载`；只读摸底完成，未改任何旧文件） | 用户原话（2026-12-21）：“现在先暂时不动旧目录，但是之后我应该会需要你帮我重新整理一下现有下载的本子，你可以把这个加到计划里面去”；2026-12-22：“你叫个子智能体来帮我整理一下旧的下载，旧下载路径应该是‘E:\JM下载’”。只读摸底：365 个书名目录（无 `[JM` 前缀，均 original+waifu2x）/ 旧 download.db 1031 行、666 个 missing、0 orphan，见 §4.6 末。需先定方案：改名 `[JM号]` 前缀、download.db（旧/新/迁移）路径更新、重名/中断/回滚 | 等用户手动安装 1.3.9 并登录后，派子智能体先用 MCP 只读盘点、给清单与方案，**用户确认前不改旧目录/旧库**；不要擅自改 |
+| R2-后续 | 重新整理现有下载的本子（旧目录/旧记录加 JM 号） | **已完成（2026-12-23，按推荐默认；确认超时）** | 用户 m05132 已授权“整理旧的下载”；oldlib-db/oldlib-mcp（task-29/30）只读盘点：旧库 1031 行→365 个完整旧目录（每目录 original+waifu2x 各 17,837 张）、666 missing、0 旧 orphan；新 `[JM1500742]` 1 条。4 问 ask_user_question 420s 超时 → 推荐默认执行：旧目录原名前加 `[JM{bookId}]`（不截断）、旧库 365 条 savePath/convertPath 同步（备份后 365 改名 + 365 UPDATE，integrity ok）、不迁新版、666 missing/7 条 status=2007 原样；详见 §4.7；证据 `build/oldlib-audit/apply/`（gitignored） | 已可正常使用；新版下载页仍只有 `[JM1500742]` 1 条（旧 365 条未导入，若需只迁 365 条另确认，需退出 app）。用户如要补作者（严格 SaveNameType=1）/改截断/删 missing 再议 |
 | R3 | 下载后导出 EPUB（每章一本，原图+超分各一份） | **已实现-待验证**（2026-12-21 实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS，B1/B2 回修并复验 PASS；真机手测待做） | 见 §4.3；实现见 §4.3「实现」：`epub_export.py`/`task_epub.py`/三处钩子/手动导出/设置默认开；`<书目录>/epub/<书名目录名> - <章名>[_超分].epub`；B1/B2 回修（SafeName 反斜杠、tRNS 白底） | 用户真机手测（下载→epub 出现、超分→`_超分`、旧书右键、自动开关、真实阅读器打开）→ 无问题标“已完成”；有 bug 回修 |
 | R4 | 本机 MCP 服务（供 DSH 等本机客户端） | **已实现-待验证**（2026-12-22 实现；verify-r1 独立验证 PASS；R4 145 离线用例 / 全套 261 OK；DSH 已接入并在 headless host 上实调成功） | 见 §4.4：in-process Streamable HTTP `127.0.0.1:18765/mcp` + Bearer；默认关、设置页“MCP 服务（本机）”手动启用；token 首次启用随机生成存 config.ini；10 工具统一信封、仅 `start_download` 写、远程要求已登录、`get_settings` 白名单防泄漏；DSH 配置型 bundle 在 `integrations/dsh/jmcomic-mcp/` | 用户启动完整 GUI 并登录后手测 10 工具（§2.4；headless 下 get_downloads/list_local_library 受限）→ 无问题标“已完成”；有 bug 回修 |
 | R5 | Windows 双击 exe 安装包（手动选安装路径；升级沿用旧路径、不丢数据） | **已实现-待验证**（2026-12-22；无超分 nosr；verify-r5 独立验证 PASS；当前交付 1.3.9 安装包（含 R6），待用户 GUI 安装验收） | 见 §4.5：PyInstaller onedir + Inno Setup 6；当前正式包 `dist\installer\JMComic-qt-moonly-Setup-1.3.9.exe`（gitignored，本地交付未发 Release；1.3.8 保留在同目录）；固定 AppId + `UsePreviousAppDir=yes` + `UsePreviousTasks=yes`；安装版数据在 `%LOCALAPPDATA%\JMComic-qt-moonly`；本机已 seed 当前 MCP 配置；默认选项（超分/数据目录/配置/Release）为 4 问超时后的推荐默认 | 用户双击安装 1.3.9、手测 GUI 向导/启动/升级（§2.4 R5）→ 无问题标“已完成”；用户如要带超分完整版/发布 Release 再排期 |
@@ -449,7 +469,7 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 | R5-后续 | 带超分（waifu2x）完整版 Windows 安装包；GitHub Release 发布 | **待确认**（2026-12-22 用户未回答方案问题；当前只交付 nosr 本地包） | 需额外装 `sr-vulkan` 2.2.1 + 3 个 model 1.0.1（PyPI 清华镜像可用）、重打安装包并验证超分；或打 tag 上传 GitHub Release。当前正式包不含 sr-vulkan、`_超分.epub` 不可用 | 问用户是否要完整版、是否发布 Release / 是否要把安装包挂 GitHub；确认后另开任务 |
 
 - 已确定前提：R1-R6 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）；R5 只加安装版数据路径/构建脚本，R6 只改关闭/托盘与相关设置，不改下载/命名/EPUB/MCP 业务逻辑。
-- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）待用户安装 1.3.9 并确认方案；R3 已实现并推送（2026-12-21；全套 116 tests OK + 独立验证 PASS），待用户真机手测；R4 已实现（2026-12-22；全套 261 tests OK；verify-r1 独立验证 PASS；DSH 接入/headless 实调成功），待用户完整 GUI 手测；R5（2026-12-22 用户要求 exe 安装包；4 个方案问题超时未答，默认见 §4.5；verify-r5 PASS）待用户安装验收。R6（2026-12-22 用户要求关闭询问/最小化托盘；3 个方案问题超时未答，默认见 §4.6；296 tests OK + verify-r6 PASS；1.3.9 安装包）待用户手动安装/真机手测；之后按用户要求派子智能体用 MCP 只读盘点、确认后整理 `E:\JM下载`。
+- 需求来源：用户按 R1→R2→R3→R4 的优先级要求；R1 已实现并离线验证（2026-12-20；27 tests OK），待用户真机手测；R2 已实现并推送（2026-12-21 9f3f9d9）；R2-后续（旧下载整理）已于 2026-12-23 按推荐默认执行（§4.7）；R3 已实现并推送（2026-12-21；全套 116 tests OK + 独立验证 PASS），待用户真机手测；R4 已实现（2026-12-22；全套 261 tests OK；verify-r1 独立验证 PASS；DSH 接入/headless 实调成功），待用户完整 GUI 手测；R5（2026-12-22 用户要求 exe 安装包；4 个方案问题超时未答，默认见 §4.5；verify-r5 PASS）待用户安装验收。R6（2026-12-22 用户要求关闭询问/最小化托盘；3 个方案问题超时未答，默认见 §4.6；296 tests OK + verify-r6 PASS；1.3.9 安装包）待用户手动安装/真机手测；已派子智能体用 MCP 只读盘点并按推荐默认整理 `E:\JM下载`（§4.7）。
 
 ## 6. 开发约定与坑
 
@@ -498,6 +518,7 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 - **R5 首次运行**：安装版 seed 配置只有 `[McpSetting]` 时，`MainView.Init` 会先 `DownloadDirView.exec()`（`main_view.py:313-318`）等用户选下载目录，之后才 `mcpHost.AutoStart()`（:322-325）；offscreen 冒烟若需 MCP 必须给 `IsInitSave=true` + 非空 SavePath，否则不是产品 bug。安装版无签名，首启 SmartScreen 提示“更多信息→仍要运行”正常。
 - **R6 关闭询问/托盘（2026-12-22）**：`CloseAskOnClose` 是唯一询问开关；`ShowCloseType` 默认已由 0 改 1（最小化到系统托盘）；旧 `IsNotShowCloseTip` 只做兼容同步，不要再拿它决定是否询问。`closeEvent` 的 `QtOwner().closeType`：1=普通关闭（可询问/可最小化），2=弹窗退出，3=托盘退出（2/3 直接 `_ExitMainWindow`，绕过询问和阅读器特例）。只有 `MinimizeToTray()` 设 `setQuitOnLastWindowClosed(False)`，真正退出 `_ExitMainWindow()` 先恢复 True 再 close/quit；`MinimizeToTray()` 必须先 `_CloseActiveCloseDialog()`，否则弹窗打开时点托盘“最小化”会主窗隐藏而弹窗滞留屏幕（verify-r6 低优先观察 1，已修）；不要像旧 ShowCloseDialog 那样直接 `QApplication.quit()`，否则 `main.Close()`（停 MCP/线程）清理链不完整。
 - **R6 弹窗/翻译**：`ShowCloseDialog` 单实例复用；取消/Esc/关窗只 `close()`，不写设置、不动主窗口；别恢复旧 `checkBox.clicked→写设置`。改 `ui_exit.ui` 要同步 `src/interface/ui_exit.py` + `translate/ui_*` + `res/tr/tr_*.qm`（lrelease）；`str.py` 改变要同步 `str_*.ts`。设置页 `closeAskBox` 用代码追加（同 R1/R2/R3 先例），`BindCheck` 的 `after_save` 同步旧键。测试用 offscreen 并代理/捕获 `app.quit`，别在单测里真的退出事件循环。
+- **R2-后续 旧下载整理（2026-12-23 已执行）**：365 个旧目录前缀 `[JM{bookId}]` + 旧库 365 条 savePath/convertPath 已更新；备份 `build/oldlib-audit/apply/backup/old_download.db.before`、计划 `plan_prefix_only.json`、journal 均在 gitignored 目录；不要重复执行/再改旧目录；666 missing 和 7 条 status=2007 未动；新 download.db 未迁（新版仍仅 1500742）；旧库不被新 app 读取。sqlite3.Row 必须先转 tuple 才可 sorted；失败后先核对无部分写入再重试。
 - 文档行号会随提交漂移：改代码后刷新本文引用。
 
 ## 7. 变更记录 / 开发日志
@@ -506,6 +527,9 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-23 | R2-后续只读盘点 | 用户 m05132 确认 1.3.9 已启动并登录，要求子智能体用 MCP 整理 E:\JM下载。oldlib-db/oldlib-mcp（task-29/30）只读实跑：旧库 1031 行→365 个完整旧目录（original+waifu2x 各 17,837 张）、666 missing、0 旧 orphan；新 [JM1500742] 403 webp+1 epub；MCP 已登录、10 工具=9 只读+仅 start_download 写、看不到旧记录、远程旧书可查；报告 build/oldlib-audit/{db,mcp}/REPORT.md | [实跑] 只读；未改 E:\JM下载/旧库/新库 |
+| 2026-12-23 | R2-后续执行（确认超时→推荐默认） | 4 问 ask_user_question 420s 超时 → 推荐默认：旧目录原名前加 [JM{bookId}]（不截断）、同步旧库 365 条 savePath/convertPath、不迁新版 download.db、666 missing/7 条 status=2007 原样；apply_oldlib.py --apply 完成 365 rename + 365 UPDATE；备份旧库。首次因 sqlite3.Row 排序 TypeError 在写入前失败，修复后成功 | [实跑] verify.json 全过：旧 commies 35,674 文件/31,339,231,736 B 不变；366 目录全带 JM 前缀；旧库 1031/1149 行、integrity ok、666 missing 未动；旧库 SHA 6a2ce...→420d20...；MCP get_downloads 仍 1 条；详见 §4.7 |
+| 2026-12-23 | R2-后续文档 | DEVELOPMENT.md v0.6：新增 §4.7、§5 R2-后续 完成、§7/§8/§6.4/附录回填；未改源码/未重打包；审计与执行证据留 build/oldlib-audit（gitignored） | [文档] 提交 moonly（hash 见 git log） |
 | 2026-12-22 | R6 用户需求/默认 | 用户 m04502：先做点 X 关闭时询问是否最小化到系统托盘；完成后手动安装，再派子智能体用 MCP 整理旧下载（`E:\JM下载`）。3 问 `ask_user_question` 300s 超时 → 按推荐默认：每次弹窗 / 默认最小化到系统托盘 / 可不再询问且设置页可重开；旧下载先只读盘点、确认后再改 | 用户原话 m04502；问询超时；默认见 §4.6；最终汇报须说明 |
 | 2026-12-22 | R6 实现+回修 | impl-r6-tray（task-21/24）：`CloseAskOnClose=1`、`ShowCloseType` 默认 1；`closeEvent` 弹窗/最小化/退出路由；ShowCloseDialog 取消/默认最小化；托盘恢复/退出；设置页 closeAskBox；UI/翻译/Str；25→26 回归测试；verify-r6 观察 1 回修：`MinimizeToTray()` 先 `_CloseActiveCloseDialog()` | `[实跑]` 297 tests OK；`git diff --check` 0；详见 §4.6 |
 | 2026-12-22 | R6 构建 | impl-r6-build（task-22→25）：升 1.3.9；回修后重打；回修后全量 88.8s；最终包 78,300,829 B SHA `CDC12D...50787`；SMOKE 8.4s；1.3.8→新 1.3.9 原位升级/卸载；旧 1.3.8 保留；首轮作废包 `CC203B...` 已覆盖 | `[实跑]` 297 tests OK（33.399s）；verify-r6 安装/升级 98/98；详见 §4.6 |
@@ -548,11 +572,11 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 - [x] 备环境（2026-12-20 完成）：`.venv` 已装 `requirements_nosr.txt`；`src/images_rc.py` 已生成；offscreen 导入/实例化通过。`[ ]` 待启动完整 GUI：`cd src; ..\.venv\Scripts\python.exe start.py`；首次实跑后在 §7 记一行。
 - [x] R1（2026-12-20 已实现；27 离线用例通过；待用户真机手测）：代码见 §4.1「实现」；新提交后 §4.1「现状」的旧行号可能再漂移，以函数名为准。
 - [x] R2（2026-12-21 已实现；全套 116 离线用例 + 独立验证 PASS；待用户真机手测）：见 §4.2「实现」；行号以当前提交为准。
-- [ ] R2-后续：旧本子整理（旧目录/旧记录加 JM 号）——用户 2026-12-21 明确要求“加到计划里”，2026-12-22 再次指定 `E:\JM下载`；只读摸底见 §4.6 末（365 目录 / 旧 DB 1031 行 / 666 missing / 0 orphan）。**等用户手动安装 1.3.9 并登录后**，由子智能体先用 MCP 只读盘点、给清单/方案，用户确认前不要改旧目录/旧库。
+- [x] R2-后续：旧本子整理——**2026-12-23 已完成（按推荐默认）**：365 个旧目录前缀 `[JM{bookId}]`、旧库 365 条路径同步（备份 `build/oldlib-audit/apply/backup/old_download.db.before`），详见 §4.7。666 missing/7 条 status=2007 原样；新版下载库未迁（仍只有 `[JM1500742]` 1 条）。**不要重复整理；如要迁 365 条到新版先退出 app 并另确认。**
 - [x] R3（2026-12-21 已实现；R3 68 用例 / 全套 116 离线用例 OK + verify-r1 独立验证 PASS + B1/B2 回修复验 PASS；**待用户真机手测**）：读 §4.3「实现」（每章一本、原图+超分双版本、`epub/` 子目录、逐章即导、自动开关默认开、封面=本章第一页）；代码 `epub_export.py` + `task_epub.py`，接 `DownloadStatus` 三处钩子、`DownloadView.SelectMenu`、设置页；**真机手测清单见 §2.4** → 有问题回修；无问题标“已完成”。
 - [x] R4（2026-12-22 已实现；R4 145 用例 / 全套 261 离线用例 OK；独立验证 PASS；待用户真机/DSH 实测）：读 §4.4 + `R4_MCP_SPEC.md`；代码 `src/server/mcp/` + `setting.py:198-202` + `setting_view.py` MCP 区块 + `main_view.py` 接线；DSH bundle `integrations/dsh/jmcomic-mcp/`。**不要手动改 profile，安装走 plugin_manager；token 只在 ~/.dsh/.credentials.yaml 的 refs.JMCOMIC_MCP_TOKEN**。
 - [x] R5（2026-12-22 已实现并构建；verify-r5 独立验证 PASS；**待用户双击安装验收**）：读 §4.5 + §2.4 R5；改动 `src/config/setting.py:346-371`、`src/start.py:60-63`、`tests/test_windows_data_path.py`、`script/build_windows_installer.py`、`script/installer/jmcomic-moonly.iss`、`script/smoke_windows_installer.py`。当前安装包 `dist/installer/JMComic-qt-moonly-Setup-1.3.9.exe` 已含 R6（gitignored；源码克隆后需自行重建，命令见 §4.5）；旧 1.3.8 仍保留；升级测试包只作验证；当前默认只做 nosr，超分完整版/R5-后续待用户确认。
-- [x] R6（2026-12-22 已实现并构建；297 tests OK；verify-r6 独立验证 PASS；**待用户手动安装 1.3.9 并真机手测**）：读 §4.6 + §2.4 R6；改动 `src/config/setting.py:137-146`、`src/view/main/main_view.py:461-576`、`src/component/dialog/show_close_dialog.py`、`src/component/system_tray_icon/my_system_tray_icon.py`、`src/view/setting/setting_view.py:218-236,654,724-729`、`ui/component/ui_exit.ui`+gen、`str.py`+translate、`tests/test_close_to_tray.py`；版本三处 1.3.9。**用户安装登录后**：先派子智能体用 MCP 只读盘点 `E:\JM下载`，按 §5 R2-后续 的确认流程整理旧下载。
+- [x] R6（2026-12-22 已实现并构建；297 tests OK；verify-r6 独立验证 PASS；**待用户手动安装 1.3.9 并真机手测**）：读 §4.6 + §2.4 R6；改动 `src/config/setting.py:137-146`、`src/view/main/main_view.py:461-576`、`src/component/dialog/show_close_dialog.py`、`src/component/system_tray_icon/my_system_tray_icon.py`、`src/view/setting/setting_view.py:218-236,654,724-729`、`ui/component/ui_exit.ui`+gen、`str.py`+translate、`tests/test_close_to_tray.py`；版本三处 1.3.9。用户 2026-12-23 已安装登录；子智能体已按 §4.7 完成旧下载整理。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`、`dist/`、`build/`（构建产物均 gitignored）；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
 
@@ -567,6 +591,7 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 | R4 本机 MCP | `src/server/mcp/`（host/bridge/server/tools）、`setting.py:198-202`、`setting_view.py:216-346`、`main_view.py:95-103,322-327,552-558`；规格 `docs/moonly/R4_MCP_SPEC.md`；DSH bundle `integrations/dsh/jmcomic-mcp/` |
 | R5 安装包 / 数据目录 | 构建 `script/build_windows_installer.py`、`script/installer/jmcomic-moonly.iss`、`script/smoke_windows_installer.py`；数据根 `src/config/setting.py:346-371`、调用 `src/start.py:60-63`、测试 `tests/test_windows_data_path.py`；当前产物 `dist/installer/JMComic-qt-moonly-Setup-1.3.9.exe`（1.3.8 保留）；详见 §4.5 |
 | R6 关闭询问 / 到系统托盘 | `src/view/main/main_view.py:461-576`（closeEvent 路由、MinimizeToTray/_ExitMainWindow/ExitFromTray）、`src/component/dialog/show_close_dialog.py`、`src/component/system_tray_icon/my_system_tray_icon.py`、`src/config/setting.py:137-146`（CloseAskOnClose/ShowCloseType）、`src/view/setting/setting_view.py:218-236,654,724-729`、`ui/component/ui_exit.ui`+gen、`tests/test_close_to_tray.py`；详见 §4.6 |
+| 旧下载整理（R2-后续） | 看 §4.7；旧库 `E:\jmcomic_v1.3.0_windows_x64\jmcomic\data\download.db`；本地证据（gitignored）`build/oldlib-audit/{db,mcp,apply}/`；新版 download.db 不读旧库 |
 | R5 首个启动引导（原有限制） | `src/view/main/main_view.py:313-318`：`SavePath` 空/`IsInitSave==0` 会先弹 `DownloadDirView`；`:322-325` 才 `mcpHost.AutoStart()`（MCP 冒烟需 seed `IsInitSave=true` + SavePath） |
 | 下载入库 / 恢复 | `src/view/download/download_view.py`（AddDownload 196、Init 138）、`download_db.py` |
 | 请求 / 底层重试 | `src/server/server.py:250-286`、`src/server/req.py:712-726`、`src/server/error.py` |
