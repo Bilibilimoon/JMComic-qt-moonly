@@ -1,8 +1,8 @@
 # JMComic-qt-moonly 开发文档
 
-- 文档版本：v0.7（2026-12-20 初建；2026-12-21 R1–R3；2026-12-22 R4–R6 与 1.3.9；2026-12-23 R2-后续 旧下载整理；同日 R7 禁更新 / R8 nosr 守卫 + 完整超分版 / R9 旧库迁移 / R10 DSH skill / 1.3.10 回填）
+- 文档版本：v0.8（2026-12-20 初建；2026-12-21 R1–R3；2026-12-22 R4–R6 与 1.3.9；2026-12-23 R2-后续 旧下载整理；同日 R7 禁更新 / R8 nosr 守卫 + 完整超分版 / R9 旧库迁移 / R10 DSH skill / 1.3.10 回填 / 1.3.11 表头列宽自适应）
 - 适用仓库：JMComic-qt-moonly 工作副本（本机仓库目录；origin=`Bilibilimoon/JMComic-qt-moonly`）
-- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；R4 基于 `f5e9bd5`；R5 基于 `e5f5ff7`；R6 基于 `11c675c`；R7–R10 与 1.3.10 基于 `2e77ef6`（2026-12-23，R2-后续 文档提交）。各轮实现后行号见 §4.1–§4.11「实现」，以最终工作区为准；未动文件仍按 `cddebc3`。
+- 基准提交：`cddebc3`（2026-12-14，`Merge pull request #256 ... feat/total-page-count`）；R1/R2/R3 改动前文件行号以该提交为准；R4 基于 `f5e9bd5`；R5 基于 `e5f5ff7`；R6 基于 `11c675c`；R7–R10 与 1.3.10 基于 `2e77ef6`（2026-12-23，R2-后续 文档提交）。各轮实现后行号见 §4.1–§4.12「实现」，以最终工作区为准；未动文件仍按 `cddebc3`；1.3.11 表头修复基于 `3402dc7`（2026-12-23 v0.7 文档提交），代码提交 `967470b`（2026-12-23，8 文件 +500/−28）。
 - 读者：接手本 fork 的所有 agent / 开发者。先读 §1、§5、§8，再按任务跳读对应小节。
 
 ## 0. 文档定位与维护约定
@@ -18,7 +18,7 @@
   - 运行时结论必须写明是否**实际跑过**：没跑过写 `[未实跑]` / `[待验证]`；尚未写的方案写 `[设计/未实现]`。
   - 禁止把推测写成事实；不确定处写“待确认”，并在 §5 标出需要用户拍板的点。
 - **状态词汇**（§5 统一）：`待确认` → `已确认-未实现` → `实现中` → `已实现-待验证` → `已完成`；取消写 `已取消` 并记原因。
-- **当前验证局限（2026-12-23 R7–R10 / 1.3.10 更新）**：仓库 `.venv`（Python 3.11.13）已装 `requirements_nosr.txt` + `mcp==2.4.0` + PyInstaller 6.22.3；`build/venv-sr`（gitignored）另装完整超分依赖（sr-vulkan 2.2.1 + 3 个模型包 1.0.1 + PyInstaller 6.22.3 等）。离线用例 **350 个全部通过**（297 既有 + R7 17 + R8 nosr 守卫 36；2026-12-23 36.69s；`tests/test_update_disabled.py`、`tests/test_sr_guard.py`）。本轮实跑：R7（17 用例 + AST/UI 扫描）；R8（venv-sr 真 GPU 三族 sr.add、frozen self-test、`--full` staging 124.1s、full smoke 9.5s；1.3.10 全量构建见 §4.9）；R9（sandbox 73/73；live apply 21/21 + 幂等 21/21 + 独立 live_postcheck 48/48；366 download/477 eps）；R10（10 原生 `mcp__jmcomic__*` 实调 + fallback 错误路径/token 检查）。用户 2026-12-23 反馈此前真机验收项基本已测过（仅 MCP `start_download` 留待之后）。**仍未实跑**：用户重新安装 1.3.10 完整版后实际点击超分转换 / 阅读器 `_超分.epub`；GPU 仅验证 RTX 5080（无 Vulkan/CPU 回退未测）；1.3.10 安装器未静默实装（保护用户现有 1.3.9；待用户手动安装）；完整 GUI 人工逐项手测仍有部分只靠用户反馈。不要拿 offscreen 冒烟冒充完整 GUI。
+- **当前验证局限（2026-12-23 1.3.11 表头修复更新）**：仓库 `.venv`（Python 3.11.13）已装 `requirements_nosr.txt` + `mcp==2.4.0` + PyInstaller 6.22.3；`build/venv-sr`（gitignored）另装完整超分依赖（sr-vulkan 2.2.1 + 3 个模型包 1.0.1 + PyInstaller 6.22.3 等）。离线用例 **359 个全部通过**（297 既有 + R7 17 + R8 nosr 守卫 36 + 表头列宽自适应 9；2026-12-23 72.095s，lead 独立复核；`tests/test_update_disabled.py`、`tests/test_sr_guard.py`、`tests/test_download_header_width.py`）。本轮实跑：1.3.11 表头修复 9 新测 + 全套 359 OK（lead 独立复跑 72.095s，版本落盘后复跑 88.355s；build-1311 并发构建下 97.511s）；1.3.11 full 包构建 181.9s（build/build_1311.log）；用户退出 1.3.10 后 lead 跑 1.3.11 full smoke PASS 9.4s（A/B 两阶段，Waifu2x init=0 initSet=0 encode=0 version=2.2.1，MCP 401→initialize→tools/list 10 工具，真实 LOCALAPPDATA 未动；build/smoke_1311_full.log）；R7（17 用例 + AST/UI 扫描）；R8（venv-sr 真 GPU 三族 sr.add、frozen self-test、`--full` staging 124.1s、full smoke 9.5s；1.3.10 全量构建见 §4.9）；R9（sandbox 73/73；live apply 21/21 + 幂等 21/21 + 独立 live_postcheck 48/48；366 download/477 eps）；R10（10 原生 `mcp__jmcomic__*` 实调 + fallback 错误路径/token 检查）。用户 2026-12-23 反馈此前真机验收项基本已测过（仅 MCP `start_download` 留待之后）。**仍未实跑**：1.3.11 安装包未实际安装（用户 1.3.10 已退出，待用户手动安装）；用户安装 1.3.11 后目视下载页表头，并实际点击超分转换 / 阅读器 `_超分.epub`；GPU 仅验证 RTX 5080（无 Vulkan/CPU 回退未测）；1.3.10/1.3.11 安装器未静默实装；完整 GUI 人工逐项手测仍有部分只靠用户反馈。不要拿 offscreen 冒烟冒充完整 GUI。
 
 ## 1. 项目速览
 
@@ -30,12 +30,14 @@
 | 本 fork | `Bilibilimoon/JMComic-qt-moonly`（remote `origin`） | `git remote -v` |
 | 本地分支 | `main` = 上游镜像；`moonly` = 个人开发分支（当前检出） | `git branch -a` |
 | 默认分支 | GitHub fork `Bilibilimoon/JMComic-qt-moonly` 的默认分支 = `moonly`（2026-12-21 由 `main` 改来）；别人 clone / Download ZIP 默认即得到个性化代码 | `gh api repos/Bilibilimoon/JMComic-qt-moonly --jq .default_branch` |
-| HEAD | `moonly` 最新代码提交 = `7d92803`（7d92803f770c6b0b46a0e6fc99d82b968fb10cec；R7–R10 + 1.3.10 完整超分版，2026-12-23；30 文件，+2592/−443）；其上为 2026-12-23 的最终文档提交（无源码改动，hash 见 `git log`）；更早：`2e77ef6` R2-后续 文档、`94cafa0` R6、`02097d5` R5、`e5f5ff7` R4、`f5e9bd5` 默认分支/同步文档、`c1c3641` R3、`c99da5c` R3 定案、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -10` |
-| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = `7d92803` 及其上的最终文档提交，已推 `origin/moonly`（含 R4–R10、1.3.10 与 2026-12-23 文档） | `git rev-parse` |
+| HEAD | `moonly` 最新代码提交 = `967470b`（967470b599e6d818dd322aa9864ec2808ae225f5；1.3.11 表头列宽自适应 + 版本/README/SKILL，2026-12-23；8 文件，+500/−28）；其上为 1.3.11 文档回填提交（无源码改动，hash 见 `git log`）；更早：`7d92803`（R7–R10 + 1.3.10 完整超分版，2026-12-23；30 文件，+2592/−443）、`2e77ef6` R2-后续 文档、`94cafa0` R6、`02097d5` R5、`e5f5ff7` R4、`f5e9bd5` 默认分支/同步文档、`c1c3641` R3、`c99da5c` R3 定案、`9f3f9d9` R2、`d31f896` R1、`9a76282` 文档初版 | `git log --oneline -10` |
+| 分支指向 | `main`/`origin/main`/`upstream/main` = `cddebc3`；`moonly` = `967470b` 及其上的 1.3.11 文档回填提交，已推 `origin/moonly`（含 R4–R10、1.3.10、1.3.11 与 2026-12-23 文档） | `git rev-parse` |
 | 克隆深度 | **浅克隆**：`--is-shallow-repository`=true，存在 `.git/shallow`（graft `cddebc3` 之后的本轮提交可见）；完整历史仍待补全 | `git rev-parse` / `.git/shallow` |
 
-- 应用版本常量：`src/config/config.py:28-30` 的 `UpdateVersion`/`RealVersion` = `v1.3.10`，`VersionTime` = 2026-12-23（1.3.9 及之前为 v1.3.9 / 2026-12-22）。
+- 应用版本常量：`src/config/config.py:28-30` 的 `UpdateVersion`/`RealVersion` = `v1.3.11`，`VersionTime` = 2026-12-23（1.3.10 为 v1.3.10 / 2026-12-23；1.3.9 及之前为 v1.3.9 / 2026-12-22）。
 - 分支约定：日常开发提交到 `moonly`；`main` 仅作上游镜像（= `upstream/main`，不含个性化改动）。GitHub 页的默认分支已设为 `moonly`，所以别人直接打开/克隆/下载 ZIP 拿到的是改过的源码；`main` 仍可用来对照上游。上游同步由 lead 按需在本地做：`git fetch upstream` → 看 `git log --oneline moonly..upstream/main` → 在 `moonly` 上 `git merge upstream/main`（只取个别提交用 `cherry-pick`）→ 解冲突/跑 297 tests → 推 `origin/moonly`；也可先把 `main` fast-forward 到 `upstream/main` 再合入。不写自动同步脚本、不直接 push 上游。
+
+- 1.3.11 表头修复（2026-12-23）：基于 `3402dc7`；代码提交 `967470b`（`download_view.py` +105/−13、新 `tests/test_download_header_width.py` 380 行、版本/README/SKILL 同步）；其上为 1.3.11 文档回填提交。
 
 ### 1.2 背景与已否决路线
 
@@ -77,18 +79,19 @@ python start.py
 
 ### 2.4 自动化测试与手测清单
 
-- **自动化测试（2026-12-23 更新）**：仓库根 `tests/` 共 13 个文件、**350 用例**（unittest + offscreen + 临时目录/临时配置隔离；不联网、不读写真实 `data/`）：
+- **自动化测试（2026-12-23 更新）**：仓库根 `tests/` 共 14 个文件、**359 用例**（unittest + offscreen + 临时目录/临时配置隔离；不联网、不读写真实 `data/`）：
   - 旧 R1–R3 共 116：`tests/test_download_some_retry.py`（R1 27）、`tests/test_download_name_jm.py`（R2 21）、`tests/test_epub_export.py`（R3 40）、`tests/test_epub_integration.py`（R3 28）。
   - R4 共 145：`tests/test_mcp_bridge.py`（12，跨线程桥）、`tests/test_mcp_server.py`（14，真实 HTTP/鉴权/重启）、`tests/test_mcp_tools.py`（73，10 工具/校验/错误/假下载链路）、`tests/test_mcp_host.py`（26，生命周期/防抖/端口/token）、`tests/test_mcp_ui.py`（20，设置页/主窗口接线）。
   - R5 共 10：`tests/test_windows_data_path.py`（frozen 数据根、缺/空 LOCALAPPDATA 回退、非 frozen/非 Windows 不触发、已有数据保留、Setting.Init 落盘、start.py 接线顺序；全部在临时目录 mock）。
   - R6 共 26：`tests/test_close_to_tray.py`（关闭询问默认/取消/最小化/退出、记住不再询问与设置页恢复、ShowCloseType=0 直接动作、托盘恢复、托盘退出绕过、阅读器特例、重复弹窗防护、设置页控件/回填、start.py 清理顺序、弹窗打开时托盘菜单最小化会先关弹窗的回归）。
   - R7 共 17：`tests/test_update_disabled.py`（彻底禁用检查更新：启动/帮助页/设置页/请求 handler/旧配置忽略/保留 config.txt 拉取）。
   - R8 nosr 守卫 36：`tests/test_sr_guard.py`（下载页 27 + 批量超分 6 + 其它入口 3；nosr 降级与完整版 `CanWaifu2x=True` 路径）。
+  - 表头列宽自适应 9：`tests/test_download_header_width.py`（默认字体全列完整且设计列宽不缩、主题 QSS 后置/前置、应用字体 9–20pt 与仅 header 字体放大、排序箭头余量、宽窄窗 resize、用户拖动/排序、`QT_SCALE_FACTOR=1.5` 子进程）。
   运行（仓库根）：
   ```powershell
   $env:QT_QPA_PLATFORM='offscreen'; .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
   ```
-  预期末尾 `Ran 350 tests in ~36s ... OK`。负向用例会经 `Log.Error` 打印预期 traceback（如 `add boom`、`disk full`），也会看到 Qt 字体目录告警与旧 R3 测试的 `ResourceWarning`；只要最终 `OK` 即可。R4–R8 测试用临时配置/随机或空闲端口，不写真实 `data/`。
+  预期末尾 `Ran 359 tests in ~72s ... OK`。负向用例会经 `Log.Error` 打印预期 traceback（如 `add boom`、`disk full`），也会看到 Qt 字体目录告警与旧 R3 测试的 `ResourceWarning`；只要最终 `OK` 即可。R4–R8 测试用临时配置/随机或空闲端口，不写真实 `data/`。
 - **手测（R1/R2/R3，待做）**：启动：登录 → 搜索/任意封面列表 → 右键“多选模式” → 勾选几本 → 右键“批量下载” → 批量窗口点“获取信息” → 观察重试/状态/按钮；断网/关代理可复现失败，`Setting.LogIndex=2` 时看 `logs/`。R2：设置 → 下载与缓存 → 保存命名方式下方新开关“下载目录名带 JM 号（默认勾选）”；新下载一本书看 `commies/[JMxxxxx] 书名/original/...`、章节目录与图片名不变；关开关再下一本恢复旧目录；NAS 上传看远端书名目录/整本 zip 名带 JM（按书名建目录时章节 zip 不加）；下载页右键“添加本地书籍”看多章节书书架标题带前缀。
   **R3**：设置 → 下载与缓存 → 下载区末尾“下载完成后自动导出 EPUB（每章一本，原图与超分各一份）”（默认勾选）保持开；新下载一本 ≥2 章的书：第 1 章下载完即看 `<书目录>/epub/[JMxxxxx] 书名 - 第1话.epub`（不等整本）；开超分时第 1 章超分完成后再出现 `…_超分.epub`；用阅读器打开看封面=第1页、RTL 翻页、目录；下载页右键“导出 EPUB（每章）”测旧书/重导/覆盖/占用提示；关自动开关再下一章确认不自动；看设置重启回填。`_超分` 版需该章 waifu2x 图齐全。
 - **手测（R4 MCP，待做）**：设置 → “下载与缓存”最下方新增“MCP 服务（本机）”：默认未勾选、端口 18765、状态“未启用”、token 占位“启用后自动生成”。勾选启用 → 状态“运行中：http://127.0.0.1:<端口>/mcp”、自动生成 token，可显示/复制；取消勾选 → 停止（token 保留）；改端口 → 自动重启；重启应用 → 自动启动且 token 不变。用 `curl`/DSH 验证：无 token 或错 token → 401；带 `Authorization: Bearer <McpToken>` 才能 initialize/tools/list。登录后逐个调用 10 个工具；未登录调远程工具应得 `NOT_LOGGED_IN`；`get_settings` 不含 Password/token。DSH 接入见 §4.4「DSH 接入」；应用日志不得出现 token。
@@ -498,6 +501,22 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 - 内容：默认只读；仅用户明确要求才可 `start_download`；不重复下载；10 个 `mcp__jmcomic__*` 工具参数/返回/错误码（NOT_LOGGED_IN、NOT_CONFIGURED、INVALID_ARGUMENT、UPSTREAM_TIMEOUT、UPSTREAM_ERROR、TIMEOUT、MCP_STOPPING、INTERNAL_ERROR）；`chapters[].index` 0 起；`get_downloads` vs `list_local_library`；token 只放 config/凭据、不打印；fallback 纯标准库实现 Streamable HTTP（initialize/initialized/tools/list/tools/call、SSE/JSON、Mcp-Session-Id、Bearer、超时；只连 127.0.0.1、显式绕代理、不跟随重定向；支持 --args-file、环境变量覆盖、退出码 0/2/3/4/5/6）。
 - `[实跑]` 原生 10 工具在当前 PTC 会话可用；只读实调 get_status（logged_in=true、在 1.3.9 时测、mcp.port=18765）、get_downloads、search、get_book、get_book_comments、list_categories、get_settings（13 白名单）、list_local_library；fallback `--list` 10 工具、get_status/get_downloads 成功、错 token exit 4、错端口 exit 3、非法 book_id 信封 INVALID_ARGUMENT+exit 6、未知工具 isError+exit 5。全程未调用 `start_download`；真实 McpToken 在新文件中 0 命中；安装副本与 repo 副本哈希一致；`app_version` 文案已同步 v1.3.10。
 
+### 4.12 下载页表头列宽自适应（1.3.11 已修复）
+
+- 用户反馈（2026-12-23，1.3.10）：下载页表头文字被截断（4 字列如“下载进度/转换状态”等）。旧实现 10 个数据列写死 `(72, 140, 220, 78, 78, 82, 86, 78, 78, 78)`，最后一列由 `stretchLastSection` 拉伸。
+- 根因（`[实跑]` 截图/度量，`build/probe_download_header.py`、`build/probe_header_measure.json`）：
+  - 主题 QSS 的 `QHeaderView::section` 有 `padding: 0 14px`（dark/light pink/orange）或 `0 20px`（dark/light teal），且 `font-weight: 600`；9pt 下 4 字表头 pink 需约 80px，实际列宽 78/82/86 被裁；teal padding 更宽需约 93px，裁切更明显。
+  - 无 QSS 的大字号（应用字体 14/16pt）下 4 字表头需约 80/88px；只调字号/padding 常量覆盖不了字体、DPI、排序箭头。
+  - `stretchLastSection` 在窄窗口会把最后一列“转换状态”压到低于文字所需宽度。
+- 修复（`src/view/download/download_view.py`，不改字体）：
+  - `_HEADER_BASE_WIDTHS = (72, 140, 220, 78, 78, 82, 86, 78, 78, 78)` 保留原设计列宽作下限；`_HeaderRequiredWidths()` 用 `QFontMetrics(header.font()).horizontalAdvance(text)` + `2 * PM_HeaderMargin` + 排序箭头 `PM_HeaderMarkSize`（`isSortIndicatorShown()`），再与 `header.sectionSizeFromContents(column).width()` 取大（把主题 QSS 的 padding 与 font-weight 600 计入）。
+  - `_UpdateHeaderColumnWidths()` 取 `max(当前列宽, 设计下限, 所需宽度)`；最后一列 stretch 在窄窗以所需宽度为下限、由横向滚动条兜底；用户拖宽后的列宽不被重置。
+  - 重算触发：`changeEvent`（StyleChange/FontChange/ApplicationFontChange/DevicePixelRatioChange/ScreenChangeInternal）、`resizeEvent`、header `eventFilter`、`sortIndicatorChanged`（排序箭头）。
+- 测试（`tests/test_download_header_width.py`，9 新测）：默认字体全列完整且设计列宽不缩；主题 QSS 后置/前置应用；应用字体 9–20pt 与仅 header 字体放大（表头字体不被缩小）；排序箭头余量；宽窗最后列仍 stretch、窄窗不截断；用户拖动与点击排序仍生效；`QT_SCALE_FACTOR=1.5` 子进程 DPI 缩放。`[实跑]` 新测 9 个通过；全套 **359 tests OK**（lead 独立复跑 72.095s；本任务与构建并发复跑 97.511s 亦 OK）。
+- 构建（1.3.11 完整超分版）：`build\venv-sr\Scripts\python.exe script\build_windows_installer.py --full --iscc "E:\softwares\Inno Setup 6\ISCC.exe"`；产物 `dist\installer\JMComic-qt-moonly-Setup-1.3.11.exe`，**192,655,240 B（183.73 MB）**，SHA256 `ABBA72A37FBBC564F57AD0DE26ECBF9D5059CEE6183EDCA42E651A06A09B6D81`，AppVersion `1.3.11`；构建耗时 **181.9s**（与全套测试并发执行；日志 `build/build_1311.log`，退出码 0）。旧 1.3.10 包 `JMComic-qt-moonly-Setup-1.3.10.exe`（192,660,110 B）保留未删。
+- full smoke（`[实跑]`）：用户退出 1.3.10 后，lead 于 21:54:56–21:55:05 跑 `build\venv-sr\Scripts\python.exe -X utf8 script\smoke_windows_installer.py --full --timeout 120`，**PASS 9.4s**，exit 0；A/B 两阶段均 `Waifu2x init=0 initSet=0 encode=0 version=2.2.1`，B 阶段无 token→401、initialize→200、tools/list 10 工具；临时 LOCALAPPDATA，真实数据未动；18765 已释放；日志 `build/smoke_1311_full.log`。
+- 未做/局限：未实际安装 1.3.11（用户 1.3.10 已退出，待用户手动安装）；实际 GUI 表头目视待用户安装后确认；不改超分/下载逻辑。
+
 ## 5. 当前个性化需求清单与状态
 
 > 状态：`待确认` / `已确认-未实现` / `实现中` / `已实现-待验证` / `已完成` / `已取消`。推进后**必须**更新此表。
@@ -517,6 +536,8 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 | R8b | 完整超分版构建链 + 1.3.10 全量包 | **已完成**（2026-12-23；全量构建 108.6s；full smoke PASS 9.5s；包 192.66 MB） | 见 §4.9b：`build/venv-sr`、`--full`、`--stage-only`、`full smoke`；1.3.10 包 `dist\installer\JMComic-qt-moonly-Setup-1.3.10.exe`；旧 1.3.9 保留 | 用户重新安装验证；CPU/其他 GPU 未测；未发 GitHub Release |
 | R9 | 旧 365 条下载记录迁入新版 download.db | **已完成**（2026-12-23 live apply + 独立复核 48/48 PASS + 1.3.10 重启实读 366 条） | 见 §4.10：366 download / 477 eps；1500742 原样；7 条 2007 规范化；666 missing 不迁；备份+幂等+回滚工具齐 | 用户安装 1.3.10 后目视下载页 366 条即可 |
 | R10 | DSH MCP skill（jmcomic-moonly-mcp + HTTP fallback） | **已完成**（2026-12-23；原生 10 工具/fallback 实测） | 见 §4.11：repo + `%USERPROFILE%\.dsh\skills/` 安装；10 工具、错误码、只读/token 红线；纯标准库 fallback | `start_download` 写入口按用户要求留待之后真机测 |
+
+| 表头修复 | 下载页表头文字截断（1.3.11） | **已完成（2026-12-23；9 新测 / 359 全套 OK；1.3.11 包已构建 + full smoke PASS 9.4s，待用户安装目视）** | 见 §4.12：不改字体，`_HEADER_BASE_WIDTHS` 下限 + `QFontMetrics`/`PM_HeaderMargin`/排序箭头/`sectionSizeFromContents`，`max(当前/设计/所需)`，Style/Font/DPI/sortIndicator/resize 重算；pink 9pt 4 字表头 78/82/86→≥80、teal 9pt→≥93；窄窗最后一列下限 | 用户安装 1.3.11 后目视默认/主题/大字号表头不截断；1.3.11 未安装（1.3.10 已退出）；full smoke PASS 9.4s |
 
 - 用户反馈（2026-12-23）：此前“待真机验收”的项目基本都已测试过，仅 MCP 的 `start_download` 留待之后；各 R1–R6 行中的“待验证”以用户反馈为准。R5 1.3.9 已由用户安装登录；R8b 1.3.10 完整包待用户重新安装验证。
 - 已确定前提：R1-R6 不得破坏现有单本下载、批量下载、NAS 上传、本地阅读链路；不破坏旧 `download.db` 记录（必要改 schema 要兼容）；R5 只加安装版数据路径/构建脚本，R6 只改关闭/托盘与相关设置，不改下载/命名/EPUB/MCP 业务逻辑。
@@ -573,7 +594,8 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 - **R7 禁用检查更新（2026-12-23）**：`Setting.IsUpdate`/`IsPreUpdate` 已删；旧 config 键会被忽略；只能保留 `CheckUpdateConfigReq`（config.txt 接口配置）。改帮助页/设置页后必须同步重生成 `src/interface/ui_*.py`（uic 6.9.3）。`translate/*.ts`/`*.qm` 中旧更新文案未重建（无代码引用）；新增 208/209 未补英文，回退中文。
 - **R8 nosr 守卫（2026-12-23）**：`CanWaifu2x=False` 时全部入口不得将 convertStatus 置 Waiting/调 `AddConvertTask`；`CanWaifu2x=True` 必须走原路径。因为 `TaskWaifu2x` 仍以 `Status.AddError` 表示无超分，所有未来新增 `AddConvertTask*` 调用点都要加守卫或统一改造（当前入口已 grep 全覆盖）。已有 DB 的 `Converting` 归一化沿用既有加载逻辑。完整版构建：`build/venv-sr` 与 `.venv` 隔离；`sr_vulkan` 模型相对路径固定 `_internal/sr_vulkan` + `_internal/sr_vulkan_model_*/models`；退出必须 `sr.stop()`；`--full` smoke 需无运行中 app；`sr_vulkan_model_realsr` hidden import 告警为预期。
 - **R9 live 迁移（2026-12-23）**：只做过 365 条，不要在 live 上重跑 `verify_sandbox.py`（其 pre-apply 断言会假失败）；以 `live_postcheck.json` 为准；重跑 `migrate_old_to_new.py --apply` 是幂等的（insert 0/already 365），但会生成新备份；如回滚用 `restore_backup.py --backup ... --confirm`，先停 app。备份/脚本在 gitignored `build/oldlib-audit/migrate/`，不要提交；旧库 sha `420d2073...` 必须保持。
-- **R10 MCP skill（2026-12-23）**：`%USERPROFILE%\.dsh\skills/jmcomic-moonly-mcp` 是 DSH 实际安装副本，repo 副本在 `integrations/dsh/jmcomic-mcp/skills/`；改一处要同步另一处。`SKILL.md` 的版本描述随 app 升 1.3.10 已改。fallback 只用标准库、只连 127.0.0.1、绕代理、不打印 token；`start_download` 仅用户明确要求时可调。
+- **R10 MCP skill（2026-12-23）**：`%USERPROFILE%\.dsh\skills/jmcomic-moonly-mcp` 是 DSH 实际安装副本，repo 副本在 `integrations/dsh/jmcomic-mcp/skills/`；改一处要同步另一处。`SKILL.md` 的版本描述随 app 升 1.3.10 已改（2026-12-23 1.3.11 再同步为 v1.3.11，两份哈希一致）。fallback 只用标准库、只连 127.0.0.1、绕代理、不打印 token；`start_download` 仅用户明确要求时可调。
+- **表头列宽（2026-12-23，1.3.11）**：QHeaderView 列宽不能只按写死像素；主题 QSS 的 `padding: 0 14px/20px` + `font-weight: 600` 会进 `sectionSizeFromContents`，排序箭头占 `PM_HeaderMarkSize`；`stretchLastSection` 在窄窗会把最后一列压到所需宽度以下，要给它下限并用横向滚动条兜底。不要用缩表头字体的方式解截断（§4.12）。
 - 文档行号会随提交漂移：改代码后刷新本文引用。
 
 ## 7. 变更记录 / 开发日志
@@ -582,6 +604,8 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 
 | 日期 | 类型 | 摘要 | 验证 |
 |---|---|---|---|
+| 2026-12-23 | 1.3.11 表头列宽自适应 | 用户反馈 1.3.10 下载页表头截断；根因 QSS padding 14/20px + font-weight 600（pink 9pt 4 字需 80px vs 列宽 78/82/86；teal 需 93px）、无 QSS 14/16pt 需 80/88px、stretch 最后列窄窗无下限；`download_view.py` 加 `_HEADER_BASE_WIDTHS` 下限 + `QFontMetrics`/`PM_HeaderMargin`/排序箭头/`sectionSizeFromContents`、`max(当前/设计/所需)`、Style/Font/DPI/sortIndicator/resize 重算，不缩字体；新增 `tests/test_download_header_width.py` 9 用例（含 QT_SCALE_FACTOR=1.5 子进程） | `[实跑]` 9 新测 OK；全套 359 tests OK（lead 复跑 72.095s，本任务并发构建下 97.511s）；详见 §4.12 |
+| 2026-12-23 | 1.3.11 集成/文档/交付 | 版本三处 + test_mcp_tools 断言升 1.3.11；README/DEVELOPMENT v0.8 回填 §4.12；SKILL 两份同步 v1.3.11（哈希一致）；1.3.11 full 包 `dist\installer\JMComic-qt-moonly-Setup-1.3.11.exe` 192,655,240 B SHA256 `ABBA72...B6D81` / 构建 181.9s / 退出码 0；旧 1.3.10 包保留 | `[实跑]` 359 tests OK（lead 复跑 88.355s）；构建 181.9s；1.3.11 full smoke PASS 9.4s（用户退出 1.3.10 后，build/smoke_1311_full.log）；代码提交 967470b；未安装（待用户手动安装）；见 §4.12 |
 | 2026-12-23 | R7 彻底禁用检查更新 | 删除 IsUpdate/IsPreUpdate、启动 InitUpdate、帮助页检测更新/前往更新/Beta 控件、设置页更新块、UpdateUrlBack、CheckUpdateReq/InfoReq+handlers；保留 CheckUpdateConfigReq（config.txt）；Str 208/209 新文案；新增 tests/test_update_disabled.py 17 用例 | `[实跑]` 17 用例 OK；全套 350 OK（36.69s）；AST/UI 扫描通过；详见 §4.8 |
 | 2026-12-23 | R8 nosr 降级守卫 | 下载页 nosr 不再置 convert Waiting/不送 TaskWaifu2x，菜单隐藏开始转换并提示；批量超分/waifu2x 工具/阅读器当前页/封面自动超分同文案或条件守卫；CanWaifu2x=True 路径保持 | `[实跑]` tests/test_sr_guard.py 36 用例 OK；全套 350 OK；入口 grep 全；详见 §4.9a |
 | 2026-12-23 | R8b 完整超分版构建链 | build/venv-sr（sr-vulkan 2.2.1+3 模型包）；build_windows_installer.py --full/--stage-only + 41 模型校验；smoke --full/--port；frozen sr.add 三族通过；升 1.3.10 | `[实跑]` staging 124.1s / 372.24 MB；full smoke PASS 9.5s；nosr 回归 PASS；1.3.10 包 192,660,110 B / 构建 108.6s / full smoke PASS 9.5s；详见 §4.9b |
@@ -643,6 +667,7 @@ $env:INNO_SETUP_ISCC = '<你机器上的 ISCC.exe 路径>'   # 或每次 --iscc 
 - [x] R8b（2026-12-23 已构建）：完整超分版构建链 + 1.3.10 全量包；见 §4.9b；用户待安装验证。
 - [x] R9（2026-12-23 已实跑）：365 条迁入新版 download.db，366/477，live_postcheck 48/48；见 §4.10；不要重复/回滚除非需要。
 - [x] R10（2026-12-23 已交付）：DSH MCP skill `jmcomic-moonly-mcp`（repo + 安装副本）；见 §4.11。
+- [x] 1.3.11 表头修复（2026-12-23 已构建 + 冒烟）：`download_view.py` 列宽自适应 + `tests/test_download_header_width.py` 9 新测 / 359 全套 OK（lead 复跑 88.355s）；1.3.11 full 包 `dist\installer\JMComic-qt-moonly-Setup-1.3.11.exe`（192,655,240 B，SHA256 `ABBA72...B6D81`，构建 181.9s）；full smoke PASS 9.4s（用户退出 1.3.10 后）；代码提交 967470b；见 §4.12。未安装（待用户手动安装/目视）。
 - [ ] 提交前：diff 只含本次改动；不提交 `data/`、`src/images_rc.py`、日志、`config.ini`、`dist/`、`build/`（构建产物均 gitignored）；`Str`/设置/文档已同步；把 `[未实跑]` 改为实际验证结果。
 - [ ] 接手第一轮先回报：读了什么、当前状态、准备做什么、还有什么待确认。
 
