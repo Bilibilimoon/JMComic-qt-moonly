@@ -4,9 +4,9 @@ import time
 from functools import partial
 
 from PySide6 import QtWidgets
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QCursor, QDesktopServices, QAction
-from PySide6.QtWidgets import QHeaderView, QAbstractItemView, QMenu, QTableWidgetItem, QMessageBox, QApplication
+from PySide6.QtCore import Qt, QTimer, QUrl, QEvent
+from PySide6.QtGui import QCursor, QDesktopServices, QAction, QFontMetrics
+from PySide6.QtWidgets import QHeaderView, QAbstractItemView, QMenu, QTableWidgetItem, QMessageBox, QApplication, QStyle
 
 from config import config
 from config.setting import Setting
@@ -33,6 +33,18 @@ WAIFU2X_NOSR_MSG = "当前为无超分版本（nosr），无法使用超分转�
 
 
 class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
+    # 下载页表头列宽自适应（1.3.10 用户反馈：表头文字被截断）。
+    # 下面 10 个宽度是原布局的设计下限（标题 220、时间 140 等保持不变），
+    # 实际列宽 = max(设计宽度, 表头文本实际所需宽度)，不缩小表头字体。
+    _HEADER_BASE_WIDTHS = (72, 140, 220, 78, 78, 82, 86, 78, 78, 78)
+    _HEADER_LAYOUT_EVENTS = {
+        QEvent.Type.StyleChange,
+        QEvent.Type.FontChange,
+        QEvent.Type.ApplicationFontChange,
+        QEvent.Type.DevicePixelRatioChange,
+        QEvent.Type.ScreenChangeInternal,
+    }
+
     def __init__(self):
         super(self.__class__, self).__init__()
         Ui_Download.__init__(self)
@@ -91,21 +103,101 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         header = self.tableWidget.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.Interactive)
         header.setStretchLastSection(True)
-        self.tableWidget.setColumnWidth(0, 72)
-        self.tableWidget.setColumnWidth(1, 140)
-        self.tableWidget.setColumnWidth(2, 220)
-        self.tableWidget.setColumnWidth(3, 78)
-        self.tableWidget.setColumnWidth(4, 78)
-        self.tableWidget.setColumnWidth(5, 82)
-        self.tableWidget.setColumnWidth(6, 86)
-        self.tableWidget.setColumnWidth(7, 78)
-        self.tableWidget.setColumnWidth(8, 78)
-        self.tableWidget.setColumnWidth(9, 78)
+        self._headerWidthsReady = False
+        for column, width in enumerate(self._HEADER_BASE_WIDTHS):
+            self.tableWidget.setColumnWidth(column, width)
+        header.installEventFilter(self)
+        header.sortIndicatorChanged.connect(self._OnHeaderSortIndicatorChanged)
+        self._headerWidthsReady = True
+        self._UpdateHeaderColumnWidths()
         self.someDownButton.clicked.connect(QtOwner().OpenSomeDownload)
         self.comboBox.currentIndexChanged.connect(self.CheckHideItem)
         self.lineEdit.textChanged.connect(self.SearchTextChange)
         self.searchText = ""
         self.formatButton.clicked.connect(self.OpenFormatWidget)
+
+    # ---- 表头列宽自适应 ---------------------------------------------------
+    def _HeaderRequiredWidths(self):
+        """测量 11 列表头文字完整显示所需的列宽（px）；只读，不改 UI/不改字体。
+
+        所需宽度不是写死的：
+        - QFontMetrics.horizontalAdvance(表头文本)：按当前实际字体（字号/DPI/字重）度量；
+        - + 左右样式边距（PM_HeaderMargin）与排序指示余量（PM_HeaderMarkSize）；
+        - 再与 QHeaderView.sectionSizeFromContents() 取大：后者会把主题 QSS 的
+          QHeaderView::section padding 与 font-weight: 600 一并算进去。
+        因此字号/DPI 越大，所需宽度越大 → 列宽越大，而不是把表头字体缩小。
+        """
+        table = self.tableWidget
+        header = table.horizontalHeader()
+        style = header.style()
+        fontMetrics = QFontMetrics(header.font())
+        margin = max(0, style.pixelMetric(QStyle.PixelMetric.PM_HeaderMargin, None, header))
+        indicator = 0
+        if header.isSortIndicatorShown():
+            indicator = max(0, style.pixelMetric(QStyle.PixelMetric.PM_HeaderMarkSize, None, header))
+        required = []
+        for column in range(table.columnCount()):
+            item = table.horizontalHeaderItem(column)
+            text = item.text() if item is not None else ""
+            needed = fontMetrics.horizontalAdvance(text) + 2 * margin + indicator
+            try:
+                needed = max(needed, header.sectionSizeFromContents(column).width())
+            except Exception:
+                pass
+            required.append(needed)
+        return required
+
+    def _UpdateHeaderColumnWidths(self):
+        """按表头文本所需宽度放大列宽；不缩小已有/用户拖动后的宽度，不改字体。"""
+        table = getattr(self, "tableWidget", None)
+        if (table is None or not getattr(self, "_headerWidthsReady", False)
+                or not hasattr(table, "horizontalHeader") or not hasattr(table, "columnCount")):
+            return
+        try:
+            columnCount = table.columnCount()
+        except Exception:
+            return
+        if columnCount == 0:
+            return
+        required = self._HeaderRequiredWidths()
+        lastColumn = columnCount - 1
+        for column in range(min(len(self._HEADER_BASE_WIDTHS), columnCount)):
+            current = table.columnWidth(column)
+            target = max(current, self._HEADER_BASE_WIDTHS[column], required[column])
+            if target != current:
+                table.setColumnWidth(column, target)
+        # 最后一列由 stretchLastSection 拉伸；先给它“所需宽度”作为下限。
+        # 窗口足够宽时 Qt 拉伸到最后列填满剩余空间；窗口过窄放不下时由横向滚动条
+        # 兜底，而不是把“转换状态”挤到文字宽度以下。
+        if lastColumn >= len(self._HEADER_BASE_WIDTHS):
+            table.setColumnWidth(lastColumn, required[lastColumn])
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in self._HEADER_LAYOUT_EVENTS:
+            self._UpdateHeaderColumnWidths()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # 窗口缩放后 stretchLastSection 会把最后一列重新分配到剩余宽度；
+        # 剩余宽度小于“转换状态”所需宽度时，把最后一列拉回所需宽度并由横向滚动条兜底。
+        self._UpdateHeaderColumnWidths()
+
+    def eventFilter(self, watched, event):
+        table = getattr(self, "tableWidget", None)
+        headerGetter = getattr(table, "horizontalHeader", None)
+        if callable(headerGetter) and event.type() in self._HEADER_LAYOUT_EVENTS:
+            try:
+                header = headerGetter()
+            except Exception:
+                header = None
+            if header is not None and watched is header:
+                self._UpdateHeaderColumnWidths()
+        return super().eventFilter(watched, event)
+
+    def _OnHeaderSortIndicatorChanged(self, logicalIndex, order):
+        # 排序箭头显示后需要额外宽度（PM_HeaderMarkSize），随之重新自适应。
+        self._UpdateHeaderColumnWidths()
 
     # ---- R8a：nosr 超分转换入口守门 -------------------------------------
     def _CanConvert(self):
