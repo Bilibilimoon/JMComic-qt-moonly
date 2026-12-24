@@ -4,7 +4,7 @@ import time
 from functools import partial
 
 from PySide6 import QtWidgets
-from PySide6.QtCore import Qt, QTimer, QUrl, QEvent
+from PySide6.QtCore import Qt, QTimer, QUrl, QEvent, QCoreApplication
 from PySide6.QtGui import QCursor, QDesktopServices, QAction, QFontMetrics
 from PySide6.QtWidgets import QHeaderView, QAbstractItemView, QMenu, QTableWidgetItem, QMessageBox, QApplication, QStyle
 
@@ -78,6 +78,16 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
     # 第 11..14 列为 R11 新增的 EPUB 4 列（EPUB 状态列仍由 stretch + required 处理）。
     # 实际列宽 = max(设计宽度, 表头文本实际所需宽度)，不缩小表头字体。
     _HEADER_BASE_WIDTHS = (72, 140, 220, 78, 78, 82, 86, 78, 78, 78, 78, 88, 88, 88)
+    # R12：紧凑模式隐藏的 6 列（时间/下载章节/下载速度/转换章节/转换耗时/EPUB 耗时）。
+    _COMPACT_HIDDEN_COLUMNS = (1, 4, 5, 8, 9, 13)
+    _COMPACT_ROW_HEIGHT = 28
+    _NORMAL_ROW_HEIGHT = 34
+    # 紧凑模式仅下调标题列设计宽（220 → 140），使 1020 宽 + dark_teal 无横向滚动条；
+    # 表头字体/文案与其他列设计宽不变，关闭紧凑后恢复原宽度。
+    _COMPACT_TITLE_COLUMN = 2
+    _COMPACT_TITLE_WIDTH = 140
+    # R12：第 4 项「只看未完成/失败」视为未完成/失败的状态集合。
+    _EPUB_UNFINISHED_STATES = ("idle", "running", "partial", "partial_failed", "failed")
     _HEADER_LAYOUT_EVENTS = {
         QEvent.Type.StyleChange,
         QEvent.Type.FontChange,
@@ -92,6 +102,8 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         DownloadStatus.__init__(self)
         self.setupUi(self)
         self._noSrTipShown = False
+        self._compactMode = False
+        self._compactSavedWidths = None
 
         # if config.Language == "English":
         #     HorizontalHeaderLabels = ["id", "Title", "Download Status", "Download Progress", "Download Chapters", "Download Speed", "Convert Progress", "Covert Chapters", "Covert Time", "Convert Status"]
@@ -156,6 +168,12 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         self.lineEdit.textChanged.connect(self.SearchTextChange)
         self.searchText = ""
         self.formatButton.clicked.connect(self.OpenFormatWidget)
+        # R12：紧凑模式 / 重试失败项（代码连接；既有 .ui 连接保持不变）。
+        self.compactCheckBox.clicked.connect(self.ToggleCompactMode)
+        self.epubRetryButton.clicked.connect(self.RetryFailedEpub)
+        compactEnabled = bool(Setting.DownloadCompactMode.value)
+        self.compactCheckBox.setChecked(compactEnabled)
+        self.ApplyCompactMode(compactEnabled)
 
     # ---- 表头列宽自适应 ---------------------------------------------------
     def _HeaderRequiredWidths(self):
@@ -201,10 +219,11 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         if columnCount == 0:
             return
         required = self._HeaderRequiredWidths()
+        baseWidths = self._HeaderBaseWidths()
         lastColumn = columnCount - 1
-        for column in range(min(len(self._HEADER_BASE_WIDTHS), columnCount)):
+        for column in range(min(len(baseWidths), columnCount)):
             current = table.columnWidth(column)
-            target = max(current, self._HEADER_BASE_WIDTHS[column], required[column])
+            target = max(current, baseWidths[column], required[column])
             if target != current:
                 table.setColumnWidth(column, target)
         # 最后一列由 stretchLastSection 拉伸；先给它“所需宽度”作为下限。
@@ -239,6 +258,95 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
     def _OnHeaderSortIndicatorChanged(self, logicalIndex, order):
         # 排序箭头显示后需要额外宽度（PM_HeaderMarkSize），随之重新自适应。
         self._UpdateHeaderColumnWidths()
+
+    # ---- R12：紧凑模式 -----------------------------------------------------
+    def _HeaderBaseWidths(self):
+        """当前模式下的表头设计宽度；紧凑模式仅下调标题列，其余沿用 _HEADER_BASE_WIDTHS。"""
+        base = self._HEADER_BASE_WIDTHS
+        if getattr(self, "_compactMode", False) and len(base) > self._COMPACT_TITLE_COLUMN:
+            base = list(base)
+            base[self._COMPACT_TITLE_COLUMN] = self._COMPACT_TITLE_WIDTH
+        return base
+
+    def ApplyCompactMode(self, enabled):
+        """R12：应用/取消紧凑模式（只改 UI，不读写 Setting；持久化由 ToggleCompactMode 负责）。
+
+        - 隐藏列 = _COMPACT_HIDDEN_COLUMNS；行高 34 ↔ 28；表头字体/文案不变；
+        - 进入紧凑前保存各列宽（含用户拖动），退出时恢复被缩小过的列，关闭后原宽度不缩小；
+        - 1020 宽 + dark_teal 下 15 列总宽超过视口：紧凑模式仅把标题列设计宽 220→140，
+          其余可见列仍不小于表头文字所需宽度，因此无横向滚动条；
+        - 不清空/重排数据，不改 _HEADER_BASE_WIDTHS。
+        """
+        enabled = bool(enabled)
+        wasCompact = bool(getattr(self, "_compactMode", False))
+        self._compactMode = enabled
+        checkbox = getattr(self, "compactCheckBox", None)
+        if checkbox is not None:
+            checkbox.blockSignals(True)
+            try:
+                checkbox.setChecked(enabled)
+            finally:
+                checkbox.blockSignals(False)
+        table = getattr(self, "tableWidget", None)
+        if table is None:
+            return
+        try:
+            columnCount = table.columnCount()
+        except Exception:
+            return
+        saved = getattr(self, "_compactSavedWidths", None)
+        if enabled and not wasCompact:
+            try:
+                self._compactSavedWidths = [table.columnWidth(c) for c in range(columnCount)]
+            except Exception:
+                self._compactSavedWidths = None
+            saved = self._compactSavedWidths
+        try:
+            verticalHeader = table.verticalHeader()
+            if verticalHeader is not None:
+                verticalHeader.setDefaultSectionSize(
+                    self._COMPACT_ROW_HEIGHT if enabled else self._NORMAL_ROW_HEIGHT)
+        except Exception:
+            pass
+        for column in range(columnCount):
+            try:
+                table.setColumnHidden(column, enabled and column in self._COMPACT_HIDDEN_COLUMNS)
+            except Exception:
+                pass
+        if enabled:
+            try:
+                required = self._HeaderRequiredWidths()
+                titleColumn = self._COMPACT_TITLE_COLUMN
+                if 0 <= titleColumn < min(len(required), columnCount):
+                    compactTitle = max(self._COMPACT_TITLE_WIDTH, required[titleColumn])
+                    if table.columnWidth(titleColumn) > compactTitle:
+                        table.setColumnWidth(titleColumn, compactTitle)
+            except Exception:
+                pass
+        elif wasCompact and isinstance(saved, list):
+            # 只恢复被紧凑模式缩小过的列宽；紧凑期间用户拖宽/主题所需变宽的不缩回。
+            for column, width in enumerate(saved):
+                if column >= columnCount:
+                    break
+                try:
+                    if width > table.columnWidth(column):
+                        table.setColumnWidth(column, width)
+                except Exception:
+                    continue
+            self._compactSavedWidths = None
+        self._UpdateHeaderColumnWidths()
+
+    def ToggleCompactMode(self, checked=None):
+        """R12：勾选/取消「紧凑模式」→ 应用并持久化 Setting.DownloadCompactMode。
+
+        clicked(bool) 会传 checked；无参调用（程序/测试）时读 checkbox 当前状态。
+        """
+        if checked is None:
+            checkbox = getattr(self, "compactCheckBox", None)
+            checked = checkbox.isChecked() if checkbox is not None else False
+        enabled = bool(checked)
+        self.ApplyCompactMode(enabled)
+        Setting.DownloadCompactMode.SetValue(int(enabled))
 
     # ---- R8a：nosr 超分转换入口守门 -------------------------------------
     def _CanConvert(self):
@@ -473,6 +581,8 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         table.setItem(info.tableRow, 12, SortableTableItem("{}/{}".format(doneChapters, totalChapters), chapterKey))
         table.setItem(info.tableRow, 13, SortableTableItem(elapsedText, elapsedKey))
         table.setItem(info.tableRow, 14, SortableTableItem(EPUB_STATE_TEXT[state], EPUB_STATE_SORT_PRIORITY[state]))
+        # R12：第 4 项筛选中时仅刷新本行 hidden（已拿到 stats，不重算全表 I/O）。
+        self._UpdateEpubFilterVisibility(info, stats)
 
     def RemoveRecord(self, bookId):
         task = self.downloadDict.get(bookId)
@@ -825,6 +935,72 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         self.PauseEpubExports()
         QtOwner().ShowMsg("已暂停导出 EPUB")
 
+    def RetryFailedEpub(self):
+        """R12：重试本次运行中导出失败的 EPUB 项（eligible ∩ task.epubFailedKeys）。
+
+        - 先 ResumeEpubExports（暂停中恢复）；
+        - 按表格全行顺序遍历（含隐藏行，忽略搜索/筛选），只认本进程内存 failed key；
+        - 跳过 TaskEpub().IsKeyActive 的 active key；其余以 overwrite=True、auto=False 的
+          手动 job 入队同一 batch（backParam=同一 job dict），成功后由 _FinalizeEpubJob 清 key；
+        - 不触发下载/超分，不改 epubFailedKeys；每次调用只提示一次（新提示走 translate）。
+        """
+        self.ResumeEpubExports()
+        # 防御：ResumeEpubExports 被 mock/覆盖时也保证后续 _QueueEpubExport 不重复恢复。
+        self._epubPaused = False
+        from task.task_epub import TaskEpub
+        batch = {"total": 0, "done": 0, "okOriginal": 0, "okWaifu": 0, "failed": 0}
+        startedOriginal = 0
+        startedWaifu = 0
+        activeFailed = False
+        touched = []
+        for row in range(self.tableWidget.rowCount()):
+            item = self.tableWidget.item(row, 0)
+            if item is None:
+                continue
+            bookId = item.text()
+            task = self.downloadDict.get(bookId)
+            if not task:
+                continue
+            assert isinstance(task, DownloadItem)
+            try:
+                retryItems = self.GetEpubRetryItems(task)
+            except Exception as es:
+                Log.Error(es)
+                retryItems = []
+            for epsId, variant in retryItems:
+                key = (str(task.bookId), epsId, variant)
+                try:
+                    isActive = TaskEpub().IsKeyActive(key)
+                except Exception:
+                    isActive = False
+                if isActive:
+                    activeFailed = True
+                    continue
+                job = {"batch": batch, "variant": variant}
+                taskId = self._QueueEpubExport(task, epsId, variant, auto=False, overwrite=True,
+                                               backParam=job, callBack=self._OnManualEpubBack)
+                if taskId:
+                    batch["total"] += 1
+                    if variant == VARIANT_WAIFU2X:
+                        startedWaifu += 1
+                    else:
+                        startedOriginal += 1
+                    if task not in touched:
+                        touched.append(task)
+        for task in touched:
+            self.UpdateTableItem(task)
+        if batch["total"] > 0:
+            QtOwner().ShowMsg(QCoreApplication.translate(
+                "DownloadView", "已重试失败 EPUB：原图 {} 章、超分 {} 章", None
+            ).format(startedOriginal, startedWaifu))
+            return
+        if activeFailed:
+            QtOwner().ShowMsg(QCoreApplication.translate(
+                "DownloadView", "EPUB 正在导出中，请稍候", None))
+            return
+        QtOwner().ShowMsg(QCoreApplication.translate(
+            "DownloadView", "没有需要重试的 EPUB 失败项", None))
+
     def ClickDownloadEps(self):
         selected = self.tableWidget.selectedIndexes()
         selectRows = set()
@@ -1094,28 +1270,82 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         for download in reDownload:
             self.SetNewStatus(download, DownloadItem.Waiting)
 
+    # ---- R12：「只看未完成/失败」筛选（第 4 项）与搜索叠加 --------------------
+    def _IsSearchMatch(self, info):
+        """R12：搜索匹配（bookId / 标题 / 作者，简繁归一）；空搜索恒匹配。"""
+        searchText = getattr(self, "searchText", "") or ""
+        if not searchText:
+            return True
+        try:
+            if searchText in str(getattr(info, "bookId", "")):
+                return True
+            if searchText in Converter('zh-hans').convert(str(getattr(info, "title", "") or "")):
+                return True
+            if searchText in Converter('zh-hans').convert(str(getattr(info, "author", "") or "")):
+                return True
+        except Exception:
+            return False
+        return False
+
+    def _IsEpubUnfinishedOrFailed(self, info):
+        """R12：第 4 项判定 —— totalItems>0 且 state 属于未完成/失败集合（none/done 为 False）。"""
+        try:
+            stats = self.GetEpubStats(info)
+        except Exception:
+            return False
+        if not isinstance(stats, dict):
+            return False
+        try:
+            totalItems = int(stats.get("totalItems") or 0)
+        except (TypeError, ValueError):
+            totalItems = 0
+        return totalItems > 0 and stats.get("state") in self._EPUB_UNFINISHED_STATES
+
+    def _UpdateEpubFilterVisibility(self, info, stats):
+        """R12：第 4 项筛选激活时只刷新 info 所在行的 hidden（不重算全表 I/O）。
+
+        由 _UpdateEpubColumns 在已取得 stats 后调用：running/partial → done 立即隐藏；
+        重新变回未完成/失败（如新任务）重新显示；搜索不匹配同样隐藏。
+        无 comboBox / tableWidget 的轻量 harness 直接跳过。
+        """
+        try:
+            comboBox = getattr(self, "comboBox", None)
+            if comboBox is None or comboBox.currentIndex() != 3:
+                return
+            table = getattr(self, "tableWidget", None)
+            if table is None:
+                return
+            row = getattr(info, "tableRow", None)
+            if row is None or row < 0 or row >= table.rowCount():
+                return
+            if not isinstance(stats, dict):
+                stats = {}
+            try:
+                totalItems = int(stats.get("totalItems") or 0)
+            except (TypeError, ValueError):
+                totalItems = 0
+            visible = (self._IsSearchMatch(info) and totalItems > 0
+                       and stats.get("state") in self._EPUB_UNFINISHED_STATES)
+            table.setRowHidden(int(row), not visible)
+        except Exception as es:
+            Log.Error(es)
+
     def SearchTextChange(self, text):
         self.searchText = Converter('zh-hans').convert(text)
         self.CheckHideItem()
 
-    def CheckHideItem(self):
+    def CheckHideItem(self, tableItem=None):
         sortId = self.comboBox.currentIndex()
         count = self.tableWidget.rowCount()
         for i in range(count):
-            bookId = self.tableWidget.item(i, 0).text()
+            item = self.tableWidget.item(i, 0)
+            if item is None:
+                continue
+            bookId = item.text()
             info = self.downloadDict.get(bookId)
             if info:
                 assert isinstance(info, DownloadItem)
-                isFind = False
-                if self.searchText:
-                    if self.searchText in str(info.bookId):
-                        isFind = True
-                    if self.searchText in Converter('zh-hans').convert(info.title):
-                        isFind = True
-                    if self.searchText in Converter('zh-hans').convert(info.author):
-                        isFind = True
-                else:
-                    isFind = True
+                isFind = self._IsSearchMatch(info)
 
                 if sortId == 0:
                     if isFind:
@@ -1129,6 +1359,11 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
                         self.tableWidget.setRowHidden(i, False)
                 elif sortId == 2:
                     if info.status == DownloadItem.Success and isFind:
+                        self.tableWidget.setRowHidden(i, False)
+                    else:
+                        self.tableWidget.setRowHidden(i, True)
+                elif sortId == 3:
+                    if isFind and self._IsEpubUnfinishedOrFailed(info):
                         self.tableWidget.setRowHidden(i, False)
                     else:
                         self.tableWidget.setRowHidden(i, True)

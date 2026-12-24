@@ -48,8 +48,9 @@ class Ui_Download(object):
         self.comboBox.addItem("")
         self.comboBox.addItem("")
         self.comboBox.addItem("")
+        self.comboBox.addItem("")
         self.comboBox.setObjectName(u"comboBox")
-        self.comboBox.setMinimumSize(QSize(96, 0))
+        self.comboBox.setMinimumSize(QSize(136, 0))
 
         self.horizontalLayout_5.addWidget(self.comboBox)
 
@@ -70,6 +71,18 @@ class Ui_Download(object):
         self.someDownButton.setMinimumSize(QSize(84, 0))
 
         self.horizontalLayout_5.addWidget(self.someDownButton)
+
+        self.compactCheckBox = QCheckBox(self.topCard)
+        self.compactCheckBox.setObjectName(u"compactCheckBox")
+        self.compactCheckBox.setMinimumSize(QSize(80, 0))
+
+        self.horizontalLayout_5.addWidget(self.compactCheckBox)
+
+        self.epubRetryButton = QPushButton(self.topCard)
+        self.epubRetryButton.setObjectName(u"epubRetryButton")
+        self.epubRetryButton.setMinimumSize(QSize(92, 0))
+
+        self.horizontalLayout_5.addWidget(self.epubRetryButton)
 
 
         self.topCardLayout.addLayout(self.horizontalLayout_5)
@@ -211,10 +224,19 @@ class Ui_Download(object):
         self.comboBox.setItemText(0, QCoreApplication.translate("Download", u"\u5168\u90e8", None))
         self.comboBox.setItemText(1, QCoreApplication.translate("Download", u"\u672a\u5b8c\u6210", None))
         self.comboBox.setItemText(2, QCoreApplication.translate("Download", u"\u5df2\u5b8c\u6210", None))
+        self.comboBox.setItemText(3, QCoreApplication.translate("Download", u"\u53ea\u770b\u672a\u5b8c\u6210/\u5931\u8d25", None))
 
         self.lineEdit.setPlaceholderText(QCoreApplication.translate("Download", u"\u641c\u7d22\u6807\u9898\u6216 ID\u2026", None))
         self.formatButton.setText(QCoreApplication.translate("Download", u"\u683c\u5f0f\u8f6c\u6362", None))
         self.someDownButton.setText(QCoreApplication.translate("Download", u"\u6279\u91cf\u4e0b\u8f7d", None))
+#if QT_CONFIG(tooltip)
+        self.compactCheckBox.setToolTip(QCoreApplication.translate("Download", u"\u9690\u85cf\u65f6\u95f4\u3001\u7ae0\u8282\u3001\u901f\u5ea6\u3001\u8017\u65f6\u7b49\u6b21\u8981\u5217\uff0c\u5e76\u51cf\u5c0f\u884c\u9ad8", None))
+#endif // QT_CONFIG(tooltip)
+        self.compactCheckBox.setText(QCoreApplication.translate("Download", u"\u7d27\u51d1\u6a21\u5f0f", None))
+#if QT_CONFIG(tooltip)
+        self.epubRetryButton.setToolTip(QCoreApplication.translate("Download", u"\u91cd\u8bd5\u672c\u6b21\u8fd0\u884c\u4e2d\u5bfc\u51fa\u5931\u8d25\u7684 EPUB \u9879\u76ee\uff08\u8986\u76d6\u91cd\u8bd5\uff09", None))
+#endif // QT_CONFIG(tooltip)
+        self.epubRetryButton.setText(QCoreApplication.translate("Download", u"\u91cd\u8bd5\u5931\u8d25\u9879", None))
         self.redownloadRadio.setText(QCoreApplication.translate("Download", u"\u5931\u8d25\u540e\u81ea\u52a8\u91cd\u8bd5", None))
         self.skipPic.setText(QCoreApplication.translate("Download", u"\u8d85\u5206\u8df3\u8fc7\u635f\u574f", None))
         self.radioButton.setText(QCoreApplication.translate("Download", u"\u4e0b\u8f7d\u81ea\u52a8\u8fdb\u884c\u8d85\u5206", None))

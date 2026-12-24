@@ -109,6 +109,13 @@ class LoginProxyNewWidget(object):
         self.apiRouteBaseText = {}
         self.imgRouteBaseText = {}
 
+        # R12：登录线路自动回退 / 启动健康探测开关（点击即写 Setting 并自动落盘；只连接一次）
+        for boxName, setItem in (
+                ("loginAutoFallbackBox", Setting.LoginRouteAutoFallback),
+                ("loginRouteProbeBox", Setting.LoginRouteHealthCheck)):
+            box = getattr(self.owner, boxName, None)
+            if box is not None:
+                box.clicked.connect(partial(self.SaveLoginRouteSetting, setItem, box))
         self.LoadSetting()
         self.RefreshRouteBaseTexts()
 
@@ -306,6 +313,19 @@ class LoginProxyNewWidget(object):
         self.owner.proxyIpEdit.setText(Setting.ProxyIpCountry.value)
         if self.apiRouteBaseText or self.imgRouteBaseText:
             self.UpdateRouteDohText()
+        # R12：回显两个登录线路开关（blockSignals，避免初始化时触发写 Setting）
+        for boxName, setItem in (
+                ("loginAutoFallbackBox", Setting.LoginRouteAutoFallback),
+                ("loginRouteProbeBox", Setting.LoginRouteHealthCheck)):
+            box = getattr(self.owner, boxName, None)
+            if box is not None:
+                box.blockSignals(True)
+                box.setChecked(bool(setItem.value))
+                box.blockSignals(False)
+
+    def SaveLoginRouteSetting(self, setItem, button, checked=False):
+        # R12：登录线路开关点击即写 Setting（SetValue 自动落盘），不弹保存成功
+        setItem.SetValue(int(button.isChecked()))
 
     def SaveSetting(self):
         Setting.IsHttpProxy.SetValue(int(self.owner.radioProxyGroup.checkedId()))

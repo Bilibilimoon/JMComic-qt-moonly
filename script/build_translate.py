@@ -39,6 +39,14 @@ def find_tool(env_name, names):
 LUPDATE = find_tool("LUPDATE", ("lupdate", "lupdate.exe", "pyside6-lupdate", "pyside6-lupdate.exe"))
 LRELEASE = find_tool("LRELEASE", ("lrelease", "lrelease.exe", "pyside6-lrelease", "pyside6-lrelease.exe"))
 
+# R12：这些页面新增了直接调用 QCoreApplication.translate() 的运行时文案（不经过 Str / .ui）。
+# 只扫描明确列出的源文件，不把历史硬编码日志/提示纳入翻译范围。
+RUNTIME_TRANSLATION_SOURCES = [
+    ROOT / "src" / "view" / "download" / "download_view.py",
+    ROOT / "src" / "view" / "user" / "login_new_widget.py",
+    ROOT / "src" / "view" / "user" / "login_new_view.py",
+]
+
 
 def run(*args):
     subprocess.run(args, check=True)
@@ -70,9 +78,11 @@ run(str(LUPDATE), "-no-obsolete", "-source-language", "zh_CN", "-target-language
     str(ROOT / "src" / "tools" / "str.py"), "-ts", str(ROOT / "translate" / "str_en.ts"))
 
 run(str(LUPDATE), "-no-obsolete", "-source-language", "zh_CN", "-target-language", "zh_HK",
-    str(ROOT / "ui"), "-ts", str(ROOT / "translate" / "ui_hk.ts"))
+    str(ROOT / "ui"), *[str(path) for path in RUNTIME_TRANSLATION_SOURCES],
+    "-ts", str(ROOT / "translate" / "ui_hk.ts"))
 run(str(LUPDATE), "-no-obsolete", "-source-language", "zh_CN", "-target-language", "en_US",
-    str(ROOT / "ui"), "-ts", str(ROOT / "translate" / "ui_en.ts"))
+    str(ROOT / "ui"), *[str(path) for path in RUNTIME_TRANSLATION_SOURCES],
+    "-ts", str(ROOT / "translate" / "ui_en.ts"))
 
 fill_hk_translations(ROOT / "translate" / "str_hk.ts", ROOT / "translate" / "ui_hk.ts")
 

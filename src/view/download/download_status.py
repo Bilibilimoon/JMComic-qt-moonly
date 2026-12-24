@@ -366,6 +366,33 @@ class DownloadStatus(QtTaskBase):
             Log.Error(es)
         return items
 
+    def GetEpubRetryItems(self, task):
+        """R12：返回本次运行中导出失败、且当前仍可导出的 [(epsId, variant), ...]。
+
+        - eligible 沿用 GetEpubEligibleItems（顺序保持不变）；
+        - 只保留本次运行记录在 task.epubFailedKeys 中的 key；
+        - 无 failed（含旧对象无 epubFailedKeys 属性）/无 eligible → []；
+        - 纯判定：不触发下载/超分/导出，不修改任何状态。
+        """
+        try:
+            eligible = self.GetEpubEligibleItems(task)
+            if not eligible:
+                return []
+            failedKeys = getattr(task, "epubFailedKeys", None)
+            if not failedKeys:
+                return []
+            items = []
+            for item in eligible:
+                try:
+                    if item in failedKeys:
+                        items.append(item)
+                except Exception:
+                    continue
+            return items
+        except Exception as es:
+            Log.Error(es)
+            return []
+
     @staticmethod
     def _EmptyEpubStats():
         """R11：无 task / 异常时的空 EPUB 统计。"""

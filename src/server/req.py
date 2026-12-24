@@ -13,6 +13,7 @@ from qt_owner import QtOwner
 from tools.log import Log
 from tools.str import Str
 from tools.tool import ToolUtil
+from server.login_route import LOGIN_PROBE_TIMEOUT
 import platform
 import urllib.parse
 import urllib.request
@@ -562,16 +563,62 @@ class LoginPreReq(ServerReq):
 
 # 登陆
 class LoginReq2(ServerReq):
-    def __init__(self, userId, passwd):
+    def __init__(self, userId, passwd, apiIndex=None):
         method = "POST"
-        url = GlobalConfig.GetApiUrl() + "/login"
+        if apiIndex is None:
+            apiUrl = GlobalConfig.GetApiUrl()
+        else:
+            apiUrl = GlobalConfig.GetApiUrl2(int(apiIndex))
+        if apiIndex is None:
+            url = apiUrl + "/login"
+        else:
+            url = apiUrl.rstrip("/") + "/login"
+        self.apiIndex = apiIndex
         data = dict()
         data["username"] = userId
         data["password"] = passwd
         super(self.__class__, self).__init__(url, ToolUtil.DictToUrl(data), method)
+        if apiIndex is not None:
+            # R12：显式候选线路必须按候选 apiIndex 重建路由配置（等效于 Setting.ProxySelectIndex=apiIndex），
+            # 不能沿用 super 里按当前 Setting 算出的 proxyUrl/isCdnIp/尾斜杠/ipList/curl_opt。
+            index = int(apiIndex)
+            self.SetIndex(index, Setting.ProxyImgSelectIndex.value)
+            if self.proxyUrl:
+                # 反代线路沿用既有规则：URL 以 / 结尾（例如候选 6）；候选 1..4 在 selected=6 时回到干净 URL
+                if "?" not in self.url and not self.url.endswith("/"):
+                    self.url += "/"
+            else:
+                self.url = url
+            isDohIp = False
+            if self.isCdnIp:
+                self.ipList = self.GetProxyIpList()
+            else:
+                self.ipList = self.GetDohIpList()
+                isDohIp = bool(self.ipList)
+            self.SetCurlOpt(Setting.IsOpenHTTP3.value, Setting.EnableEch.value,
+                            QtOwner().echConfig, self.ipList, isDohIp=isDohIp)
         if "authorization" in self.headers:
             # self.headers["authorization"] = ""
             self.headers.pop("authorization")
+
+
+# R12：登录线路轻量健康探测（GET /login，不带账号/凭据，不参与 API 速度统计与自动 reset）
+class LoginRouteProbeReq(ServerReq):
+    def __init__(self, url=None, apiIndex=None):
+        if apiIndex is not None:
+            url = GlobalConfig.GetApiUrl2(int(apiIndex))
+        elif isinstance(url, int):
+            url = GlobalConfig.GetApiUrl2(int(url))
+        elif url is None:
+            url = GlobalConfig.GetApiUrl()
+        url = str(url).rstrip("/") + "/login"
+        super(self.__class__, self).__init__(url, None, "GET")
+        self.isParseRes = False
+        self.timeout = LOGIN_PROBE_TIMEOUT
+        for key in ("authorization", "Authorization"):
+            self.headers.pop(key, None)
+        # 必须在 super().__init__ 之后：让 SetIndex/GetDohIpList 等仍按正常 API 请求执行
+        self.isApi = False
 
 
 # 注册

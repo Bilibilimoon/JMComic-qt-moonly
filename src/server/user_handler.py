@@ -26,6 +26,19 @@ from .server import handler, Task, Server
 from curl_cffi import requests as requests2, CurlInfo
 
 
+def _GetTaskHttpStatus(task):
+    """R12：读取任务响应 HTTP 状态码（无响应/异常返回 0），供登录回退与探测判断。"""
+    try:
+        res = getattr(task, "res", None)
+        raw = getattr(res, "raw", None)
+        statusCode = getattr(raw, "status_code", None)
+        if statusCode is None:
+            statusCode = getattr(res, "code", 0)
+        return int(statusCode or 0)
+    except Exception:
+        return 0
+
+
 # R7：旧版版本检查处理器已彻底移除，仅保留 config.txt 接口配置拉取。
 @handler(req.CheckUpdateConfigReq)
 class CheckUpdateConfigHandler(object):
@@ -184,7 +197,7 @@ class ParseMsgHandler(object):
 @handler(req.LoginReq2)
 class LoginReq2Handler(object):
     def __call__(self, task: Task):
-        data = {"st": task.status}
+        data = {"st": task.status, "httpStatus": _GetTaskHttpStatus(task)}
         try:
             if task.status != Status.Ok:
                 return
@@ -226,6 +239,15 @@ class LoginReq2Handler(object):
 
             if task.backParam:
                 TaskBase.taskObj.taskBack.emit(task.backParam, pickle.dumps(data))
+
+
+@handler(req.LoginRouteProbeReq)
+class LoginRouteProbeHandler(object):
+    def __call__(self, task: Task):
+        # R12：只回传任务状态与 HTTP 状态码，不修改 task.status（4xx 也可达）
+        data = {"st": task.status, "httpStatus": _GetTaskHttpStatus(task)}
+        if task.bakParam:
+            TaskBase.taskObj.taskBack.emit(task.bakParam, pickle.dumps(data))
 
 
 # @handler(req.GetIndexInfoReq)

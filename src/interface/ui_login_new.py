@@ -993,6 +993,25 @@ class Ui_LoginNew(object):
 
         self.verticalLayout_10.addLayout(self.horizontalLayout_27)
 
+        self.line_12 = QFrame(self.scrollAreaWidgetContents_3)
+        self.line_12.setObjectName(u"line_12")
+        self.line_12.setFrameShape(QFrame.Shape.HLine)
+        self.line_12.setFrameShadow(QFrame.Shadow.Sunken)
+
+        self.verticalLayout_10.addWidget(self.line_12)
+
+        self.loginAutoFallbackBox = QCheckBox(self.scrollAreaWidgetContents_3)
+        self.loginAutoFallbackBox.setObjectName(u"loginAutoFallbackBox")
+        self.loginAutoFallbackBox.setChecked(True)
+
+        self.verticalLayout_10.addWidget(self.loginAutoFallbackBox)
+
+        self.loginRouteProbeBox = QCheckBox(self.scrollAreaWidgetContents_3)
+        self.loginRouteProbeBox.setObjectName(u"loginRouteProbeBox")
+        self.loginRouteProbeBox.setChecked(True)
+
+        self.verticalLayout_10.addWidget(self.loginRouteProbeBox)
+
         self.scrollArea_3.setWidget(self.scrollAreaWidgetContents_3)
 
         self.horizontalLayout_14.addWidget(self.scrollArea_3)
@@ -1061,6 +1080,8 @@ class Ui_LoginNew(object):
         QWidget.setTabOrder(self.verEdit, self.gender_Male)
         QWidget.setTabOrder(self.gender_Male, self.gender_Female)
         QWidget.setTabOrder(self.gender_Female, self.registerButton)
+        QWidget.setTabOrder(self.registerButton, self.loginAutoFallbackBox)
+        QWidget.setTabOrder(self.loginAutoFallbackBox, self.loginRouteProbeBox)
 
         self.retranslateUi(LoginNew)
 
@@ -1193,6 +1214,14 @@ class Ui_LoginNew(object):
         ___qtablewidgetitem4.setText(QCoreApplication.translate("LoginNew", u"\u901f\u5ea6", None));
         self.label_24.setText(QCoreApplication.translate("LoginNew", u"\u5206\u6d41\u8bbe\u7f6e\u8bf7\u770b\u8bf4\u660e\u83b7\u53d6", None))
         self.cdnLinkButton.setText(QCoreApplication.translate("LoginNew", u"\u8bf4\u660e", None))
+        self.loginAutoFallbackBox.setText(QCoreApplication.translate("LoginNew", u"\u767b\u5f55\u5931\u8d25\u65f6\u81ea\u52a8\u5207\u6362\u7ebf\u8def", None))
+#if QT_CONFIG(tooltip)
+        self.loginAutoFallbackBox.setToolTip(QCoreApplication.translate("LoginNew", u"\u767b\u5f55\u8bf7\u6c42\u8d85\u65f6/\u7f51\u7edc/HTTP \u5f02\u5e38\u65f6\u6309\u5185\u7f6e\u7ebf\u8def\u5217\u8868\u4f9d\u6b21\u5c1d\u8bd5\uff1b\u5bc6\u7801\u9519\u8bef\u7b49\u4e1a\u52a1\u5931\u8d25\u4e0d\u91cd\u8bd5\u3002", None))
+#endif // QT_CONFIG(tooltip)
+        self.loginRouteProbeBox.setText(QCoreApplication.translate("LoginNew", u"\u542f\u52a8\u65f6\u68c0\u6d4b\u767b\u5f55\u7ebf\u8def", None))
+#if QT_CONFIG(tooltip)
+        self.loginRouteProbeBox.setToolTip(QCoreApplication.translate("LoginNew", u"\u542f\u52a8\u65f6 GET \u5404\u5185\u7f6e\u7ebf\u8def /login\uff08\u4e0d\u5e26\u8d26\u53f7\uff09\uff0c\u82e5\u5f53\u524d\u5206\u6d411\u20134\u4e0d\u53ef\u8fbe\u5219\u5207\u5230\u7b2c\u4e00\u6761\u53ef\u8fbe\u7ebf\u8def\uff1b\u5173\u95ed\u5219\u4e0d\u505a\u63a2\u6d4b\u3002", None))
+#endif // QT_CONFIG(tooltip)
         self.tabWidget.setTabText(self.tabWidget.indexOf(self.tab_4), QCoreApplication.translate("LoginNew", u"\u5206\u6d41", None))
     # retranslateUi
 

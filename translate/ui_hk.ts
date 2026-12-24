@@ -9,124 +9,133 @@
         <translation>批次超分</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="22"/>
+        <location filename="../ui/ui_batch_sr.ui" line="59"/>
+        <source>参数设置</source>
+        <translation>參數設定</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_batch_sr.ui" line="77"/>
         <source>导入目录：</source>
         <translation>匯入目錄：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="32"/>
-        <location filename="../ui/ui_batch_sr.ui" line="53"/>
+        <location filename="../ui/ui_batch_sr.ui" line="84"/>
+        <source>请选择需要批量超分的图片目录</source>
+        <translation>請選擇需要批次超分的圖片目錄</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_batch_sr.ui" line="97"/>
+        <location filename="../ui/ui_batch_sr.ui" line="127"/>
         <source>选择</source>
         <translation>選擇</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="43"/>
+        <location filename="../ui/ui_batch_sr.ui" line="107"/>
         <source>导出目录：</source>
         <translation>匯出目錄：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="64"/>
-        <source>参数设置：</source>
-        <translation>參數設定：</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_batch_sr.ui" line="90"/>
+        <location filename="../ui/ui_batch_sr.ui" line="151"/>
         <source>模型：</source>
         <translation>模型：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="123"/>
-        <source>放大倍数:</source>
-        <translation>放大倍數：</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_batch_sr.ui" line="159"/>
+        <location filename="../ui/ui_batch_sr.ui" line="212"/>
         <source>转换格式：</source>
         <translation>轉換格式：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="200"/>
-        <source>成功/失败/总</source>
-        <translation>成功 / 失敗 / 總計</translation>
+        <location filename="../ui/ui_batch_sr.ui" line="114"/>
+        <source>请选择超分结果的导出目录</source>
+        <translation>請選擇超分結果的匯出目錄</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="221"/>
+        <location filename="../ui/ui_batch_sr.ui" line="174"/>
+        <source>放大倍数：</source>
+        <translation>放大倍數：</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_batch_sr.ui" line="232"/>
         <source>线程数：</source>
         <translation>線程數：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="232"/>
+        <location filename="../ui/ui_batch_sr.ui" line="249"/>
         <source>1</source>
         <translation>1</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="237"/>
+        <location filename="../ui/ui_batch_sr.ui" line="254"/>
         <source>2</source>
         <translation>2</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="242"/>
+        <location filename="../ui/ui_batch_sr.ui" line="259"/>
         <source>3</source>
         <translation>3</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="247"/>
+        <location filename="../ui/ui_batch_sr.ui" line="264"/>
         <source>4</source>
         <translation>4</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="252"/>
+        <location filename="../ui/ui_batch_sr.ui" line="269"/>
         <source>5</source>
         <translation>5</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="269"/>
+        <location filename="../ui/ui_batch_sr.ui" line="309"/>
+        <source>进度（成功 / 失败 / 总计）：</source>
+        <translation>進度（成功 / 失敗 / 總計）：</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_batch_sr.ui" line="319"/>
+        <source>0 / 0 / 0</source>
+        <translation>0 / 0 / 0</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_batch_sr.ui" line="355"/>
         <source>开始导入</source>
         <translation>開始匯入</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="272"/>
-        <location filename="../ui/ui_batch_sr.ui" line="304"/>
-        <source>Return</source>
-        <translation>Return</translation>
+        <location filename="../ui/ui_batch_sr.ui" line="400"/>
+        <source>ID</source>
+        <translation>ID</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="285"/>
+        <location filename="../ui/ui_batch_sr.ui" line="405"/>
+        <source>耗时</source>
+        <translation>耗時</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_batch_sr.ui" line="371"/>
         <source>开始转换</source>
         <translation>開始轉換</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="301"/>
+        <location filename="../ui/ui_batch_sr.ui" line="384"/>
         <source>取消</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="314"/>
-        <source>id</source>
-        <translation>ID</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_batch_sr.ui" line="319"/>
-        <source>时间</source>
-        <translation>時間</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_batch_sr.ui" line="324"/>
+        <location filename="../ui/ui_batch_sr.ui" line="410"/>
         <source>状态</source>
         <translation>狀態</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="329"/>
+        <location filename="../ui/ui_batch_sr.ui" line="415"/>
         <source>错误信息</source>
         <translation>錯誤訊息</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="334"/>
+        <location filename="../ui/ui_batch_sr.ui" line="420"/>
         <source>文件名</source>
         <translation>檔案名稱</translation>
     </message>
     <message>
-        <location filename="../ui/ui_batch_sr.ui" line="339"/>
+        <location filename="../ui/ui_batch_sr.ui" line="425"/>
         <source>文件路径</source>
         <translation>檔案路徑</translation>
     </message>
@@ -451,122 +460,187 @@
         <translation>下載</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="23"/>
-        <source>id</source>
+        <location filename="../ui/ui_download.ui" line="89"/>
+        <source>只看未完成/失败</source>
+        <translation>只看未完成/失敗</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="139"/>
+        <source>隐藏时间、章节、速度、耗时等次要列，并减小行高</source>
+        <translation>隱藏時間、章節、速度、耗時等次要列，並減小行高</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="142"/>
+        <source>紧凑模式</source>
+        <translation>緊湊模式</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="155"/>
+        <source>重试本次运行中导出失败的 EPUB 项目（覆盖重试）</source>
+        <translation>重試本次運行中匯出失敗的 EPUB 項目（重試時覆蓋）</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="158"/>
+        <source>重试失败项</source>
+        <translation>重試失敗項</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="284"/>
+        <source>为所有可导出章节补缺导出 EPUB：已有文件跳过、不覆盖（右键「导出 EPUB（每章）」可强制覆盖）</source>
+        <translation>為所有可匯出章節補齊缺少的 EPUB：已有檔案跳過、不覆蓋（右鍵「匯出 EPUB（每章）」可強制覆蓋）</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="287"/>
+        <source>全部导出 EPUB</source>
+        <translation>全部匯出 EPUB</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="300"/>
+        <source>取消所有排队中的 EPUB 导出；正在写入的章节在下一页前停止（不写半成品，旧 EPUB 保留）。暂停期间不自动导出；再次点「全部导出 EPUB」或右键「导出 EPUB（每章）」即恢复。</source>
+        <translation>取消所有排隊中的 EPUB 匯出；正在寫入的章節在下一頁前停止（不寫半成品，舊 EPUB 保留）。暫停期間不自動匯出；再次點「全部匯出 EPUB」或右鍵「匯出 EPUB（每章）」即恢復。</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="303"/>
+        <source>暂停导出 EPUB</source>
+        <translation>暫停匯出 EPUB</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="322"/>
+        <source>ID</source>
         <translation>ID</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="28"/>
+        <location filename="../ui/ui_download.ui" line="327"/>
         <source>时间</source>
         <translation>時間</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="33"/>
+        <location filename="../ui/ui_download.ui" line="332"/>
         <source>标题</source>
         <translation>標題</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="38"/>
+        <location filename="../ui/ui_download.ui" line="337"/>
         <source>下载进度</source>
         <translation>下載進度</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="43"/>
+        <location filename="../ui/ui_download.ui" line="342"/>
         <source>下载章节</source>
         <translation>下載章節</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="48"/>
+        <location filename="../ui/ui_download.ui" line="347"/>
         <source>下载速度</source>
         <translation>下載速度</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="53"/>
+        <location filename="../ui/ui_download.ui" line="352"/>
         <source>下载状态</source>
         <translation>下載狀態</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="58"/>
+        <location filename="../ui/ui_download.ui" line="357"/>
         <source>转换进度</source>
         <translation>轉換進度</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="63"/>
+        <location filename="../ui/ui_download.ui" line="362"/>
         <source>转换章节</source>
         <translation>轉換章節</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="68"/>
+        <location filename="../ui/ui_download.ui" line="367"/>
         <source>转换耗时</source>
         <translation>轉換耗時</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="73"/>
+        <location filename="../ui/ui_download.ui" line="372"/>
         <source>转换状态</source>
         <translation>轉換狀態</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="98"/>
+        <location filename="../ui/ui_download.ui" line="377"/>
+        <source>EPUB 进度</source>
+        <translation>EPUB 進度</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="382"/>
+        <source>EPUB 章节</source>
+        <translation>EPUB 章節</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="387"/>
+        <source>EPUB 耗时</source>
+        <translation>EPUB 耗時</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="392"/>
+        <source>EPUB 状态</source>
+        <translation>EPUB 狀態</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_download.ui" line="184"/>
         <source>失败后自动重试</source>
         <translation>失敗後自動重試</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="105"/>
+        <location filename="../ui/ui_download.ui" line="191"/>
         <source>超分跳过损坏</source>
         <translation>超分跳過損毀檔案</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="115"/>
+        <location filename="../ui/ui_download.ui" line="201"/>
         <source>下载自动进行超分</source>
         <translation>下載後自動超分</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="130"/>
+        <location filename="../ui/ui_download.ui" line="74"/>
         <source>全部</source>
         <translation>全部</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="135"/>
+        <location filename="../ui/ui_download.ui" line="79"/>
         <source>未完成</source>
         <translation>未完成</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="140"/>
+        <location filename="../ui/ui_download.ui" line="84"/>
         <source>已完成</source>
         <translation>已完成</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="148"/>
+        <location filename="../ui/ui_download.ui" line="97"/>
         <source>搜索标题或 ID…</source>
         <translation>搜尋標題或 ID…</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="175"/>
+        <location filename="../ui/ui_download.ui" line="113"/>
         <source>格式转换</source>
         <translation>格式轉換</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="182"/>
+        <location filename="../ui/ui_download.ui" line="126"/>
         <source>批量下载</source>
         <translation>批次下載</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="189"/>
+        <location filename="../ui/ui_download.ui" line="232"/>
         <source>全部开始</source>
         <translation>全部開始</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="196"/>
+        <location filename="../ui/ui_download.ui" line="245"/>
         <source>全部暂停</source>
         <translation>全部暫停</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="203"/>
+        <location filename="../ui/ui_download.ui" line="258"/>
         <source>开始转换</source>
         <translation>開始轉換</translation>
     </message>
     <message>
-        <location filename="../ui/ui_download.ui" line="210"/>
+        <location filename="../ui/ui_download.ui" line="271"/>
         <source>暂停转换</source>
         <translation>暫停轉換</translation>
     </message>
@@ -809,6 +883,24 @@
     </message>
 </context>
 <context>
+    <name>DownloadView</name>
+    <message>
+        <location filename="../src/view/download/download_view.py" line="995"/>
+        <source>已重试失败 EPUB：原图 {} 章、超分 {} 章</source>
+        <translation>已重試失敗 EPUB：原圖 {} 章、超分 {} 章</translation>
+    </message>
+    <message>
+        <location filename="../src/view/download/download_view.py" line="999"/>
+        <source>EPUB 正在导出中，请稍候</source>
+        <translation>EPUB 正在匯出中，請稍候</translation>
+    </message>
+    <message>
+        <location filename="../src/view/download/download_view.py" line="1002"/>
+        <source>没有需要重试的 EPUB 失败项</source>
+        <translation>沒有需要重試的 EPUB 失敗項</translation>
+    </message>
+</context>
+<context>
     <name>Exit</name>
     <message>
         <location filename="../ui/component/ui_exit.ui" line="14"/>
@@ -1026,74 +1118,54 @@
         <translation>v1.2.8</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="126"/>
-        <source>接受Beta版本更新</source>
-        <translation>接收Beta版本更新</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_help.ui" line="138"/>
+        <location filename="../ui/ui_help.ui" line="131"/>
         <source>上次更新时间：</source>
         <translation>上次更新時間：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="168"/>
+        <location filename="../ui/ui_help.ui" line="161"/>
         <source>版本号:</source>
         <translation>版本號：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="187"/>
+        <location filename="../ui/ui_help.ui" line="180"/>
         <source>打开日志目录</source>
         <translation>開啟日誌目錄</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="194"/>
-        <source>检测更新</source>
-        <translation>檢查更新</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_help.ui" line="206"/>
+        <location filename="../ui/ui_help.ui" line="192"/>
         <source>2021-11-27</source>
         <translation>2021-11-27</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="224"/>
+        <location filename="../ui/ui_help.ui" line="210"/>
         <source>图片超分版本:</source>
         <translation>圖片超分版本：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="242"/>
+        <location filename="../ui/ui_help.ui" line="228"/>
         <source>日志:</source>
         <translation>日誌：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="254"/>
+        <location filename="../ui/ui_help.ui" line="240"/>
         <source>v1.0.8</source>
         <translation>v1.0.8</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="261"/>
+        <location filename="../ui/ui_help.ui" line="247"/>
         <source>打开控制台</source>
         <translation>開啟控制台</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="273"/>
+        <location filename="../ui/ui_help.ui" line="259"/>
         <source>配置版本</source>
         <translation>設定版本</translation>
     </message>
     <message>
-        <location filename="../ui/ui_help.ui" line="280"/>
+        <location filename="../ui/ui_help.ui" line="266"/>
         <source>更新配置</source>
         <translation>更新設定</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_help.ui" line="298"/>
-        <source>新版本：</source>
-        <translation>新版本：</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_help.ui" line="312"/>
-        <source>前往更新</source>
-        <translation>前往更新</translation>
     </message>
 </context>
 <context>
@@ -1256,62 +1328,67 @@
         <translation>本地漫畫</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="72"/>
+        <location filename="../ui/ui_local.ui" line="93"/>
+        <source>搜索本地漫画标题...</source>
+        <translation>搜尋本地漫畫標題...</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_local.ui" line="109"/>
         <source>批量删除</source>
         <translation>批次刪除</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="85"/>
+        <location filename="../ui/ui_local.ui" line="125"/>
         <source>导入</source>
         <translation>匯入</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="115"/>
+        <location filename="../ui/ui_local.ui" line="199"/>
         <source>上次阅读时间</source>
         <translation>上次閱讀時間</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="120"/>
+        <location filename="../ui/ui_local.ui" line="204"/>
         <source>添加时间</source>
         <translation>新增時間</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="125"/>
+        <location filename="../ui/ui_local.ui" line="209"/>
         <source>名称</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="137"/>
+        <location filename="../ui/ui_local.ui" line="227"/>
         <source>降序</source>
         <translation>降冪</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="142"/>
+        <location filename="../ui/ui_local.ui" line="232"/>
         <source>升序</source>
         <translation>升冪</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="176"/>
+        <location filename="../ui/ui_local.ui" line="266"/>
         <source>收藏数：</source>
         <translation>收藏數：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="183"/>
+        <location filename="../ui/ui_local.ui" line="276"/>
         <source>页</source>
         <translation>頁</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="233"/>
+        <location filename="../ui/ui_local.ui" line="305"/>
         <source>跳转</source>
         <translation>跳轉</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="236"/>
+        <location filename="../ui/ui_local.ui" line="308"/>
         <source>Return</source>
         <translation>Return</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local.ui" line="250"/>
+        <location filename="../ui/ui_local.ui" line="86"/>
         <source>搜索：</source>
         <translation>搜尋：</translation>
     </message>
@@ -1396,57 +1473,62 @@
         <translation>本地收藏</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="23"/>
+        <location filename="../ui/ui_local_favorite.ui" line="65"/>
         <source>搜索：</source>
         <translation>搜尋：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="67"/>
+        <location filename="../ui/ui_local_favorite.ui" line="82"/>
+        <source>搜索本地收藏标题或 ID…</source>
+        <translation>搜尋本地收藏標題或 ID…</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_local_favorite.ui" line="168"/>
         <source>更新时间</source>
         <translation>更新時間</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="72"/>
+        <location filename="../ui/ui_local_favorite.ui" line="173"/>
         <source>收藏时间</source>
         <translation>收藏時間</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="84"/>
+        <location filename="../ui/ui_local_favorite.ui" line="191"/>
         <source>降序</source>
         <translation>降冪</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="89"/>
+        <location filename="../ui/ui_local_favorite.ui" line="196"/>
         <source>升序</source>
         <translation>升冪</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="110"/>
+        <location filename="../ui/ui_local_favorite.ui" line="98"/>
         <source>从收藏导入</source>
         <translation>從收藏匯入</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="117"/>
+        <location filename="../ui/ui_local_favorite.ui" line="114"/>
         <source>获取更新</source>
         <translation>檢查更新</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="144"/>
+        <location filename="../ui/ui_local_favorite.ui" line="240"/>
         <source>收藏数：</source>
         <translation>收藏數：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="151"/>
+        <location filename="../ui/ui_local_favorite.ui" line="250"/>
         <source>页</source>
         <translation>頁</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="201"/>
+        <location filename="../ui/ui_local_favorite.ui" line="279"/>
         <source>跳转</source>
         <translation>跳轉</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_favorite.ui" line="204"/>
+        <location filename="../ui/ui_local_favorite.ui" line="282"/>
         <source>Return</source>
         <translation>Return</translation>
     </message>
@@ -1487,32 +1569,32 @@
         <translation>本地紀錄</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_history.ui" line="23"/>
+        <location filename="../ui/ui_local_history.ui" line="65"/>
         <source>搜索：</source>
         <translation>搜尋：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_history.ui" line="30"/>
-        <source>输入标题或ID搜索</source>
-        <translation>輸入標題或ID搜尋</translation>
+        <location filename="../ui/ui_local_history.ui" line="72"/>
+        <source>输入观看记录标题或 ID 搜索…</source>
+        <translation>輸入觀看記錄標題或 ID 搜尋…</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_history.ui" line="68"/>
+        <location filename="../ui/ui_local_history.ui" line="145"/>
         <source>记录数：</source>
         <translation>紀錄數：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_history.ui" line="75"/>
+        <location filename="../ui/ui_local_history.ui" line="155"/>
         <source>页</source>
         <translation>頁</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_history.ui" line="125"/>
+        <location filename="../ui/ui_local_history.ui" line="184"/>
         <source>跳转</source>
         <translation>跳轉</translation>
     </message>
     <message>
-        <location filename="../ui/ui_local_history.ui" line="128"/>
+        <location filename="../ui/ui_local_history.ui" line="187"/>
         <source>Return</source>
         <translation>Return</translation>
     </message>
@@ -1709,7 +1791,7 @@
         <translation>使用系統代理</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="829"/>
+        <location filename="../ui/ui_login_new.ui" line="826"/>
         <source>未检测到系统代理</source>
         <translation>未偵測到系統代理</translation>
     </message>
@@ -1763,78 +1845,78 @@
     </message>
     <message>
         <location filename="../ui/ui_login_new.ui" line="1008"/>
-        <source>分流使用DOH查询IP</source>
-        <translation>分流使用DoH查詢IP</translation>
+        <source>分流使用DOH查询DNS</source>
+        <translation>分流使用DoH查詢DNS</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1011"/>
+        <location filename="../ui/ui_login_new.ui" line="1022"/>
         <source>DOH地址：</source>
         <translation>DoH位址：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1040"/>
+        <location filename="../ui/ui_login_new.ui" line="1051"/>
         <source>测速</source>
         <translation>測速</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1056"/>
+        <location filename="../ui/ui_login_new.ui" line="1067"/>
         <source>延迟</source>
         <translation>延遲</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1066"/>
-        <location filename="../ui/ui_login_new.ui" line="1455"/>
+        <location filename="../ui/ui_login_new.ui" line="1077"/>
+        <location filename="../ui/ui_login_new.ui" line="1466"/>
         <source>速度</source>
         <translation>速度</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1076"/>
-        <location filename="../ui/ui_login_new.ui" line="1237"/>
+        <location filename="../ui/ui_login_new.ui" line="1087"/>
+        <location filename="../ui/ui_login_new.ui" line="1248"/>
         <source>分流3</source>
         <translation>分流3</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1103"/>
-        <location filename="../ui/ui_login_new.ui" line="1136"/>
+        <location filename="../ui/ui_login_new.ui" line="1114"/>
+        <location filename="../ui/ui_login_new.ui" line="1147"/>
         <source>分流4</source>
         <translation>分流4</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1113"/>
-        <location filename="../ui/ui_login_new.ui" line="1146"/>
+        <location filename="../ui/ui_login_new.ui" line="1124"/>
+        <location filename="../ui/ui_login_new.ui" line="1157"/>
         <source>US反代分流</source>
         <translation>US反代分流</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1123"/>
-        <location filename="../ui/ui_login_new.ui" line="1179"/>
+        <location filename="../ui/ui_login_new.ui" line="1134"/>
+        <location filename="../ui/ui_login_new.ui" line="1190"/>
         <source>分流2</source>
         <translation>分流2</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1156"/>
-        <location filename="../ui/ui_login_new.ui" line="1217"/>
+        <location filename="../ui/ui_login_new.ui" line="1167"/>
+        <location filename="../ui/ui_login_new.ui" line="1228"/>
         <source>分流1</source>
         <translation>分流1</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1169"/>
+        <location filename="../ui/ui_login_new.ui" line="1180"/>
         <source>Api分流</source>
         <translation>API分流</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1247"/>
+        <location filename="../ui/ui_login_new.ui" line="1258"/>
         <source>图片分流</source>
         <translation>圖片分流</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1303"/>
-        <location filename="../ui/ui_login_new.ui" line="1313"/>
+        <location filename="../ui/ui_login_new.ui" line="1314"/>
+        <location filename="../ui/ui_login_new.ui" line="1324"/>
         <source>IP分流</source>
         <translation>IP分流</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1325"/>
+        <location filename="../ui/ui_login_new.ui" line="1336"/>
         <source>测试IP分流</source>
         <translation>測試IP分流</translation>
     </message>
@@ -1844,44 +1926,73 @@
         <translation>*使用代理時IP分流不會生效，建議開啟ECH功能，最多可選擇2個IP</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1358"/>
+        <location filename="../ui/ui_login_new.ui" line="1369"/>
         <source>自定义获取ProxyIP地区：</source>
         <translation>自訂取得ProxyIP地區：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1405"/>
+        <location filename="../ui/ui_login_new.ui" line="1416"/>
         <source>自定义IP列表（逗号分割）：</source>
         <translation>自訂IP清單（逗號分隔）：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1435"/>
+        <location filename="../ui/ui_login_new.ui" line="1446"/>
         <source>名称</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1440"/>
+        <location filename="../ui/ui_login_new.ui" line="1451"/>
         <source>IP</source>
         <translation>IP</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1445"/>
+        <location filename="../ui/ui_login_new.ui" line="1456"/>
         <source>地区</source>
         <translation>地區</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1450"/>
+        <location filename="../ui/ui_login_new.ui" line="1461"/>
         <source>ISP</source>
         <translation>ISP</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1465"/>
+        <location filename="../ui/ui_login_new.ui" line="1476"/>
         <source>分流设置请看说明获取</source>
         <translation>分流設定請參閱說明</translation>
     </message>
     <message>
-        <location filename="../ui/ui_login_new.ui" line="1472"/>
+        <location filename="../ui/ui_login_new.ui" line="1483"/>
         <source>说明</source>
         <translation>說明</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1499"/>
+        <source>登录失败时自动切换线路</source>
+        <translation>登入失敗時自動切換線路</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1502"/>
+        <source>登录请求超时/网络/HTTP 异常时按内置线路列表依次尝试；密码错误等业务失败不重试。</source>
+        <translation>登入請求逾時/網絡/HTTP 異常時按內置線路列表依次嘗試；密碼錯誤等業務失敗不重試。</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1512"/>
+        <source>启动时检测登录线路</source>
+        <translation>啟動時偵測登入線路</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1515"/>
+        <source>启动时 GET 各内置线路 /login（不带账号），若当前分流1–4不可达则切到第一条可达线路；关闭则不做探测。</source>
+        <translation>啟動時 GET 各內置線路 /login（不帶帳號），若當前分流1–4不可達則切到第一條可達線路；關閉則不做探測。</translation>
+    </message>
+</context>
+<context>
+    <name>LoginNewWidget</name>
+    <message>
+        <location filename="../src/view/user/login_new_widget.py" line="179"/>
+        <location filename="../src/view/user/login_new_view.py" line="147"/>
+        <source>已自动切换至{}</source>
+        <translation>已自動切換至{}</translation>
     </message>
 </context>
 <context>
@@ -2362,210 +2473,210 @@
         <translation>工具</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="83"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="119"/>
         <source>图片信息</source>
         <translation>圖片資訊</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="107"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="137"/>
         <source>位置：</source>
         <translation>位置：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="114"/>
-        <location filename="../ui/component/ui_read_tool.ui" line="333"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="206"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="511"/>
         <source>状态：</source>
         <translation>狀態：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="121"/>
-        <location filename="../ui/component/ui_read_tool.ui" line="208"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="183"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="471"/>
         <source>大小：</source>
         <translation>大小：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="137"/>
-        <location filename="../ui/component/ui_read_tool.ui" line="326"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="160"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="451"/>
         <source>分辨率：</source>
         <translation>解像度：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="196"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="260"/>
         <source>Waifu2x参数</source>
         <translation>Waifu2x參數</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="215"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="428"/>
         <source>转换模式：</source>
         <translation>轉換模式：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="242"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="317"/>
         <source>本张图开启Waifu2x (F2)</source>
         <translation>此圖開啟Waifu2x (F2)</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="249"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="283"/>
         <source>修改参数</source>
         <translation>修改參數</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="272"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="401"/>
         <source>模型：</source>
         <translation>模型：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="282"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="307"/>
         <source>自动Waifu2x</source>
         <translation>自動Waifu2x</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="294"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="290"/>
         <source>保存</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="309"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="441"/>
         <source>GPU</source>
         <translation>GPU</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="319"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="361"/>
         <source>放大倍数：</source>
         <translation>放大倍數：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="342"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="376"/>
         <source>2</source>
         <translation>2</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="377"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="491"/>
         <source>耗时：</source>
         <translation>耗時：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="384"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="339"/>
         <source>优先使用下载转换好的</source>
         <translation>優先使用已下載轉換的圖片</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="414"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="557"/>
         <source>翻页设置</source>
         <translation>翻頁設定</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="435"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="575"/>
         <source>翻页模式：</source>
         <translation>翻頁模式：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="446"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="592"/>
         <source>上下滚动</source>
         <translation>上下捲動</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="451"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="597"/>
         <source>默认</source>
         <translation>預設</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="456"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="602"/>
         <source>左右双页</source>
         <translation>左右雙頁</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="461"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="607"/>
         <source>右左双页</source>
         <translation>右左雙頁</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="466"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="612"/>
         <source>左右滚动</source>
         <translation>左右捲動</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="471"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="617"/>
         <source>右左滚动</source>
         <translation>右左捲動</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="476"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="622"/>
         <source>等宽模式</source>
         <translation>等寬模式</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="488"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="630"/>
         <source>缩放（120%）</source>
         <translation>縮放（120%）</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="521"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="666"/>
         <source>启用翻页动画</source>
         <translation>啟用翻頁動畫</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="531"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="676"/>
         <source>切换双页对齐</source>
         <translation>切換雙頁對齊</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="550"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="729"/>
         <source>自动滚动/翻页</source>
         <translation>自動捲動/翻頁</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="562"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="747"/>
         <source>手动滚动（像素）：</source>
         <translation>手動捲動（像素）：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="592"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="776"/>
         <source>自动滚动（像素）：</source>
         <translation>自動捲動（像素）：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="622"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="805"/>
         <source>翻页速度（秒）：</source>
         <translation>翻頁間隔（秒）：</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="651"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="698"/>
         <source>打开OpenGL加速</source>
         <translation>開啟OpenGL加速</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="658"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="957"/>
         <source>隐藏</source>
         <translation>隱藏</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="665"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="970"/>
         <source>全屏</source>
         <translation>全螢幕</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="684"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="983"/>
         <source>返回</source>
         <translation>返回</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="703"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="924"/>
         <source>上一章</source>
         <translation>上一章</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="710"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="937"/>
         <source>下一章</source>
         <translation>下一章</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="740"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="891"/>
         <source>上一页</source>
         <translation>上一頁</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_read_tool.ui" line="759"/>
+        <location filename="../ui/component/ui_read_tool.ui" line="904"/>
         <source>下一页</source>
         <translation>下一頁</translation>
     </message>
@@ -2574,162 +2685,162 @@
     <name>Search</name>
     <message>
         <location filename="../ui/ui_search.ui" line="20"/>
-        <location filename="../ui/ui_search.ui" line="122"/>
+        <location filename="../ui/ui_search.ui" line="158"/>
         <source>搜索</source>
         <translation>搜尋</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="68"/>
+        <location filename="../ui/ui_search.ui" line="92"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜寻的最佳姿势?&lt;/p&gt;&lt;p&gt;【包含搜寻】&lt;/p&gt;&lt;p&gt;搜寻全彩[空格][+]人妻,仅显示全彩且是人妻的本本&lt;/p&gt;&lt;p&gt;范例:全彩 +人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【排除搜寻】&lt;/p&gt;&lt;p&gt;搜寻全彩[空格][]人妻,显示全彩并排除人妻的本本&lt;/p&gt;&lt;p&gt;范例:全彩 -人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【我都要搜寻】&lt;/p&gt;&lt;p&gt;搜寻全彩[空格]人妻,会显示所有包含全彩及人妻的本本&lt;/p&gt;&lt;p&gt;范例:全彩 人妻&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜尋技巧說明：&lt;/p&gt;&lt;p&gt;【包含搜尋】&lt;/p&gt;&lt;p&gt;輸入「全彩[空格][+]人妻」，僅顯示同時包含全彩與人妻的本子&lt;/p&gt;&lt;p&gt;範例：全彩 +人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【排除搜尋】&lt;/p&gt;&lt;p&gt;輸入「全彩[空格][-]人妻」，顯示全彩並排除人妻的本子&lt;/p&gt;&lt;p&gt;範例：全彩 -人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【聯集搜尋】&lt;/p&gt;&lt;p&gt;輸入「全彩[空格]人妻」，顯示所有包含全彩或人妻的本子&lt;/p&gt;&lt;p&gt;範例：全彩 人妻&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="71"/>
+        <location filename="../ui/ui_search.ui" line="95"/>
         <source>搜索：</source>
         <translation>搜尋：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="90"/>
+        <location filename="../ui/ui_search.ui" line="120"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜寻的最佳姿势?&lt;/p&gt;&lt;p&gt;【精确搜索】&lt;/p&gt;&lt;p&gt;jm+号码&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【包含搜寻】&lt;/p&gt;&lt;p&gt;搜寻全彩[空格][+]人妻,仅显示全彩且是人妻的本本&lt;/p&gt;&lt;p&gt;范例:全彩 +人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【排除搜寻】&lt;/p&gt;&lt;p&gt;搜寻全彩[空格][]人妻,显示全彩并排除人妻的本本&lt;/p&gt;&lt;p&gt;范例:全彩 -人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【我都要搜寻】&lt;/p&gt;&lt;p&gt;搜寻全彩[空格]人妻,会显示所有包含全彩及人妻的本本&lt;/p&gt;&lt;p&gt;范例:全彩 人妻&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;搜尋技巧說明：&lt;/p&gt;&lt;p&gt;【精確搜尋】&lt;/p&gt;&lt;p&gt;jm+號碼&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【包含搜尋】&lt;/p&gt;&lt;p&gt;輸入「全彩[空格][+]人妻」，僅顯示同時包含全彩與人妻的本子&lt;/p&gt;&lt;p&gt;範例：全彩 +人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【排除搜尋】&lt;/p&gt;&lt;p&gt;輸入「全彩[空格][-]人妻」，顯示全彩並排除人妻的本子&lt;/p&gt;&lt;p&gt;範例：全彩 -人妻&lt;br/&gt;&lt;/p&gt;&lt;p&gt;【聯集搜尋】&lt;/p&gt;&lt;p&gt;輸入「全彩[空格]人妻」，顯示所有包含全彩或人妻的本子&lt;/p&gt;&lt;p&gt;範例：全彩 人妻&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="96"/>
+        <location filename="../ui/ui_search.ui" line="126"/>
         <source>?</source>
         <translation>?</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="112"/>
+        <location filename="../ui/ui_search.ui" line="142"/>
         <source>输入关键词或 JM 编号搜索…</source>
         <translation>輸入關鍵字或 JM 編號搜尋…</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="142"/>
+        <location filename="../ui/ui_search.ui" line="175"/>
         <source>高级搜索：</source>
         <translation>進階搜尋：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="150"/>
+        <location filename="../ui/ui_search.ui" line="189"/>
         <source>站内搜索</source>
         <translation>站內搜尋</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="155"/>
+        <location filename="../ui/ui_search.ui" line="194"/>
         <source>作品</source>
         <translation>作品</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="160"/>
+        <location filename="../ui/ui_search.ui" line="199"/>
         <source>作者</source>
         <translation>作者</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="165"/>
+        <location filename="../ui/ui_search.ui" line="204"/>
         <source>标签</source>
         <translation>標籤</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="170"/>
+        <location filename="../ui/ui_search.ui" line="209"/>
         <source>登场人物</source>
         <translation>登場人物</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="179"/>
+        <location filename="../ui/ui_search.ui" line="224"/>
         <source>全部年份</source>
         <translation>全部年份</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="188"/>
+        <location filename="../ui/ui_search.ui" line="239"/>
         <source>全部月份</source>
         <translation>全部月份</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="193"/>
+        <location filename="../ui/ui_search.ui" line="244"/>
         <source>1</source>
         <translation>1</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="198"/>
+        <location filename="../ui/ui_search.ui" line="249"/>
         <source>2</source>
         <translation>2</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="203"/>
+        <location filename="../ui/ui_search.ui" line="254"/>
         <source>3</source>
         <translation>3</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="208"/>
+        <location filename="../ui/ui_search.ui" line="259"/>
         <source>4</source>
         <translation>4</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="213"/>
+        <location filename="../ui/ui_search.ui" line="264"/>
         <source>5</source>
         <translation>5</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="218"/>
+        <location filename="../ui/ui_search.ui" line="269"/>
         <source>6</source>
         <translation>6</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="223"/>
+        <location filename="../ui/ui_search.ui" line="274"/>
         <source>7</source>
         <translation>7</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="228"/>
+        <location filename="../ui/ui_search.ui" line="279"/>
         <source>8</source>
         <translation>8</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="233"/>
+        <location filename="../ui/ui_search.ui" line="284"/>
         <source>9</source>
         <translation>9</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="238"/>
+        <location filename="../ui/ui_search.ui" line="289"/>
         <source>10</source>
         <translation>10</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="243"/>
+        <location filename="../ui/ui_search.ui" line="294"/>
         <source>11</source>
         <translation>11</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="248"/>
+        <location filename="../ui/ui_search.ui" line="299"/>
         <source>12</source>
         <translation>12</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="286"/>
+        <location filename="../ui/ui_search.ui" line="349"/>
         <source>最新</source>
         <translation>最新</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="291"/>
+        <location filename="../ui/ui_search.ui" line="354"/>
         <source>最多点击</source>
         <translation>最多點擊</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="296"/>
+        <location filename="../ui/ui_search.ui" line="359"/>
         <source>最多图片</source>
         <translation>最多圖片</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="301"/>
+        <location filename="../ui/ui_search.ui" line="364"/>
         <source>最多爱心</source>
         <translation>最多愛心</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="334"/>
+        <location filename="../ui/ui_search.ui" line="388"/>
         <source>页：0/0</source>
         <translation>頁：0/0</translation>
     </message>
     <message>
-        <location filename="../ui/ui_search.ui" line="363"/>
+        <location filename="../ui/ui_search.ui" line="417"/>
         <source>跳转</source>
         <translation>跳轉</translation>
     </message>
@@ -2742,7 +2853,7 @@
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="29"/>
+        <location filename="../ui/ui_setting_new.ui" line="26"/>
         <source>你修改的部分设置，需要重启生效</source>
         <translation>部分修改的設定需要重新啟動才會生效</translation>
     </message>
@@ -2754,7 +2865,7 @@
     </message>
     <message>
         <location filename="../ui/ui_setting_new.ui" line="47"/>
-        <location filename="../ui/ui_setting_new.ui" line="1290"/>
+        <location filename="../ui/ui_setting_new.ui" line="1264"/>
         <source>代理</source>
         <translation>代理</translation>
     </message>
@@ -2765,676 +2876,666 @@
     </message>
     <message>
         <location filename="../ui/ui_setting_new.ui" line="61"/>
-        <location filename="../ui/ui_setting_new.ui" line="2351"/>
+        <location filename="../ui/ui_setting_new.ui" line="2325"/>
         <source>下载与缓存</source>
         <translation>下載與快取</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="135"/>
-        <source>更新：</source>
-        <translation>更新：</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_setting_new.ui" line="142"/>
-        <source>启动时检查更新</source>
-        <translation>啟動時檢查更新</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_setting_new.ui" line="172"/>
+        <location filename="../ui/ui_setting_new.ui" line="133"/>
         <source>触控（重启生效）（如果出现点击图片位置错乱，请使用100%缩放）：</source>
         <translation>觸控（重啟生效）（若點擊圖片位置偏移，請使用100%縮放）：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="179"/>
+        <location filename="../ui/ui_setting_new.ui" line="140"/>
         <source>启用触控优化</source>
         <translation>啟用觸控最佳化</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="211"/>
+        <location filename="../ui/ui_setting_new.ui" line="172"/>
         <source>主题：</source>
         <translation>主題：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="218"/>
+        <location filename="../ui/ui_setting_new.ui" line="179"/>
         <source>跟随系统</source>
         <translation>跟隨系統</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="231"/>
+        <location filename="../ui/ui_setting_new.ui" line="192"/>
         <source>白</source>
         <translation>淺色</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="241"/>
+        <location filename="../ui/ui_setting_new.ui" line="202"/>
         <source>黑</source>
         <translation>深色</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="262"/>
+        <location filename="../ui/ui_setting_new.ui" line="223"/>
         <source>颜色</source>
         <translation>配色</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="272"/>
+        <location filename="../ui/ui_setting_new.ui" line="233"/>
         <source>橙色</source>
         <translation>橙色</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="277"/>
+        <location filename="../ui/ui_setting_new.ui" line="238"/>
         <source>粉色</source>
         <translation>粉色</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="319"/>
+        <location filename="../ui/ui_setting_new.ui" line="280"/>
         <source>语言：</source>
         <translation>語言：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="326"/>
+        <location filename="../ui/ui_setting_new.ui" line="287"/>
         <source>根据系统</source>
         <translation>跟隨系統</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="339"/>
+        <location filename="../ui/ui_setting_new.ui" line="300"/>
         <source>简体中文</source>
         <translation>简体中文</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="349"/>
+        <location filename="../ui/ui_setting_new.ui" line="310"/>
         <source>繁體中文</source>
         <translation>繁體中文</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="359"/>
+        <location filename="../ui/ui_setting_new.ui" line="320"/>
         <source>English</source>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="386"/>
+        <location filename="../ui/ui_setting_new.ui" line="347"/>
         <source>字体（重启生效）：</source>
         <translation>字型（重啟生效）：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="395"/>
+        <location filename="../ui/ui_setting_new.ui" line="356"/>
         <source>字体选择：</source>
         <translation>字型選擇：</translation>
     </message>
     <message>
+        <location filename="../ui/ui_setting_new.ui" line="370"/>
         <location filename="../ui/ui_setting_new.ui" line="409"/>
-        <location filename="../ui/ui_setting_new.ui" line="448"/>
-        <location filename="../ui/ui_setting_new.ui" line="542"/>
+        <location filename="../ui/ui_setting_new.ui" line="503"/>
         <source>默认</source>
         <translation>預設</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="434"/>
+        <location filename="../ui/ui_setting_new.ui" line="395"/>
         <source>字体大小：</source>
         <translation>字型大小：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="453"/>
+        <location filename="../ui/ui_setting_new.ui" line="414"/>
         <source>9</source>
         <translation>9</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="458"/>
+        <location filename="../ui/ui_setting_new.ui" line="419"/>
         <source>12</source>
         <translation>12</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="463"/>
+        <location filename="../ui/ui_setting_new.ui" line="424"/>
         <source>14</source>
         <translation>14</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="468"/>
+        <location filename="../ui/ui_setting_new.ui" line="429"/>
         <source>16</source>
         <translation>16</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="473"/>
+        <location filename="../ui/ui_setting_new.ui" line="434"/>
         <source>18</source>
         <translation>18</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="478"/>
+        <location filename="../ui/ui_setting_new.ui" line="439"/>
         <source>20</source>
         <translation>20</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="483"/>
+        <location filename="../ui/ui_setting_new.ui" line="444"/>
         <source>22</source>
         <translation>22</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="488"/>
+        <location filename="../ui/ui_setting_new.ui" line="449"/>
         <source>24</source>
         <translation>24</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="493"/>
+        <location filename="../ui/ui_setting_new.ui" line="454"/>
         <source>26</source>
         <translation>26</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="498"/>
+        <location filename="../ui/ui_setting_new.ui" line="459"/>
         <source>28</source>
         <translation>28</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="503"/>
+        <location filename="../ui/ui_setting_new.ui" line="464"/>
         <source>30</source>
         <translation>30</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="528"/>
+        <location filename="../ui/ui_setting_new.ui" line="489"/>
         <source>字体粗细：</source>
         <translation>字型粗細：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="547"/>
+        <location filename="../ui/ui_setting_new.ui" line="508"/>
         <source>高亮</source>
         <translation>細體</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="552"/>
+        <location filename="../ui/ui_setting_new.ui" line="513"/>
         <source>正常</source>
         <translation>正常</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="557"/>
+        <location filename="../ui/ui_setting_new.ui" line="518"/>
         <source>半粗体</source>
         <translation>半粗體</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="562"/>
+        <location filename="../ui/ui_setting_new.ui" line="523"/>
         <source>粗体</source>
         <translation>粗體</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="567"/>
+        <location filename="../ui/ui_setting_new.ui" line="528"/>
         <source>黑体</source>
         <translation>極粗體</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="609"/>
+        <location filename="../ui/ui_setting_new.ui" line="570"/>
         <source>界面缩放显示（需重启生效）：</source>
         <translation>介面縮放比例（需重啟生效）：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="616"/>
+        <location filename="../ui/ui_setting_new.ui" line="577"/>
         <source>是否使用自定义缩放比例</source>
         <translation>使用自訂縮放比例</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="631"/>
+        <location filename="../ui/ui_setting_new.ui" line="592"/>
         <source>缩放比例：</source>
         <translation>縮放比例：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="670"/>
+        <location filename="../ui/ui_setting_new.ui" line="644"/>
         <source>关闭设置</source>
         <translation>關閉行為</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="677"/>
+        <location filename="../ui/ui_setting_new.ui" line="651"/>
         <source>关闭后退出</source>
         <translation>關閉時退出程式</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="687"/>
+        <location filename="../ui/ui_setting_new.ui" line="661"/>
         <source>关闭后最小化到托盘</source>
         <translation>關閉時最小化至系統匣</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="717"/>
+        <location filename="../ui/ui_setting_new.ui" line="691"/>
         <source>封面显示大小（默认为100%）：</source>
         <translation>封面顯示大小（預設為100%）：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="769"/>
+        <location filename="../ui/ui_setting_new.ui" line="743"/>
         <source>分类封面大小：</source>
         <translation>分類封面大小：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="821"/>
+        <location filename="../ui/ui_setting_new.ui" line="795"/>
         <source>标题显示行数</source>
         <translation>標題顯示行數</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="831"/>
-        <location filename="../ui/ui_setting_new.ui" line="895"/>
+        <location filename="../ui/ui_setting_new.ui" line="805"/>
+        <location filename="../ui/ui_setting_new.ui" line="869"/>
         <source>不显示</source>
         <translation>不顯示</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="836"/>
+        <location filename="../ui/ui_setting_new.ui" line="810"/>
         <source>1行</source>
         <translation>1行</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="841"/>
+        <location filename="../ui/ui_setting_new.ui" line="815"/>
         <source>2行</source>
         <translation>2行</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="846"/>
+        <location filename="../ui/ui_setting_new.ui" line="820"/>
         <source>3行</source>
         <translation>3行</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="851"/>
+        <location filename="../ui/ui_setting_new.ui" line="825"/>
         <source>全部</source>
         <translation>全部</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="880"/>
+        <location filename="../ui/ui_setting_new.ui" line="854"/>
         <source>分类显示</source>
         <translation>分類顯示</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="890"/>
+        <location filename="../ui/ui_setting_new.ui" line="864"/>
         <source>显示</source>
         <translation>顯示</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="924"/>
+        <location filename="../ui/ui_setting_new.ui" line="898"/>
         <source>图片浏览设置</source>
         <translation>圖片瀏覽設定</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="931"/>
+        <location filename="../ui/ui_setting_new.ui" line="905"/>
         <source>开启OpenGL加速</source>
         <translation>開啟OpenGL加速</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="963"/>
+        <location filename="../ui/ui_setting_new.ui" line="937"/>
         <source>日志等级：</source>
         <translation>日誌等級：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="970"/>
+        <location filename="../ui/ui_setting_new.ui" line="944"/>
         <source>Warn</source>
         <translation>Warn</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="983"/>
+        <location filename="../ui/ui_setting_new.ui" line="957"/>
         <source>Info</source>
         <translation>Info</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="993"/>
+        <location filename="../ui/ui_setting_new.ui" line="967"/>
         <source>Debug</source>
         <translation>Debug</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1034"/>
+        <location filename="../ui/ui_setting_new.ui" line="1008"/>
         <source>图片预取</source>
         <translation>圖片預載</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1051"/>
+        <location filename="../ui/ui_setting_new.ui" line="1025"/>
         <source>预下载图片数量：</source>
         <translation>預先下載圖片數量：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1058"/>
-        <location filename="../ui/ui_setting_new.ui" line="1145"/>
+        <location filename="../ui/ui_setting_new.ui" line="1032"/>
+        <location filename="../ui/ui_setting_new.ui" line="1119"/>
         <source>前：</source>
         <translation>前：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1072"/>
-        <location filename="../ui/ui_setting_new.ui" line="1162"/>
+        <location filename="../ui/ui_setting_new.ui" line="1046"/>
+        <location filename="../ui/ui_setting_new.ui" line="1136"/>
         <source>-</source>
         <translation>-</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1079"/>
-        <location filename="../ui/ui_setting_new.ui" line="1169"/>
+        <location filename="../ui/ui_setting_new.ui" line="1053"/>
+        <location filename="../ui/ui_setting_new.ui" line="1143"/>
         <source>后：</source>
         <translation>後：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1105"/>
+        <location filename="../ui/ui_setting_new.ui" line="1079"/>
         <source>设置当前页之后预取的图片数量，下载并发数固定为5</source>
         <translation>設定目前頁面之後預載的圖片數量，同時下載數固定為5</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1111"/>
-        <location filename="../ui/ui_setting_new.ui" line="1195"/>
-        <location filename="../ui/ui_setting_new.ui" line="1241"/>
+        <location filename="../ui/ui_setting_new.ui" line="1082"/>
+        <location filename="../ui/ui_setting_new.ui" line="1166"/>
+        <location filename="../ui/ui_setting_new.ui" line="1212"/>
         <source>ⓘ</source>
         <translation>ⓘ</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1138"/>
+        <location filename="../ui/ui_setting_new.ui" line="1112"/>
         <source>滚动模式显示范围：</source>
         <translation>捲動模式顯示範圍：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1189"/>
+        <location filename="../ui/ui_setting_new.ui" line="1163"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;滚动模式下，显示的范围，需小于预下载数量，调大滚动时可减少加载图的闪烁&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;捲動模式下的顯示範圍，需小於預先下載數量；調大可在捲動時減少圖片載入閃爍&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1222"/>
+        <location filename="../ui/ui_setting_new.ui" line="1196"/>
         <source>预取当前章节剩余全部图片</source>
         <translation>預載本章節剩餘全部圖片</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1235"/>
+        <location filename="../ui/ui_setting_new.ui" line="1209"/>
         <source>忽略预取数量限制，预取当前页之后直到本章末尾的全部图片</source>
         <translation>忽略預載數量限制，預先下載目前頁面之後直到本章結尾的全部圖片</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1319"/>
+        <location filename="../ui/ui_setting_new.ui" line="1293"/>
         <source>Http代理：</source>
         <translation>HTTP代理：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1326"/>
+        <location filename="../ui/ui_setting_new.ui" line="1300"/>
         <source>无代理</source>
         <translation>無代理</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1344"/>
+        <location filename="../ui/ui_setting_new.ui" line="1318"/>
         <source>HTTP代理</source>
         <translation>HTTP代理</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1361"/>
-        <location filename="../ui/ui_setting_new.ui" line="1414"/>
+        <location filename="../ui/ui_setting_new.ui" line="1335"/>
+        <location filename="../ui/ui_setting_new.ui" line="1388"/>
         <source>代理地址</source>
         <translation>代理位址</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1397"/>
+        <location filename="../ui/ui_setting_new.ui" line="1371"/>
         <source>Sock5代理</source>
         <translation>SOCKS5代理</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1441"/>
+        <location filename="../ui/ui_setting_new.ui" line="1415"/>
         <source>使用系统代理</source>
         <translation>使用系統代理</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1455"/>
+        <location filename="../ui/ui_setting_new.ui" line="1429"/>
         <source>打开分流设置</source>
         <translation>開啟分流設定</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1502"/>
+        <location filename="../ui/ui_setting_new.ui" line="1476"/>
         <source>聊天室：</source>
         <translation>聊天室：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1509"/>
+        <location filename="../ui/ui_setting_new.ui" line="1483"/>
         <source>启用代理</source>
         <translation>啟用代理</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1557"/>
+        <location filename="../ui/ui_setting_new.ui" line="1531"/>
         <source>Waifu2x设置</source>
         <translation>Waifu2x設定</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1586"/>
+        <location filename="../ui/ui_setting_new.ui" line="1560"/>
         <source>CPU/GPU选择（需重启生效）</source>
         <translation>CPU/GPU選擇（需重啟生效）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1631"/>
+        <location filename="../ui/ui_setting_new.ui" line="1605"/>
         <source>使用CPU数量（CPU模式生效，需重启）</source>
         <translation>使用CPU核心數（僅CPU模式生效，需重啟）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1650"/>
-        <location filename="../ui/ui_setting_new.ui" line="1688"/>
-        <location filename="../ui/ui_setting_new.ui" line="1741"/>
+        <location filename="../ui/ui_setting_new.ui" line="1624"/>
+        <location filename="../ui/ui_setting_new.ui" line="1662"/>
+        <location filename="../ui/ui_setting_new.ui" line="1715"/>
         <source>Auto</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1678"/>
+        <location filename="../ui/ui_setting_new.ui" line="1652"/>
         <source>Tile大小，降低可减少显存占用（如出现部分图片无法转换可调低该值）</source>
         <translation>Tile大小，調低可減少顯示記憶體佔用（若部分圖片無法轉換請調低此值）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1693"/>
+        <location filename="../ui/ui_setting_new.ui" line="1667"/>
         <source>200</source>
         <translation>200</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1698"/>
+        <location filename="../ui/ui_setting_new.ui" line="1672"/>
         <source>100</source>
         <translation>100</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1703"/>
+        <location filename="../ui/ui_setting_new.ui" line="1677"/>
         <source>32</source>
         <translation>32</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1731"/>
+        <location filename="../ui/ui_setting_new.ui" line="1705"/>
         <source>线程数，过大可能超显存，配合调低tile设置（需重启生效）</source>
         <translation>線程數，過大可能超出顯示記憶體，建議配合調低Tile值（需重啟生效）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1746"/>
+        <location filename="../ui/ui_setting_new.ui" line="1720"/>
         <source>1</source>
         <translation>1</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1751"/>
+        <location filename="../ui/ui_setting_new.ui" line="1725"/>
         <source>2</source>
         <translation>2</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1756"/>
+        <location filename="../ui/ui_setting_new.ui" line="1730"/>
         <source>3</source>
         <translation>3</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1761"/>
+        <location filename="../ui/ui_setting_new.ui" line="1735"/>
         <source>4</source>
         <translation>4</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1766"/>
+        <location filename="../ui/ui_setting_new.ui" line="1740"/>
         <source>5</source>
         <translation>5</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1771"/>
+        <location filename="../ui/ui_setting_new.ui" line="1745"/>
         <source>6</source>
         <translation>6</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1776"/>
+        <location filename="../ui/ui_setting_new.ui" line="1750"/>
         <source>7</source>
         <translation>7</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1781"/>
+        <location filename="../ui/ui_setting_new.ui" line="1755"/>
         <source>8</source>
         <translation>8</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1829"/>
+        <location filename="../ui/ui_setting_new.ui" line="1803"/>
         <source>Waifu2x看图模式</source>
         <translation>Waifu2x看圖模式</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1836"/>
-        <location filename="../ui/ui_setting_new.ui" line="2026"/>
+        <location filename="../ui/ui_setting_new.ui" line="1810"/>
+        <location filename="../ui/ui_setting_new.ui" line="2000"/>
         <source>是否启用</source>
         <translation>啟用</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1843"/>
+        <location filename="../ui/ui_setting_new.ui" line="1817"/>
         <source>优先使用下载转换好的缓存</source>
         <translation>優先使用已下載轉換的快取</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1852"/>
+        <location filename="../ui/ui_setting_new.ui" line="1826"/>
         <source>为了保证速度，图片分辨率小于等于该值时才进行转换（默认4096P）</source>
         <translation>為確保速度，僅在圖片解像度小於或等於此值時才進行轉換（預設4096P）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1907"/>
-        <location filename="../ui/ui_setting_new.ui" line="2090"/>
-        <location filename="../ui/ui_setting_new.ui" line="2233"/>
+        <location filename="../ui/ui_setting_new.ui" line="1881"/>
+        <location filename="../ui/ui_setting_new.ui" line="2064"/>
+        <location filename="../ui/ui_setting_new.ui" line="2207"/>
         <source>模型</source>
         <translation>模型</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="1950"/>
-        <location filename="../ui/ui_setting_new.ui" line="2133"/>
-        <location filename="../ui/ui_setting_new.ui" line="2276"/>
+        <location filename="../ui/ui_setting_new.ui" line="1924"/>
+        <location filename="../ui/ui_setting_new.ui" line="2107"/>
+        <location filename="../ui/ui_setting_new.ui" line="2250"/>
         <source>放大倍数</source>
         <translation>放大倍數</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2019"/>
+        <location filename="../ui/ui_setting_new.ui" line="1993"/>
         <source>Waifu2x封面模式（开启后所有封面会经过Waifu2x处理）</source>
         <translation>Waifu2x封面模式（開啟後所有封面將經由Waifu2x處理）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2035"/>
+        <location filename="../ui/ui_setting_new.ui" line="2009"/>
         <source>为了保证速度，封面分辨率小于等于该值时才进行转换（默认400P）</source>
         <translation>為確保速度，僅在封面解像度小於或等於此值時才進行轉換（預設400P）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2202"/>
+        <location filename="../ui/ui_setting_new.ui" line="2176"/>
         <source>waifu2x下载模式（开启后下载完成会经过Waifu2x处理）</source>
         <translation>Waifu2x下載模式（開啟後下載完成將經由Waifu2x處理）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2209"/>
+        <location filename="../ui/ui_setting_new.ui" line="2183"/>
         <source>下载完后自动转换</source>
         <translation>下載完成後自動轉換</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2378"/>
+        <location filename="../ui/ui_setting_new.ui" line="2352"/>
         <source>保存路径格式设置（新下载的文件才能生效）</source>
         <translation>儲存路徑格式設定（僅對新下載的檔案生效）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2385"/>
+        <location filename="../ui/ui_setting_new.ui" line="2359"/>
         <source>作品名（默认）</source>
         <translation>作品名（預設）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2398"/>
+        <location filename="../ui/ui_setting_new.ui" line="2372"/>
         <source>[作者名]作品名</source>
         <translation>[作者名]作品名</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2408"/>
+        <location filename="../ui/ui_setting_new.ui" line="2382"/>
         <source>作者名单独目录（如无作者名将放入default目录）</source>
         <translation>作者名獨立目錄（若無作者名則放入default目錄）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2436"/>
+        <location filename="../ui/ui_setting_new.ui" line="2410"/>
         <source>JM图片解密进程数量（对应下载线程数量，需重启）</source>
         <translation>JM圖片解密處理程序數（對應下載線程數，需重啟）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2504"/>
+        <location filename="../ui/ui_setting_new.ui" line="2478"/>
         <source>下载和缓存路径（缓存文件需自己手动清除）</source>
         <translation>下載與快取路徑（快取檔案需自行手動清除）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2513"/>
+        <location filename="../ui/ui_setting_new.ui" line="2487"/>
         <source>内存缓存</source>
         <translation>記憶體快取</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2520"/>
-        <location filename="../ui/ui_setting_new.ui" line="2616"/>
+        <location filename="../ui/ui_setting_new.ui" line="2494"/>
+        <location filename="../ui/ui_setting_new.ui" line="2590"/>
         <source>当前</source>
         <translation>目前</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2527"/>
-        <location filename="../ui/ui_setting_new.ui" line="2623"/>
+        <location filename="../ui/ui_setting_new.ui" line="2501"/>
+        <location filename="../ui/ui_setting_new.ui" line="2597"/>
         <source>0</source>
         <translation>0</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2534"/>
-        <location filename="../ui/ui_setting_new.ui" line="2630"/>
+        <location filename="../ui/ui_setting_new.ui" line="2508"/>
+        <location filename="../ui/ui_setting_new.ui" line="2604"/>
         <source>MB，</source>
         <translation>MB，</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2541"/>
-        <location filename="../ui/ui_setting_new.ui" line="2637"/>
+        <location filename="../ui/ui_setting_new.ui" line="2515"/>
+        <location filename="../ui/ui_setting_new.ui" line="2611"/>
         <source>设置最大值(MB)：</source>
         <translation>設定最大值（MB）：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2578"/>
+        <location filename="../ui/ui_setting_new.ui" line="2552"/>
         <source>刷新磁盘缓存统计</source>
         <translation>重新整理磁碟快取統計</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2585"/>
+        <location filename="../ui/ui_setting_new.ui" line="2559"/>
         <source>(如果自行删除了缓存文件，或者修改了目录请点击刷新)</source>
         <translation>（若自行刪除了快取檔案或修改了目錄，請點擊重新整理）</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2609"/>
+        <location filename="../ui/ui_setting_new.ui" line="2583"/>
         <source>磁盘缓存</source>
         <translation>磁碟快取</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2657"/>
+        <location filename="../ui/ui_setting_new.ui" line="2631"/>
         <source>缓存天数：</source>
         <translation>快取天數：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2688"/>
+        <location filename="../ui/ui_setting_new.ui" line="2662"/>
         <source>设置目录</source>
         <translation>設定目錄</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2695"/>
+        <location filename="../ui/ui_setting_new.ui" line="2669"/>
         <source>设置日志目录</source>
         <translation>設定日誌目錄</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2725"/>
+        <location filename="../ui/ui_setting_new.ui" line="2699"/>
         <source>下载</source>
         <translation>下載</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2745"/>
-        <location filename="../ui/ui_setting_new.ui" line="2795"/>
-        <location filename="../ui/ui_setting_new.ui" line="2845"/>
-        <location filename="../ui/ui_setting_new.ui" line="2895"/>
-        <location filename="../ui/ui_setting_new.ui" line="2945"/>
+        <location filename="../ui/ui_setting_new.ui" line="2719"/>
+        <location filename="../ui/ui_setting_new.ui" line="2769"/>
+        <location filename="../ui/ui_setting_new.ui" line="2819"/>
+        <location filename="../ui/ui_setting_new.ui" line="2869"/>
+        <location filename="../ui/ui_setting_new.ui" line="2919"/>
         <source>打开目录</source>
         <translation>開啟目錄</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2775"/>
+        <location filename="../ui/ui_setting_new.ui" line="2749"/>
         <source>缓存</source>
         <translation>快取</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2825"/>
+        <location filename="../ui/ui_setting_new.ui" line="2799"/>
         <source>聊天缓存</source>
         <translation>聊天快取</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2875"/>
+        <location filename="../ui/ui_setting_new.ui" line="2849"/>
         <source>Waifu2x缓存</source>
         <translation>Waifu2x快取</translation>
     </message>
     <message>
-        <location filename="../ui/ui_setting_new.ui" line="2925"/>
+        <location filename="../ui/ui_setting_new.ui" line="2899"/>
         <source>日志</source>
         <translation>日誌</translation>
     </message>
@@ -3616,51 +3717,82 @@
     <name>SrSelect</name>
     <message>
         <location filename="../ui/component/ui_sr_select_widget.ui" line="20"/>
-        <source>Form</source>
-        <translation>Form</translation>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="44"/>
+        <source>选择超分模型</source>
+        <translation>選擇超分模型</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="26"/>
-        <source>支持Waifu2x、Real-CUGAN、Real-ESRGAN（不支持CPU）</source>
-        <translation>支援Waifu2x、Real-CUGAN、Real-ESRGAN（不支援CPU）</translation>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="59"/>
+        <source>支持 Waifu2x、Real-CUGAN、Real-ESRGAN（不支持 CPU）</source>
+        <translation>支援 Waifu2x、Real-CUGAN、Real-ESRGAN（不支援 CPU）</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="33"/>
-        <source>UP2X：采样倍率(建议选2X)，DENOISE：降噪等级(建议选最高),</source>
-        <translation>UP2X：取樣倍率（建議選2X），DENOISE：降噪等級（建議選最高）</translation>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="72"/>
+        <source>UP2X：采样倍率（建议选 2X），DENOISE：降噪等级（建议选最高）</source>
+        <translation>UP2X：採樣倍率（建議選 2X），DENOISE：降噪等級（建議選最高）</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="86"/>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="89"/>
+        <source>搜索模型名、算法或描述...</source>
+        <translation>搜尋模型名稱、演算法或描述...</translation>
+    </message>
+    <message>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="106"/>
+        <source>全部算法</source>
+        <translation>全部演算法</translation>
+    </message>
+    <message>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="111"/>
+        <source>Waifu2x</source>
+        <translation>Waifu2x</translation>
+    </message>
+    <message>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="116"/>
+        <source>Real-CUGAN</source>
+        <translation>Real-CUGAN</translation>
+    </message>
+    <message>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="121"/>
+        <source>Real-ESRGAN</source>
+        <translation>Real-ESRGAN</translation>
+    </message>
+    <message>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="171"/>
         <source>模型名</source>
         <translation>模型名稱</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="91"/>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="176"/>
         <source>算法</source>
         <translation>演算法</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="96"/>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="181"/>
         <source>耗时</source>
         <translation>耗時</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="101"/>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="186"/>
         <source>描述</source>
         <translation>描述</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="120"/>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="202"/>
+        <source>提示：双击行可直接确认选择</source>
+        <translation>提示：雙擊行可直接確認選擇</translation>
+    </message>
+    <message>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="241"/>
         <source>确定</source>
         <translation>確定</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="123"/>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="244"/>
         <source>Return</source>
         <translation>Return</translation>
     </message>
     <message>
-        <location filename="../ui/component/ui_sr_select_widget.ui" line="136"/>
+        <location filename="../ui/component/ui_sr_select_widget.ui" line="228"/>
         <source>关闭</source>
         <translation>關閉</translation>
     </message>
@@ -3694,138 +3826,175 @@
         <translation>圖片檢視</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="61"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="112"/>
+        <source>Waifu2x 转换</source>
+        <translation>Waifu2x 轉換</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="124"/>
         <source>waifu2x</source>
         <translation>Waifu2x</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="77"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="134"/>
         <source>画质提升，耗时增加</source>
         <translation>提升畫質，但耗時增加</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="80"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="137"/>
         <source>tta模式</source>
         <translation>TTA模式</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="95"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="167"/>
         <source>倍数放大</source>
         <translation>倍數放大</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="114"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="180"/>
         <source>2</source>
         <translation>2</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="134"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="190"/>
         <source>固定长宽</source>
         <translation>固定長寬</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="166"/>
-        <source>X</source>
-        <translation>X</translation>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="211"/>
+        <source>宽</source>
+        <translation>寬</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="199"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="221"/>
+        <source>×</source>
+        <translation>×</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="237"/>
+        <source>高</source>
+        <translation>高</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="249"/>
         <source>模型：</source>
         <translation>模型：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="228"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="272"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="433"/>
         <source>格式：</source>
         <translation>格式：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="236"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="286"/>
         <source>自动</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="241"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="291"/>
         <source>JPG</source>
         <translation>JPG</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="246"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="296"/>
         <source>PNG</source>
         <translation>PNG</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="251"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="301"/>
         <source>BMP</source>
         <translation>BMP</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="256"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="306"/>
         <source>WEBP</source>
         <translation>WEBP</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="272"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="311"/>
+        <source>APNG</source>
+        <translation>APNG</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="316"/>
+        <source>JXL</source>
+        <translation>JXL</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="335"/>
         <source>转换</source>
         <translation>轉換</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="291"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="369"/>
+        <source>图片信息</source>
+        <translation>圖片資訊</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="387"/>
         <source>分辨率：</source>
         <translation>解像度：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="304"/>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="334"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="397"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="420"/>
         <source>无信息</source>
         <translation>無資訊</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="321"/>
-        <source>大 小：</source>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="410"/>
+        <source>大小：</source>
         <translation>大小：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="351"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="443"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="463"/>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="473"/>
         <source>转换模式：</source>
         <translation>轉換模式：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="364"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="483"/>
         <source>GPU</source>
         <translation>GPU</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="384"/>
-        <source>格式</source>
-        <translation>格式</translation>
-    </message>
-    <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="408"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="453"/>
         <source>耗时：</source>
         <translation>耗時：</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="438"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="522"/>
+        <source>图片操作</source>
+        <translation>圖片操作</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="543"/>
         <source>打开图片</source>
         <translation>開啟圖片</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="451"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="556"/>
         <source>保存图片</source>
         <translation>儲存圖片</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="468"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="569"/>
         <source>放大</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="481"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="582"/>
         <source>缩小</source>
         <translation>縮小</translation>
     </message>
     <message>
-        <location filename="../ui/ui_waifu2x_tool.ui" line="496"/>
+        <location filename="../ui/ui_waifu2x_tool.ui" line="597"/>
         <source>设置为头像</source>
         <translation>設為頭像</translation>
     </message>

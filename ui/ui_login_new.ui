@@ -1486,6 +1486,39 @@
                </item>
               </layout>
              </item>
+             <item>
+              <widget class="Line" name="line_12">
+               <property name="orientation">
+                <enum>Qt::Orientation::Horizontal</enum>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="loginAutoFallbackBox">
+               <property name="text">
+                <string>登录失败时自动切换线路</string>
+               </property>
+               <property name="toolTip">
+                <string>登录请求超时/网络/HTTP 异常时按内置线路列表依次尝试；密码错误等业务失败不重试。</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="loginRouteProbeBox">
+               <property name="text">
+                <string>启动时检测登录线路</string>
+               </property>
+               <property name="toolTip">
+                <string>启动时 GET 各内置线路 /login（不带账号），若当前分流1–4不可达则切到第一条可达线路；关闭则不做探测。</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
             </layout>
            </widget>
           </widget>
@@ -1580,6 +1613,8 @@
   <tabstop>gender_Male</tabstop>
   <tabstop>gender_Female</tabstop>
   <tabstop>registerButton</tabstop>
+  <tabstop>loginAutoFallbackBox</tabstop>
+  <tabstop>loginRouteProbeBox</tabstop>
  </tabstops>
  <resources>
   <include location="../res/images.qrc"/>

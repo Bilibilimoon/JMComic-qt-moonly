@@ -183,6 +183,10 @@ class Setting:
     RegisterProsyIndex = SettingValue("ProxySetting", 1, False)
     ApiTimeOut = SettingValue("ProxySetting", 1, False, [2, 5, 7, 10])
     ImgTimeOut = SettingValue("ProxySetting", 1, False, [2, 5, 7, 10, 15])
+    # R12：登录失败时按 Url2List 自动回退下一条线路（默认开；即时生效，下一次登录使用）
+    LoginRouteAutoFallback = SettingValue("ProxySetting", 1, False)
+    # R12：登录页启动时做一次 GET /login 轻量探测，自动切到可用线路（默认开；即时生效，下次启动使用）
+    LoginRouteHealthCheck = SettingValue("ProxySetting", 1, False)
 
     # 下载与缓存
     IsInitSave = SettingValue("DownloadSetting", 0, False)
@@ -200,6 +204,8 @@ class Setting:
     GetInfoRetryCount = SettingValue("DownloadSetting", 2, False, minV=0, maxV=10)
     # 下载完成后自动导出 EPUB（每章一本：原图版 + 超分版各一份；默认 1=开，即时生效）
     EpubAutoAfterDownload = SettingValue("DownloadSetting", 1, False)
+    # R12：下载页紧凑模式（隐藏 6 个次要列并降低行高；默认 0=关，即时生效并记住）
+    DownloadCompactMode = SettingValue("DownloadSetting", 0, False)
 
     # MCP 服务（仅本机 127.0.0.1，供本机 DSH 等 MCP 客户端调用；默认关闭，即时生效）
     # McpToken 首次启用时由 McpHost 生成并保存；为空表示尚未生成。
@@ -452,4 +458,3 @@ class Setting:
         if sys.platform == "win32":
             return "logs"
         return Setting._xdgDir("XDG_STATE_HOME", ".local/state", "logs")
-
