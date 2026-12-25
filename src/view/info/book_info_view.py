@@ -313,7 +313,17 @@ class BookInfoView(QtWidgets.QWidget, Ui_BookInfo, QtTaskBase):
         text = self.mainButton.text()
         if text and (re.match('JM\d+', text) or re.match('jm\d+', text)):
             bookId = text.lower().replace("jm", "")
-            self.OpenBook(bookId)
+            # R13：主作品跳转也走历史入口；bookInfoView2 保持在 bookInfoView2 内打开。
+            owner_ref = getattr(QtOwner(), '_owner', None)
+            owner = owner_ref() if owner_ref else None
+            if owner is not None:
+                if getattr(owner, 'bookInfoView2', None) is self:
+                    QtOwner().OpenBookInfo2(bookId)
+                else:
+                    QtOwner().OpenBookInfo(bookId)
+            else:
+                # 纯单测环境（未设置 owner）保留原行为。
+                self.OpenBook(bookId)
 
     def SwitchCurrent(self, **kwargs):
         self.update()

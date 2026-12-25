@@ -72,9 +72,6 @@ class SearchView(QWidget, Ui_Search, QtTaskBase):
             for v in relatedList:
                 self.bookList.AddBookItemByBook(v)
             return
-        if text and (re.match('JM\d+', text) or re.match('jm\d+', text)):
-            QtOwner().OpenBookInfo(text.lower().replace("jm", ""))
-            return
 
         if text is not None:
             self.text = text
@@ -84,6 +81,24 @@ class SearchView(QWidget, Ui_Search, QtTaskBase):
             self.lineEdit.AddCacheWord(self.text)
             self.SendSearch(1)
         pass
+
+    def CaptureHistoryExtra(self):
+        """R13：保存页面级历史恢复所需的轻量快照（windowTitle / searchTab 文案）。"""
+        return {
+            "windowTitle": self.windowTitle(),
+            "searchTabText": self.searchTab.text() if hasattr(self, "searchTab") else "",
+        }
+
+    def RestoreHistoryExtra(self, extra):
+        """R13：重放历史条目后恢复调用方设置的标题与页内标签（纯数据，None 忽略）。"""
+        if not isinstance(extra, dict):
+            return
+        title = extra.get("windowTitle")
+        if title is not None:
+            self.setWindowTitle(str(title))
+        tabText = extra.get("searchTabText")
+        if tabText is not None and hasattr(self, "searchTab"):
+            self.searchTab.setText(str(tabText))
 
     def SendSearchBack(self, raw, page):
         QtOwner().CloseLoading()

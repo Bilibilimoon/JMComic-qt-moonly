@@ -1,9 +1,9 @@
 import sys
 from functools import partial
 
-from PySide6.QtCore import Qt, QEvent, QPoint, QSize, Signal
+from PySide6.QtCore import Qt, QEvent, QPoint, QSize, Signal, QAbstractAnimation
 from PySide6.QtGui import QIcon, QMouseEvent, QGuiApplication, QFont, QImageReader
-from PySide6.QtWidgets import QButtonGroup, QToolButton, QLabel
+from PySide6.QtWidgets import QButtonGroup, QToolButton, QLabel, QMenu
 
 from component.dialog.loading_dialog import LoadingDialog
 from component.dialog.show_close_dialog import ShowCloseDialog
@@ -11,6 +11,7 @@ from component.label.gif_label import GifLabel
 from component.label.msg_label import MsgLabel
 from component.system_tray_icon.my_system_tray_icon import MySystemTrayIcon
 from component.widget.main_widget import Main
+from component.widget.animation_stack_widget import AnimationEnum
 from config import config
 from config.setting import Setting
 from qt_owner import QtOwner
@@ -25,6 +26,7 @@ from task.task_waifu2x import TaskWaifu2x
 from tools.log import Log
 from tools.svg_icon import RenderSvgIcon
 from view.download.download_dir_view import DownloadDirView
+from view.main.navigation_history import NavigationHistory, FORWARD, BACKWARD
 
 
 class MainView(Main, QtTaskBase):
@@ -35,6 +37,11 @@ class MainView(Main, QtTaskBase):
         QtOwner().SetOwner(self)
         Main.__init__(self)
         QtTaskBase.__init__(self)
+        # R13 浏览器式访问历史：尽早初始化（后续 __init__ 与 UpdateTabBar 依赖）
+        self._navHistory = NavigationHistory(max_entries=50, max_weight=32 * 1024 * 1024)
+        self._widgetEntryId = {}
+        self._pendingEntry = None
+        self._pendingForce = False
         self.resize(600, 600)
         self.setWindowTitle("JMComic")
         self.setWindowIcon(QIcon(":/png/icon/logo_round.png"))
@@ -58,6 +65,8 @@ class MainView(Main, QtTaskBase):
         self.navigationWidget.SetCollapsed(False, animate=False)
         self.navigationWidget.helpButton.click()
         self.subStackWidget.setCurrentIndex(self.subStackWidget.indexOf(self.helpView))
+        # 初始 root=帮助页：不 apply，仅让顶栏初始化即有「帮助」且 currentIndex 一致
+        self._InitHistoryRoot(self.subStackWidget.indexOf(self.helpView))
         from view.user.author_update_view import AuthorUpdateView
         self.authorUpdateView = AuthorUpdateView()
         self.subStackWidget.addWidget(self.authorUpdateView)
@@ -66,8 +75,9 @@ class MainView(Main, QtTaskBase):
         # 窗口切换相关
         self.toolButtons = []
         self.toolLabels = []
+        self.toolEllipsisButtons = []
         self.toolButtonGroup = QButtonGroup()
-        self.toolButtonGroup.idClicked.connect(self.SwitchWidgetByIndex)
+        self.toolButtonGroup.idClicked.connect(self._OnHistoryButtonClicked)
         self.menuButton.clicked.connect(self.CheckShowMenu)
         self.menuButton.setCursor(Qt.PointingHandCursor)
         self.menuButton.setIconSize(QSize(18, 18))
@@ -156,19 +166,18 @@ class MainView(Main, QtTaskBase):
 
     @property
     def subStackList(self):
-        return self.subStackWidget.subStackList
-
-    @subStackList.setter
-    def subStackList(self, value):
-        self.subStackWidget.subStackList = value
+        history = getattr(self, "_navHistory", None)
+        if history is None:
+            return []
+        return [entry.widgetIndex for entry in history.entries]
 
     def __initWidget(self):
         self.navigationWidget.indexButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.indexView)))
-        self.navigationWidget.settingButton.clicked.connect(partial(self.SwitchWidgetByIndex, self.subStackWidget.indexOf(self.settingView)))
+        self.navigationWidget.settingButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.settingView)))
         self.navigationWidget.searchButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.searchView)))
         self.navigationWidget.collectButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.favoriteView)))
         self.navigationWidget.authorUpdateButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.authorUpdateView)))
-        self.navigationWidget.helpButton.clicked.connect(partial(self.SwitchWidgetByIndex, self.subStackWidget.indexOf(self.helpView)))
+        self.navigationWidget.helpButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.helpView)))
         self.navigationWidget.commentButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.allCommentView)))
         self.navigationWidget.waifu2xButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.waifu2xToolView)))
         self.navigationWidget.downloadButton.clicked.connect(partial(self.SwitchWidgetAndClear, self.subStackWidget.indexOf(self.downloadView)))
@@ -331,37 +340,225 @@ class MainView(Main, QtTaskBase):
     #     self.AddHttpTask(req.LoginPreReq())
 
     def ClearTabBar(self):
-        for toolButton in self.toolButtons:
+        group = getattr(self, "toolButtonGroup", None)
+        for toolButton in getattr(self, "toolButtons", []):
+            if group is not None:
+                group.removeButton(toolButton)
             self.menuLayout.removeWidget(toolButton)
             toolButton.setParent(None)
-        for label in self.toolLabels:
+            toolButton.deleteLater()
+        for label in getattr(self, "toolLabels", []):
             self.menuLayout.removeWidget(label)
             label.setParent(None)
+            label.deleteLater()
+        for button in getattr(self, "toolEllipsisButtons", []):
+            self.menuLayout.removeWidget(button)
+            button.setParent(None)
+            button.deleteLater()
         self.toolButtons = []
         self.toolLabels = []
-        self.subStackList = []
+        self.toolEllipsisButtons = []
         return
 
+    # ------------------------------------------------------------------
+    # R13 访问历史核心（纯转移逻辑；动画与页面重放解耦）
+    # ------------------------------------------------------------------
+    def _IsStackAnimating(self):
+        anim = getattr(self.subStackWidget, "animation", None)
+        if anim is None:
+            return False
+        try:
+            return anim.state() == QAbstractAnimation.State.Running
+        except Exception:
+            return False
+
+    def _SearchRootIndex(self):
+        searchView = getattr(self, "searchView", None)
+        if searchView is None:
+            return -1
+        try:
+            return self.subStackWidget.indexOf(searchView)
+        except Exception:
+            return -1
+
+    def _BuildHistoryTitle(self, index, kwargs, widget=None):
+        if widget is None:
+            widget = self.subStackWidget.widget(index)
+        base = widget.windowTitle() if widget is not None else ""
+        kwargs = kwargs or {}
+        searchView = getattr(self, "searchView", None)
+        if widget is not None and widget is searchView and kwargs.get("text"):
+            text = str(kwargs.get("text"))
+            short = text if len(text) <= 16 else text[:15] + "…"
+            return base + ": " + short
+        return base
+
+    def _EntryWeight(self, kwargs):
+        data = (kwargs or {}).get("data")
+        if isinstance(data, (bytes, bytearray)):
+            return len(data)
+        return 0
+
+    def _CaptureHistoryExtra(self, widget):
+        fn = getattr(widget, "CaptureHistoryExtra", None)
+        if not callable(fn):
+            return {}
+        try:
+            data = fn()
+        except Exception as es:
+            Log.Error(es)
+            return {}
+        if isinstance(data, dict):
+            return dict(data)
+        return {}
+
+    def _RestoreHistoryExtra(self, entry):
+        extra = getattr(entry, "extra", None)
+        if not extra:
+            return
+        widget = self.subStackWidget.widget(entry.widgetIndex)
+        if widget is None:
+            return
+        fn = getattr(widget, "RestoreHistoryExtra", None)
+        if not callable(fn):
+            return
+        try:
+            fn(dict(extra))
+        except Exception as es:
+            Log.Error(es)
+
+    def _MakeEntryData(self, index, kwargs):
+        """在 SwitchCurrent 之前抓取 title / extra / weight，返回三元组。"""
+        widget = self.subStackWidget.widget(index)
+        title = self._BuildHistoryTitle(index, kwargs, widget=widget)
+        extra = self._CaptureHistoryExtra(widget) if widget is not None else {}
+        weight = self._EntryWeight(kwargs)
+        return title, extra, weight
+
+    def _InitHistoryRoot(self, helpIndex):
+        """启动时只建立初始 root=帮助页（不 apply，不触发页面刷新）。"""
+        if helpIndex is None or helpIndex < 0:
+            return None
+        entry = self._navHistory.reset(
+            helpIndex, {"refresh": True}, self.helpView.windowTitle(), {}, isRoot=True, weight=0)
+        self._widgetEntryId[helpIndex] = entry.id
+        return entry
+
+    def _GoEntry(self, entry, direction, force=False):
+        if entry is None:
+            return
+        widget = self.subStackWidget.widget(entry.widgetIndex)
+        if widget is None:
+            return
+        if not self._IsStackAnimating() and self.subStackWidget.currentIndex() == entry.widgetIndex:
+            # 同一页面（同 index 的另一条目 / 根吸收 / 重载）：直达，不播放滑动动画
+            self._pendingEntry = None
+            self._pendingForce = False
+            self._ApplyEntry(entry, force=force)
+            return
+        self._pendingEntry = entry
+        self._pendingForce = bool(force)
+        animationType = AnimationEnum.LeftToRight if direction == FORWARD else AnimationEnum.RightToLeft
+        self.subStackWidget.SwitchWidgetByIndex(
+            entry.widgetIndex,
+            animationType=animationType,
+            onFinished=partial(self._OnStackSwitchFinished, entry.id),
+            **entry.kwargs)
+
+    def _OnStackSwitchFinished(self, entry_id):
+        entry = self._navHistory.find(entry_id)
+        pending = self._pendingEntry
+        if pending is not None and pending.id == entry_id:
+            entry = pending
+        force = bool(self._pendingForce)
+        self._pendingEntry = None
+        self._pendingForce = False
+        if entry is None:
+            # 动画进行中登出：ResetHistoryForLogout 已重设历史并清空 pending，旧 onFinished 迟到。
+            # 若动画最终落在当前 root 的 widget 上，强制补偿应用当前 root，保证页面内容与历史一致。
+            cur = self._navHistory.current
+            if (pending is None and cur is not None
+                    and self.subStackWidget.currentIndex() == cur.widgetIndex):
+                self._ApplyEntry(cur, force=True)
+            return
+        # 用局部 entry：SwitchCurrent 内若发生嵌套导航，不得改掉本次应用对象
+        self._ApplyEntry(entry, force=force)
+
+    def _ApplyEntry(self, entry, force=False):
+        if entry is None:
+            return
+        widget = self.subStackWidget.widget(entry.widgetIndex)
+        if widget is None:
+            return
+        if not force and self._widgetEntryId.get(entry.widgetIndex) == entry.id:
+            # 该页面状态未变：跳过 SwitchCurrent（保留未变状态/省网络）
+            return
+        widget.SwitchCurrent(**entry.kwargs)
+        self._RestoreHistoryExtra(entry)
+        self._widgetEntryId[entry.widgetIndex] = entry.id
+
     def UpdateTabBar(self):
-        for index, i in enumerate(self.subStackList):
-            if index >= len(self.toolButtons):
+        self.ClearTabBar()
+        entries = self._navHistory.entries
+        total = len(entries)
+        if total == 0:
+            return
+        cur = self._navHistory.index
+        if cur < 0 or cur >= total:
+            cur = total - 1
+
+        # 可见序列：每项为 (entry 的 history 位置, entry) 或 None（省略号）
+        visible = []
+        if total <= 6:
+            visible = list(enumerate(entries))
+        else:
+            visible.append((0, entries[0]))
+            start = max(1, cur - 1)
+            end = min(total, start + 4)
+            start = max(1, end - 4)
+            if start > 1:
+                visible.append(None)
+            for i in range(start, end):
+                visible.append((i, entries[i]))
+            if end < total:
+                visible.append(None)
+
+        for posInBar, item in enumerate(visible):
+            if posInBar > 0:
+                label = QLabel(">")
+                label.setProperty("role", "breadcrumbSep")
+                self.menuLayout.addWidget(label)
+                self.toolLabels.append(label)
+            if item is None:
                 button = QToolButton()
-                button.setCheckable(True)
-                button.setText(self.subStackWidget.widget(i).windowTitle())
-
-                if index == 0:
-                    button.setChecked(True)
-                else:
-                    label = QLabel(">")
-                    label.setProperty("role", "breadcrumbSep")
-                    self.menuLayout.addWidget(label)
-                    self.toolLabels.append(label)
-
+                button.setText("…")
                 button.setCursor(Qt.PointingHandCursor)
-                self.toolButtonGroup.addButton(button)
-                self.toolButtonGroup.setId(button, i)
+                button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+                menu = QMenu(button)
+                for i, entry in enumerate(entries):
+                    action = menu.addAction(entry.title)
+                    action.setCheckable(True)
+                    action.setChecked(i == cur)
+                    action.triggered.connect(partial(self._OnHistoryMenuTriggered, entry.id, action))
+                button.setMenu(menu)
                 self.menuLayout.addWidget(button)
-                self.toolButtons.append(button)
+                self.toolEllipsisButtons.append(button)
+                continue
+            entryPos, entry = item
+            widget = self.subStackWidget.widget(entry.widgetIndex)
+            button = QToolButton()
+            button.setCheckable(True)
+            self.toolButtonGroup.addButton(button)
+            self.toolButtonGroup.setId(button, entry.id)
+            button.setCursor(Qt.PointingHandCursor)
+            full = entry.title or (widget.windowTitle() if widget is not None else "")
+            short = button.fontMetrics().elidedText(full, Qt.ElideRight, 112)
+            button.setText(short)
+            button.setToolTip(full)
+            button.setMaximumWidth(160)
+            button.setChecked(entryPos == cur)
+            self.menuLayout.addWidget(button)
+            self.toolButtons.append(button)
         return
 
     def RefreshTheme(self):
@@ -402,52 +599,121 @@ class MainView(Main, QtTaskBase):
         return
 
     def SwitchWidgetNext(self):
-        index = self.subStackWidget.currentIndex()
-        if index in self.subStackList:
-            subIndex = self.subStackList.index(index)
-            if subIndex >= len(self.subStackList) -1:
-                return
-            self.SwitchWidgetByIndex(self.subStackList[subIndex+1])
+        entry = self._navHistory.forward()
+        if entry is None:
+            return
+        self.UpdateTabBar()
+        self._GoEntry(entry, FORWARD)
 
     def SwitchWidgetLast(self):
-        index = self.subStackWidget.currentIndex()
-        if index in self.subStackList:
-            subIndex = self.subStackList.index(index)
-            if subIndex <= 0:
-                return
-            self.SwitchWidgetByIndex(self.subStackList[subIndex-1])
+        entry = self._navHistory.back()
+        if entry is None:
+            return
+        self.UpdateTabBar()
+        self._GoEntry(entry, BACKWARD)
 
     def SwitchWidget(self, widget, **kwargs):
         return self.SwitchWidgetByIndex(self.subStackWidget.indexOf(widget), **kwargs)
 
     def SwitchWidgetByIndex(self, index, **kwargs):
-        if index == self.subStackWidget.currentIndex():
-            self.subStackWidget.widget(index).SwitchCurrent(**kwargs)
+        """内容内打开（Open* / 旧入口）：按浏览器式历史 push，或同页替换/重放。"""
+        if index is None:
             return
-        if index not in self.subStackList:
-            # 需要清除後面的界面
-            currrentListIndex = self.subStackList.index(self.subStackWidget.currentIndex())
-            subStackList = self.subStackList[:currrentListIndex+1]
-
-            self.ClearTabBar()
-            self.subStackList = subStackList
-            self.subStackList.append(index)
-            self.UpdateTabBar()
-        self.subStackWidget.SwitchWidgetByIndex(index, **kwargs)
-        # self.toolButtonGroup.id()
-        for button in self.toolButtons:
-            if self.toolButtonGroup.id(button) == index:
-                button.setChecked(True)
-                button.setText(self.subStackWidget.widget(index).windowTitle())
-        return
+        try:
+            index = int(index)
+        except (TypeError, ValueError):
+            return
+        if index < 0 or index >= self.subStackWidget.count():
+            return
+        widget = self.subStackWidget.widget(index)
+        if widget is None:
+            return
+        cur = self._navHistory.current
+        if cur is not None and cur.widgetIndex == index:
+            # a) root 吸收：侧栏搜索 root 上第一次提交关键词，直接替换这一格
+            if cur.isRoot and index == self._SearchRootIndex() and kwargs.get("text") is not None:
+                title, extra, weight = self._MakeEntryData(index, kwargs)
+                # 在搜索 root 上输入新词 = 新发起一次搜索导航：丢弃旧 Forward（后退后再开新页语义）
+                self._navHistory.truncate_forward()
+                entry = self._navHistory.replace_current(
+                    kwargs=dict(kwargs), title=title, extra=extra, isRoot=False, weight=weight)
+                self.UpdateTabBar()
+                self._GoEntry(entry, FORWARD, force=True)
+                return entry
+            # b) 同条目同参数再次打开：不新增条目，force 重放（保持旧重载行为）
+            if kwargs == cur.kwargs:
+                self._GoEntry(cur, FORWARD, force=True)
+                return cur
+            # c) 同 widget 不同参数（非 root 吸收）：继续走 push
+        # push：先在 SwitchCurrent 之前抓 title/extra/weight，再截断 Forward
+        title, extra, weight = self._MakeEntryData(index, kwargs)
+        entry = self._navHistory.push(index, dict(kwargs), title, extra, isRoot=False, weight=weight)
+        self.UpdateTabBar()
+        self._GoEntry(entry, FORWARD)
+        return entry
 
     def SwitchWidgetAndClear(self, index):
-        self.ClearTabBar()
-        self.subStackList = [index]
-        kwargs = {"refresh": True}
-        self.subStackWidget.SwitchWidgetByIndex(index, **kwargs)
+        """侧栏 / Init / 登录成功：作为新起点 root，清空历史并强制刷新。"""
+        if index is None:
+            return
+        try:
+            index = int(index)
+        except (TypeError, ValueError):
+            return
+        if index < 0 or index >= self.subStackWidget.count():
+            return
+        widget = self.subStackWidget.widget(index)
+        if widget is None:
+            return
+        title, extra, weight = self._MakeEntryData(index, {"refresh": True})
+        entry = self._navHistory.reset(index, {"refresh": True}, title, extra, isRoot=True, weight=weight)
         self.UpdateTabBar()
-        return
+        self._GoEntry(entry, FORWARD, force=True)
+        return entry
+
+    def _OnHistoryButtonClicked(self, entry_id):
+        """顶栏面包屑 / QButtonGroup.idClicked：按 entry.id 跳转，不截断 Forward。"""
+        pos = self._navHistory.position_of(entry_id)
+        if pos < 0 or pos == self._navHistory.index:
+            return
+        old = self._navHistory.index
+        entry = self._navHistory.go(pos)
+        if entry is None:
+            return
+        self.UpdateTabBar()
+        self._GoEntry(entry, FORWARD if pos > old else BACKWARD)
+
+    def _OnHistoryMenuTriggered(self, entry_id, action=None, *_args):
+        """QMenu 历史项：当前项 no-op（并恢复被 QAction.trigger 自动翻转的勾选），其余照面包屑跳转。"""
+        pos = self._navHistory.position_of(entry_id)
+        if pos >= 0 and pos == self._navHistory.index:
+            # QAction(checkable) 在 trigger 时会自动翻转 checked；当前项不重建菜单，必须显式恢复。
+            if action is not None and hasattr(action, "setChecked"):
+                action.setChecked(True)
+            return
+        self._OnHistoryButtonClicked(entry_id)
+
+    def ResetHistoryForLogout(self):
+        """登出：以当前页为新起点清掉之前历史；不 SwitchCurrent（内容已被登出清空）。"""
+        history = getattr(self, "_navHistory", None)
+        if history is None:
+            return
+        cur = history.current
+        if cur is None:
+            return
+        entry = history.reset(
+            cur.widgetIndex, dict(cur.kwargs), title=cur.title,
+            extra=dict(cur.extra), isRoot=True, weight=cur.weight)
+        # 动画中登出先不写 mapping：未被抢占时由旧 onFinished 的补偿
+        # _ApplyEntry(new_root, force=True) 在应用成功后写；若旧回调被之后的导航
+        # latest-wins 抢占而不会补偿，则 mapping 保留旧值，之后 Back 回 root 时
+        # 会因 mapping != root.id 而重放 root，避免页面停在旧内容（L2）。
+        if not self._IsStackAnimating():
+            self._widgetEntryId[cur.widgetIndex] = entry.id
+        self._pendingEntry = None
+        self._pendingForce = False
+        self.UpdateTabBar()
+        return entry
 
     # def resizeEvent(self, e):
     #     super().resizeEvent(e)

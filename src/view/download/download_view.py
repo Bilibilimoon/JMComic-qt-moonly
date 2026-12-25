@@ -163,7 +163,7 @@ class DownloadView(QtWidgets.QWidget, Ui_Download, DownloadStatus):
         header.sortIndicatorChanged.connect(self._OnHeaderSortIndicatorChanged)
         self._headerWidthsReady = True
         self._UpdateHeaderColumnWidths()
-        self.someDownButton.clicked.connect(QtOwner().OpenSomeDownload)
+        self.someDownButton.clicked.connect(lambda checked=False: QtOwner().OpenSomeDownload())
         self.comboBox.currentIndexChanged.connect(self.CheckHideItem)
         self.lineEdit.textChanged.connect(self.SearchTextChange)
         self.searchText = ""

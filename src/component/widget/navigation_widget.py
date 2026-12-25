@@ -428,6 +428,15 @@ class NavigationWidget(QWidget, Ui_Navigation, QtTaskBase):
             QtOwner().owner.ClearAccountViews()
         except Exception as es:
             Log.Error(es)
+        # R13：登出 = 以当前页为新起点，清掉之前的访问历史（Hook 失败不影响登出其余流程）
+        owner_ref = getattr(QtOwner(), "_owner", None)
+        owner = owner_ref() if owner_ref else None
+        fn = getattr(owner, "ResetHistoryForLogout", None)
+        if callable(fn):
+            try:
+                fn()
+            except Exception as es:
+                Log.Error(es)
         return
 
     def LoginSucBack(self):

@@ -22,6 +22,7 @@ class AnimationStackWidget(QStackedWidget):
         self.subStackList = [0]
         self.animationType = AnimationEnum.LeftToRight
         self.switchArg = {}
+        self._onFinished = None
 
     @Property(int)
     def value(self):
@@ -39,8 +40,16 @@ class AnimationStackWidget(QStackedWidget):
     def Finished(self):
         self.widget(self.currentIndex()).show()
         self.setCurrentIndex(self.nextIndex)
-        self.widget(self.currentIndex()).SwitchCurrent(**self.switchArg)
+        cb = self._onFinished
+        self._onFinished = None
+        arg = self.switchArg
         self.switchArg = {}
+        if cb is not None:
+            # R13：业务回调由调用方处理（MainView 在回调里决定是否/如何应用目标 entry）
+            cb()
+            return
+        # 旧调用兼容：没有 onFinished 时仍由 stack 调 SwitchCurrent(**kwargs)
+        self.widget(self.nextIndex).SwitchCurrent(**arg)
         return
 
     def PaintPrevious(self, paint, index):
@@ -54,27 +63,34 @@ class AnimationStackWidget(QStackedWidget):
         r2 = QRectF((r.width()-value), 0, value, r.height())
         paint.drawPixmap(r1, pixmap, r2)
 
-    def SwitchWidgetByIndex(self, index, **kwargs):
-        self.nextIndex = index
-        # 判断是在左边还是右边 用不同动画
-        oldIndex = 0
-        if self.currentIndex() in self.subStackList:
-            oldIndex = self.subStackList.index(self.currentIndex())
+    def SwitchWidgetByIndex(self, index, animationType=None, onFinished=None, **kwargs):
+        """切换页面并播放滑动动画。
 
-        newIndex = 0
-        if index in self.subStackList:
-            newIndex = self.subStackList.index(index)
+        animationType 显式传入时决定方向；为 None 时保留旧的 subStackList 推断兼容。
+        onFinished 非 None 时，动画结束后只调用它（由调用方应用业务；不再由 stack 调
+        SwitchCurrent）；为 None 时保留旧行为：Finished 后 SwitchCurrent(**kwargs)。
+        """
+        self.nextIndex = index
+        if animationType is None:
+            # 兼容旧调用方：判断是在左边还是右边，用不同动画
+            oldIndex = 0
+            if self.currentIndex() in self.subStackList:
+                oldIndex = self.subStackList.index(self.currentIndex())
+
+            newIndex = 0
+            if index in self.subStackList:
+                newIndex = self.subStackList.index(index)
+            animationType = AnimationEnum.LeftToRight if oldIndex <= newIndex else AnimationEnum.RightToLeft
 
         g = self.geometry()
-        if oldIndex <= newIndex:
-            self.animationType = AnimationEnum.LeftToRight
-
+        self.animationType = animationType
+        if animationType == AnimationEnum.LeftToRight:
             self.animation.setStartValue(g.width())
             self.animation.setEndValue(0)
         else:
-            self.animationType = AnimationEnum.RightToLeft
             self.animation.setStartValue(0)
             self.animation.setEndValue(g.width())
+        self._onFinished = onFinished
         self.switchArg = kwargs
         self.widget(self.currentIndex()).hide()
         self.animation.setDuration(250)

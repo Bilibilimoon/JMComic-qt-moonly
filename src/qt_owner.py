@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 import weakref
 
@@ -463,6 +464,11 @@ class QtOwner(Singleton):
         arg = {"text": text}
         if text.isdigit() and len(text) <= 7:
             return self.OpenBookInfo(int(text))
+        # R13：JM 号在入口直接打开详情，避免先在历史里建搜索条目再重定向。
+        # 大小写不敏感（JM / jm / Jm / jM 均识别），仅匹配纯“JM+数字”。
+        m = re.fullmatch(r'[Jj][Mm](\d+)', text or '')
+        if m:
+            return self.OpenBookInfo(int(m.group(1)))
         self.owner.SwitchWidget(self.owner.searchView, **arg)
 
     def OpenSearch2(self, text):

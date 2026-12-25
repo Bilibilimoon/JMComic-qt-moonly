@@ -423,7 +423,7 @@ class GetStatusTest(McpToolsCase):
         self.assertEqual(data["language"], "CN")
         self.assertEqual(data["download_dir_configured"], False)
         self.assertEqual(data["download_dir"], "")
-        self.assertEqual(data["app_version"], "v1.3.13")
+        self.assertEqual(data["app_version"], "v1.3.14")
         self.assertEqual(data["mcp"], {"server_name": "jmcomic", "port": 32123,
                                         "url": "http://127.0.0.1:32123/mcp", "server_version": "1.0.0"})
         self.assertNotIn("secret-user-token", json.dumps(data, ensure_ascii=False))
