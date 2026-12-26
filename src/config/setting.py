@@ -102,6 +102,16 @@ class SettingValue:
         return self.des[self._value]
 
     def SetValue(self, value):
+        # R14 LOW-01：仅挂了共享提交锁的 Setting（ProxySelectIndex/ProxyImgSelectIndex）
+        # 把整个 SetValue（含相等早退）与后台 CAS 写入串行化；其它 Setting 无 _commitLock，照旧。
+        lock = getattr(self, "_commitLock", None)
+        if lock is None:
+            self._SetValueCore(value)
+        else:
+            with lock:
+                self._SetValueCore(value)
+
+    def _SetValueCore(self, value):
         value = self._ClampValue(value)
         if self.setV == value and self._value == value:
             return
@@ -187,6 +197,8 @@ class Setting:
     LoginRouteAutoFallback = SettingValue("ProxySetting", 1, False)
     # R12：登录页启动时做一次 GET /login 轻量探测，自动切到可用线路（默认开；即时生效，下次启动使用）
     LoginRouteHealthCheck = SettingValue("ProxySetting", 1, False)
+    # R14：只读页面 / 图片（含下载图片）请求超时/线路失败时自动切换分流（默认开；即时生效；R12 登录回退由上方两项单独控制）
+    GlobalRouteAutoFallback = SettingValue("ProxySetting", 1, False)
 
     # 下载与缓存
     IsInitSave = SettingValue("DownloadSetting", 0, False)

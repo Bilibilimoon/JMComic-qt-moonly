@@ -11,6 +11,13 @@ from config.global_config import GlobalConfig
 from qt_owner import QtOwner
 from server.async_loop import AsyncLoopRunner, CreateDefaultEventLoop
 from server.error import ClassifyRequestError
+from server.route_fallback import (
+    AttachRouteFallback,
+    ClassifyApiReadResponse,
+    MarkRouteSuccess,
+    ReportRouteSuccess,
+    TryNextRouteAfterFailure,
+)
 from server.session_pool import AsyncSessionPool, CURL_INFOS
 from task.qt_task import TaskBase
 from tools.log import Log
@@ -180,6 +187,7 @@ class Server(Singleton):
             _ApplyProxyUrl(request)
         else:
             _AttachFallbackUrls(request)
+        AttachRouteFallback(request)
 
     def Send(self, request, token="", backParam="", isASync=True, index=0):
         self._PrepareRequest(request)
@@ -248,12 +256,15 @@ class Server(Singleton):
             await ret
 
     async def _Send(self, task: Task, index: int, sessionPool: AsyncSessionPool):
+        request = task.req
+        auto = bool(getattr(request, "routeFallbackActive", False))
+        first_failure = None
         while True:
             # 每次尝试独立记录结果，避免重试成功仍残留上次失败状态
             task.status = Status.Ok
             task.res = res.BaseRes("", False)
 
-            entry = await sessionPool.Acquire(task.req)
+            entry = await sessionPool.Acquire(request)
             try:
                 task._session = entry.session
                 await self._SendAttempt(task, index)
@@ -265,6 +276,27 @@ class Server(Singleton):
 
             if task.status == Status.OfflineModel:
                 return task.res
+            if auto:
+                # R14：只读 API 自动切换分流；active 请求不使用 resetCnt 作为循环条件
+                decision = ClassifyApiReadResponse(request, task)
+                if decision == "retry":
+                    if first_failure is None:
+                        first_failure = (task.status, task.res)
+                    raw = getattr(task.res, "raw", None)
+                    status_code = getattr(raw, "status_code", 0) or 0
+                    if TryNextRouteAfterFailure(request, task.status, status_code, force=True):
+                        continue
+                    task.status, task.res = first_failure
+                    break
+                if decision == "ok":
+                    MarkRouteSuccess(request.routeFallbackKind)
+                    ReportRouteSuccess(request)  # attempt=0 只清健康；换线成功才 CAS 写 Setting + emit
+                    break
+                # stop / business：不重试不保存不提示；若之前线路失败过，恢复首败原错
+                if first_failure is not None:
+                    task.status, task.res = first_failure
+                break
+            # 非 active 旧路径，逐字保留：
             if task.status == Status.Ok or task.req.resetCnt < 0:
                 break
             task.req.ResetToSwitchNextUrl()

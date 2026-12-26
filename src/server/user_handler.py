@@ -22,6 +22,7 @@ from tools.log import Log
 from tools.str import Str
 from tools.tool import ToolUtil
 from .error import ClassifyRequestError
+from .route_fallback import IsRouteAttemptFailure, ReportRouteSuccess, TryNextRouteAfterFailure
 from .server import handler, Task, Server
 from curl_cffi import requests as requests2, CurlInfo
 
@@ -982,6 +983,7 @@ class DownloadBookHandler(object):
 
         fileSize = 0
         request = backData.req
+        auto = bool(getattr(request, "routeFallbackActive", False))
         index = backData.index
         cfHit = False
         isFail = False
@@ -1012,11 +1014,28 @@ class DownloadBookHandler(object):
                             Server().ReDownload(backData)
                             return
                         else:
+                            # R14：首败已存在时发首败原错；404/403 本身绝不触发换线
+                            err = Status.Error
+                            if auto and getattr(request, "routeFallbackFirstStatus", None):
+                                err = request.routeFallbackFirstStatus
                             if backData.backParam:
-                                TaskBase.taskObj.downloadBack.emit(backData.backParam, -Status.Error, fileSize, b"")
+                                TaskBase.taskObj.downloadBack.emit(backData.backParam, -err, fileSize, b"")
                             return
                     elif r.status_code != 200:
                         backData.status = Status.Error
+                        if auto:
+                            # R14：仅线路类 HTTP 失败（408/425/429/5xx）才记首败并换线；401/400 等不记不切
+                            if request.routeFallbackFirstStatus is None and IsRouteAttemptFailure(Status.Error, r.status_code):
+                                request.routeFallbackFirstStatus = Status.Error
+                            if TryNextRouteAfterFailure(request, Status.Error, r.status_code):
+                                request.isReset = True
+                                if backData.backParam:
+                                    TaskBase.taskObj.downloadBack.emit(backData.backParam, -Status.Resetting, fileSize, b"")
+                                Server().ReDownload(backData)
+                                return
+                            if backData.backParam:
+                                TaskBase.taskObj.downloadBack.emit(backData.backParam, -(request.routeFallbackFirstStatus or Status.Error), fileSize, b"")
+                            return
                         if backData.backParam:
                             TaskBase.taskObj.downloadBack.emit(backData.backParam, -Status.Error, fileSize, b"")
                         return
@@ -1071,6 +1090,29 @@ class DownloadBookHandler(object):
                     if backData.bakParam:
                         TaskBase.taskObj.downloadBack.emit(backData.bakParam, -Str.SpacePic, fileSize, b"")
                     return
+                if auto:
+                    # R14：先记首败（仅首次），再消耗显式 resetUrl（_3x4），最后才换分流候选
+                    if request.routeFallbackFirstStatus is None and IsRouteAttemptFailure(backData.status, 0):
+                        request.routeFallbackFirstStatus = backData.status
+                    isReset = request.ResetToSwitchNextUrl()
+                    if isReset and request.resetCnt >= 0:
+                        request.isReset = True
+                        if backData.backParam:
+                            TaskBase.taskObj.downloadBack.emit(backData.backParam, -Status.Resetting, fileSize, b"")
+                        Server().ReDownload(backData)
+                        return
+                    if TryNextRouteAfterFailure(request, backData.status, 0):
+                        request.isReset = True
+                        if backData.backParam:
+                            TaskBase.taskObj.downloadBack.emit(backData.backParam, -Status.Resetting, fileSize, b"")
+                        Server().ReDownload(backData)
+                        return
+                    err = request.routeFallbackFirstStatus or backData.status
+                    if err == Status.Ok:
+                        err = Status.DownloadBusy
+                    if backData.bakParam:
+                        TaskBase.taskObj.downloadBack.emit(backData.backParam, -err, fileSize, b"")
+                    return
                 ## 尝试切换图片地址
                 backData.req.ResetToSwitchNextUrl()
                 if backData.req.resetCnt >= 0:
@@ -1088,6 +1130,10 @@ class DownloadBookHandler(object):
 
             # Log.Info("size:{}, url:{}".format(ToolUtil.GetDownloadSize(fileSize), backData.req.url))
             _, _, mat, isAni = ToolUtil.GetPictureSize(data)
+
+            if auto:
+                # R14：数据与图片头校验通过后上报；首候选成功只清健康，换线成功才保存并提示
+                ReportRouteSuccess(request)
 
             if len(data) > 0 and backData.req.saveParam and not isAni:
                 try:

@@ -30,6 +30,8 @@ class QtTaskQObject(QObject):
 
     statuApiBack = Signal(float, int, int, int)
     statuImgBack = Signal(float, int, int, int)
+    # R14：自动切换分流成功（kind: 'api'/'image', routeIndex: 1–4）
+    routeAutoSwitched = Signal(str, int)
 
     def __init__(self):
         super(self.__class__, self).__init__()

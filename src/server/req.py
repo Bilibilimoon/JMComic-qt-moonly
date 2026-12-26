@@ -22,6 +22,10 @@ from curl_cffi import CurlOpt, CurlHttpVersion
 
 class ServerReq(object):
     SPACE_PIC = set()  # 优先使用CDN，如果出现空白图片则回源
+    # R14：全局超时自动切换分流（仅显式列入 allowlist 的只读页面/图片请求启用）
+    AutoRouteFallback = None
+    routeFallbackActive = False
+    AutoRouteBodyKind = "json"
 
     def __init__(self, url, params=None, method="POST") -> None:
         self.url = url
@@ -70,6 +74,8 @@ class ServerReq(object):
         #         self.proxyUrl = config.ProxyApiDomain
         #     elif host in GlobalConfig.PicUrlList.value:
         #         self.proxyUrl = config.ProxyImgDomain
+        # R14：在 SetIndex 追加尾斜杠 / 应用反代前保存原始请求 URL，候选 1–4 按干净路径重建
+        self._routeBaseUrl = url
         self.SetIndex(Setting.ProxySelectIndex.value, Setting.ProxyImgSelectIndex.value)
         self.SetProxy(Setting.IsHttpProxy.value, Setting.HttpProxy.value, Setting.Sock5Proxy.value)
             
@@ -320,6 +326,20 @@ class ServerReq(object):
         #     Log.Info("request 404 switch:{}->{}".format(host, newHost))
         #     return True
 
+    def ApplyRouteCandidate(self, candidateIndex: int, candidateUrl: str) -> None:
+        """R14：切换到内置直连候选（1–4）。不改 proxy/headers/token/isApi/isImg/isReset。"""
+        Log.Info("route fallback switch candidate {}: {} -> {}".format(candidateIndex, self.url, candidateUrl))
+        self.url = candidateUrl
+        self.proxyUrl = ""
+        self.isCdnIp = False
+        host = ToolUtil.GetUrlHost(candidateUrl)
+        self.isOtherCloudFlare = host in GlobalConfig.OtherCloudflareDomain.value
+        self.resetUrl = []
+        self.resetIndex = 0
+        self.ipList = self.GetDohIpList()
+        isDoh = bool(self.ipList)
+        self.SetCurlOpt(Setting.IsOpenHTTP3.value, Setting.EnableEch.value, QtOwner().echConfig, self.ipList, isDohIp=isDoh)
+
     @staticmethod
     def _MaskProxy(proxy):
         if not isinstance(proxy, dict):
@@ -471,6 +491,8 @@ class CheckUpdateConfigReq(ServerReq):
 
 # 下载图片
 class DownloadBookReq(ServerReq):
+    AutoRouteFallback = "image"
+
     @staticmethod
     def _AppendCacheBust(url):
         sep = "&" if "?" in url else "?"
@@ -716,6 +738,8 @@ class VerifyMailReq(ServerReq):
 
 # 本子信息
 class GetBookInfoReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, bookId):
         self.bookId = bookId
         url = GlobalConfig.GetApiUrl() + "/album"
@@ -734,6 +758,9 @@ class GetBookInfoReq2(ServerReq):
 
 # 获得scramble_id
 class GetBookEpsScrambleReq2(ServerReq):
+    AutoRouteFallback = "api"
+    AutoRouteBodyKind = "text"
+
     def __init__(self, bookId, epsIndex, epsId):
         self.bookId = bookId
         self.epsIndex = epsIndex
@@ -771,6 +798,8 @@ class GetBookEpsInfoReq2(ServerReq):
 
 # 本子信息
 class ReadBookInfoReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, bookId, epsId, epsIndex):
         self.bookId = bookId
         url = GlobalConfig.GetApiUrl() + "/comic_read"
@@ -840,6 +869,8 @@ class ReadBookInfoReq2(ServerReq):
 
 # 搜索请求
 class GetSearchReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, search, sort="mr", page=1, search_type=None, y=None, m=None):
 
         # 最新，最多点击，最多图片, 最多爱心
@@ -872,6 +903,8 @@ class GetSearchReq2(ServerReq):
 
 # 分類请求
 class GetCategoryReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self):
         url = GlobalConfig.GetApiUrl() + "/categories"
         data = dict()
@@ -885,6 +918,8 @@ class GetCategoryReq2(ServerReq):
 
 # 分類搜索请求
 class GetSearchCategoryReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, category="0", page=1, sort="mr"):
         # sort []&t=t&o=tf
 
@@ -924,6 +959,8 @@ class GetSearchCategoryReq2(ServerReq):
 
 # 获得首页
 class GetIndexInfoReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, page="0"):
         url = GlobalConfig.GetApiUrl() + "/promote"
         method = "GET"
@@ -939,6 +976,8 @@ class GetIndexInfoReq2(ServerReq):
 
 # 获得最近更新
 class GetLatestInfoReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, page="0"):
         url = GlobalConfig.GetApiUrl() + "/latest"
         method = "GET"
@@ -954,6 +993,8 @@ class GetLatestInfoReq2(ServerReq):
 
 # 获得收藏
 class GetFavoritesReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, page=1, sort="mr", fid=""):
         # 收藏时间, 更新时间
         # o = [mr, mp]
@@ -1067,6 +1108,8 @@ class AddAndDelFavoritesReq2(ServerReq):
 
 # 获得评论
 class GetCommentReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, bookId="", page="1", readMode="manhua"):
         self.bookId = bookId
         url = GlobalConfig.GetApiUrl() + "/forum"
@@ -1086,6 +1129,8 @@ class GetCommentReq2(ServerReq):
 
 # 获得评论
 class GetMyCommentReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, uid, page="1"):
         self.uid = uid
         url = GlobalConfig.GetApiUrl() + "/forum"
@@ -1117,6 +1162,8 @@ class SendCommentReq2(ServerReq):
 
 # 获取观看记录
 class GetHistoryReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, page=1):
         url = GlobalConfig.GetApiUrl() + "/watch_list"
         method = "GET"
@@ -1139,6 +1186,8 @@ class GetBuyComicsReq2(ServerReq):
 
 # 获取周推荐分类
 class GetWeekCategoriesReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, page=0):
         url = GlobalConfig.GetApiUrl() + "/week"
         method = "GET"
@@ -1153,6 +1202,8 @@ class GetWeekCategoriesReq2(ServerReq):
 
 # 获取每周连载
 class GetSerializationReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, date=1, type="all", page=1):
         url = GlobalConfig.GetApiUrl() + "/serialization"
         method = "GET"
@@ -1168,6 +1219,8 @@ class GetSerializationReq2(ServerReq):
 
 # 获取周推荐
 class GetWeekFilterReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, id, type, page=0):
         url = GlobalConfig.GetApiUrl() + "/week/filter?"
         method = "GET"
@@ -1218,6 +1271,8 @@ class GetBlogForumReq2(ServerReq):
 
 # 获取签到信息
 class GetDailyReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self, user_id):
         url = GlobalConfig.GetApiUrl() + "/daily?user_id=" + user_id
         method = "GET"
@@ -1248,6 +1303,8 @@ class RandomRecommendReq2(ServerReq):
 
 #
 class GetHotTagsReq2(ServerReq):
+    AutoRouteFallback = "api"
+
     def __init__(self):
         url = GlobalConfig.GetApiUrl() + "/hot_tags?"
         method = "GET"

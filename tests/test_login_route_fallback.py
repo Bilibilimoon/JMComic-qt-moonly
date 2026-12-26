@@ -44,6 +44,7 @@ RESET_SETTINGS = (
     Setting.ProxySelectIndex,
     Setting.LoginRouteAutoFallback,
     Setting.LoginRouteHealthCheck,
+    Setting.GlobalRouteAutoFallback,
     Setting.UserId,
     Setting.Password,
     Setting.SavePassword,

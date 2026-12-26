@@ -109,10 +109,11 @@ class LoginProxyNewWidget(object):
         self.apiRouteBaseText = {}
         self.imgRouteBaseText = {}
 
-        # R12：登录线路自动回退 / 启动健康探测开关（点击即写 Setting 并自动落盘；只连接一次）
+        # R12/R14：登录线路自动回退 / 启动健康探测 / 全局超时自动切换分流开关（点击即写 Setting 并自动落盘；只连接一次）
         for boxName, setItem in (
                 ("loginAutoFallbackBox", Setting.LoginRouteAutoFallback),
-                ("loginRouteProbeBox", Setting.LoginRouteHealthCheck)):
+                ("loginRouteProbeBox", Setting.LoginRouteHealthCheck),
+                ("globalRouteFallbackBox", Setting.GlobalRouteAutoFallback)):
             box = getattr(self.owner, boxName, None)
             if box is not None:
                 box.clicked.connect(partial(self.SaveLoginRouteSetting, setItem, box))
@@ -234,6 +235,9 @@ class LoginProxyNewWidget(object):
         self.proxyIpGroup.buttonClicked.connect(self.SaveProxyIp)
         self.owner.radioApiGroup.buttonClicked.connect(QtOwner().UpdateProxyName)
         self.owner.radioImgGroup.buttonClicked.connect(QtOwner().UpdateProxyName)
+        # R14：手动点选分流 radio 清对应 kind 的失败健康记忆
+        self.owner.radioApiGroup.buttonClicked.connect(lambda *_: self._ResetRouteHealth("api"))
+        self.owner.radioImgGroup.buttonClicked.connect(lambda *_: self._ResetRouteHealth("image"))
         self.proxyIpGroup.buttonClicked.connect(QtOwner().UpdateProxyName)
         self.LoadHistory()
 
@@ -313,10 +317,11 @@ class LoginProxyNewWidget(object):
         self.owner.proxyIpEdit.setText(Setting.ProxyIpCountry.value)
         if self.apiRouteBaseText or self.imgRouteBaseText:
             self.UpdateRouteDohText()
-        # R12：回显两个登录线路开关（blockSignals，避免初始化时触发写 Setting）
+        # R12/R14：回显登录线路与全局超时自动切换分流开关（blockSignals，避免初始化时触发写 Setting）
         for boxName, setItem in (
                 ("loginAutoFallbackBox", Setting.LoginRouteAutoFallback),
-                ("loginRouteProbeBox", Setting.LoginRouteHealthCheck)):
+                ("loginRouteProbeBox", Setting.LoginRouteHealthCheck),
+                ("globalRouteFallbackBox", Setting.GlobalRouteAutoFallback)):
             box = getattr(self.owner, boxName, None)
             if box is not None:
                 box.blockSignals(True)
@@ -326,6 +331,26 @@ class LoginProxyNewWidget(object):
     def SaveLoginRouteSetting(self, setItem, button, checked=False):
         # R12：登录线路开关点击即写 Setting（SetValue 自动落盘），不弹保存成功
         setItem.SetValue(int(button.isChecked()))
+        if setItem is Setting.GlobalRouteAutoFallback:
+            # R14：切换全局超时自动切换分流开关时清空两种 kind 的失败冷却
+            self._ResetRouteHealth()
+
+    def _ResetRouteHealth(self, kind=None):
+        # R14：延迟导入，避免 UI 模块加载期依赖 server.route_fallback 的导入顺序
+        from server.route_fallback import ResetRouteHealth
+        if kind is None:
+            ResetRouteHealth()
+        else:
+            ResetRouteHealth(kind)
+
+    def SyncAutoRouteRadio(self, kind, index):
+        # R14：自动切换成功后同步对应分组（API/图片）的 radio 高亮（blockSignals，不触发手动点选逻辑）
+        name = ("radioButton_{}".format(index)) if kind == "api" else ("radio_img_{}".format(index))
+        btn = getattr(self.owner, name, None)
+        if btn is not None:
+            btn.blockSignals(True)
+            btn.setChecked(True)
+            btn.blockSignals(False)
 
     def SaveSetting(self):
         Setting.IsHttpProxy.SetValue(int(self.owner.radioProxyGroup.checkedId()))

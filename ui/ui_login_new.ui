@@ -1519,6 +1519,19 @@
                </property>
               </widget>
              </item>
+              <item>
+               <widget class="QCheckBox" name="globalRouteFallbackBox">
+                <property name="text">
+                 <string>全局超时自动切换分流</string>
+                </property>
+                <property name="toolTip">
+                 <string>只读页面、图片/下载图片请求超时或线路异常时，自动先试当前分流，再依次尝试分流1–4；成功后保存并提示。401/404/业务错误不切换，写操作不重放；已失败线路短时间不重复尝试。登录回退由上方开关单独控制。默认开启，即时生效。</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
             </layout>
            </widget>
           </widget>
@@ -1615,6 +1628,7 @@
   <tabstop>registerButton</tabstop>
   <tabstop>loginAutoFallbackBox</tabstop>
   <tabstop>loginRouteProbeBox</tabstop>
+  <tabstop>globalRouteFallbackBox</tabstop>
  </tabstops>
  <resources>
   <include location="../res/images.qrc"/>

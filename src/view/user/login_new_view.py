@@ -12,7 +12,7 @@ from interface.ui_login_new import Ui_LoginNew
 from qt_owner import QtOwner
 from server import req
 from server.login_route import IsLoginProbeHealthy
-from task.qt_task import QtTaskBase
+from task.qt_task import TaskBase, QtTaskBase
 from tools.log import Log
 from tools.str import Str
 from view.user.login_new_widget import LoginNewWidget
@@ -27,6 +27,8 @@ class LoginNewView(QtWidgets.QWidget, Ui_LoginNew, QtTaskBase):
         super(self.__class__, self).__init__()
         Ui_LoginNew.__init__(self)
         QtTaskBase.__init__(self)
+        # R14：全局超时自动切换分流成功后由核心任务对象通知 UI 同步
+        TaskBase.taskObj.routeAutoSwitched.connect(self.OnRouteAutoSwitched)
         self.setupUi(self)
         self.widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.widget.setMinimumWidth(340)
@@ -147,6 +149,27 @@ class LoginNewView(QtWidgets.QWidget, Ui_LoginNew, QtTaskBase):
         QtOwner().ShowMsg(QCoreApplication.translate("LoginNewWidget", "已自动切换至{}", None).format(
             Str.GetStr(Str.Route).format(newIndex)))
         Log.Info("login route probe auto switch route:{} -> {}".format(selected, newIndex))
+
+    # R14：全局超时自动切换分流成功后同步 radio 高亮、顶栏与提示文案
+    def OnRouteAutoSwitched(self, kind, index):
+        # 防用户已手动改选后收到过时的后台成功信号：后台先提交 Setting 并 emit（事件排队），
+        # 用户在此期间改选其它分流后，队列里的旧信号不得把 radio/顶栏/提示改回旧线路。
+        # 正常路径 ReportRouteSuccess 先写 Setting 再 emit，二者一致，不会挡住正常提示。
+        if kind == "image":
+            current = Setting.ProxyImgSelectIndex.value
+        elif kind == "api":
+            current = Setting.ProxySelectIndex.value
+        else:
+            return
+        if current != index:
+            return
+        self.proxyWidget.SyncAutoRouteRadio(kind, index)
+        QtOwner().UpdateProxyName()
+        if kind == "image":
+            msg = QCoreApplication.translate("LoginNewWidget", "图片分流已自动切换至{}", None).format(Str.GetStr(Str.Route).format(index))
+        else:
+            msg = QCoreApplication.translate("LoginNewWidget", "已自动切换至{}", None).format(Str.GetStr(Str.Route).format(index))
+        QtOwner().ShowMsg(msg)
 
     def HourTimeOut(self):
         self.InitEchConfig()

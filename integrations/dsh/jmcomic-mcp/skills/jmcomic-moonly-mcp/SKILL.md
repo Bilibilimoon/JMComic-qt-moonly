@@ -17,7 +17,7 @@ JMComic-qt-moonly 在应用进程内提供仅本机可用的 MCP 服务（Stream
 
 ## 1. 前提
 
-1. JMComic-qt-moonly 正在运行（当前 v1.3.14）；远程工具要求已登录。
+1. JMComic-qt-moonly 正在运行（当前 v1.3.15）；远程工具要求已登录。
 2. 应用「设置 → MCP 服务（本机）」已启用，状态“运行中”，默认端口 18765。服务只监听 `127.0.0.1`，是 JMComic-qt 的 **in-process** 服务：**应用退出或关闭 MCP 后立刻断开**，重新打开应用才恢复。
 3. DSH 侧已安装并启用配置型 bundle `integrations/dsh/jmcomic-mcp/`（包名 `@local/jmcomic-mcp`，插入 `@deepseek-ai/dsh-mcp-client` 记录：id `mcp-jmcomic`、serverName `jmcomic`）。它通过 ${credential:JMCOMIC_MCP_TOKEN} 引用 DSH 凭据 `~/.dsh/.credentials.yaml` 的 `refs.JMCOMIC_MCP_TOKEN`；该 token 必须与 config.ini 的 McpToken 一致。**不要手改 .credentials.yaml 或把 token 写进 `cordis.patch.yml`。**
 4. 若改过 JMComic 的 MCP 端口：同步把 bundle `cordis.patch.yml` 里的 URL 改成 `http://127.0.0.1:<新端口>/mcp` 并重载 bundle，否则 18765 会连不上。
@@ -41,7 +41,7 @@ mcp__jmcomic__get_status({})
 看 `ok:true` 与 `data` 的关键字段：
 
 - `logged_in: true` → 远程工具可用；`false` → 请用户在 JMComic-qt 登录（远程工具会返回 `NOT_LOGGED_IN`）。
-- `app_version`（应类似 `v1.3.14`）、`mcp.port`（默认 18765）、`mcp.url`。
+- `app_version`（应类似 `v1.3.15`）、`mcp.port`（默认 18765）、`mcp.url`。
 - `download_dir_configured: true` 才可能下载；`download_dir` 是保存目录。
 - `token_present` 是**登录 token 是否存在**，不是 MCP token；`get_status` 不返回任何 token。
 - 返回形如 `{ok:true,data:{...}}`；原生 MCP 结果还包在 CallToolResult 里（`structuredContent` 是同一个信封，`content[0].text` 是它的 JSON 文本）。

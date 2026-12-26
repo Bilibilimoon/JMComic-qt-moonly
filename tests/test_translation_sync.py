@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""R12 翻译同步测试（offscreen；不联网、不读写真实配置/数据）。
+"""R12/R14 翻译同步测试（offscreen；不联网、不读写真实配置/数据）。
 
 覆盖：
 1. translate/str_en.ts、str_hk.ts、ui_en.ts、ui_hk.ts 全部为合法 TS，无 unfinished、无空译文；
-2. R12 新增 UI 文案、3 条下载提示、登录自动切换提示、历史缺口抽样在英文 / 港繁中均有译文且与定稿一致；
+2. R12 新增 UI 文案、3 条下载提示、登录自动切换提示、历史缺口抽样，以及 R14 的全局超时开关 / tooltip / 图片分流自动切换提示在英文 / 港繁中均有译文且与定稿一致；
 3. build_translate.py 已把 download_view.py / login_new_widget.py / login_new_view.py 加入 lupdate 输入，
    且这三个文件里所有直接 QCoreApplication.translate() 调用都已出现在 ui_*.ts（没有漏文件/上下文）；
 4. 用 QTranslator 载入 res/tr/tr_en.qm、tr_hk.qm 后，关键上下文可运行时翻译，全量译文与 ts 一致。
@@ -99,6 +99,9 @@ REQUIRED_TRANSLATIONS = [
     ("LoginNew", "启动时检测登录线路", "Check sign-in routes at startup", "啟動時偵測登入線路"),
     ("LoginNew", "启动时 GET 各内置线路 /login（不带账号），若当前分流1–4不可达则切到第一条可达线路；关闭则不做探测。", "At startup, sends GET /login to each built-in route (without an account); if the current route 1–4 is unreachable, switches to the first reachable route. No probe is performed when turned off.", "啟動時 GET 各內置線路 /login（不帶帳號），若當前分流1–4不可達則切到第一條可達線路；關閉則不做探測。"),
     ("LoginNewWidget", "已自动切换至{}", "Automatically switched to {}", "已自動切換至{}"),
+    ("LoginNew", "全局超时自动切换分流", "Auto-switch routes on timeout (global)", "全域逾時自動切換分流"),
+    ("LoginNew", "只读页面、图片/下载图片请求超时或线路异常时，自动先试当前分流，再依次尝试分流1–4；成功后保存并提示。401/404/业务错误不切换，写操作不重放；已失败线路短时间不重复尝试。登录回退由上方开关单独控制。默认开启，即时生效。", "When read-only pages or images/download images time out or hit route errors, tries the current route first, then Routes 1–4 in order; on success the route is saved and shown in a message. Does not switch on 401/404 or business errors; write operations are never replayed; failed routes are skipped for a short while. Login fallback is controlled separately by the switch above. Enabled by default; takes effect immediately.", "只讀頁面、圖片／下載圖片請求逾時或線路異常時，自動先試目前分流，再依次嘗試分流1–4；成功後儲存並提示。401/404／業務錯誤不切換，寫操作不重放；已失敗線路短時間內不重複嘗試。登入回退由上方開關單獨控制。預設開啟，即時生效。"),
+    ("LoginNewWidget", "图片分流已自动切换至{}", "Image route auto-switched to {}", "圖片分流已自動切換至{}"),
 ]
 
 
@@ -227,6 +230,21 @@ class TranslationSyncTest(unittest.TestCase):
             translator = load_translator(lang)
             try:
                 message = QCoreApplication.translate("LoginNewWidget", "已自动切换至{}").format(
+                    QCoreApplication.translate("cls.obj", "分流{}").format(2)
+                )
+                self.assertEqual(message, expected[lang])
+            finally:
+                QCoreApplication.removeTranslator(translator)
+
+    def test_runtime_image_route_switch_message_composition(self):
+        expected = {
+            "en": "Image route auto-switched to Route 2",
+            "hk": "圖片分流已自動切換至分流2",
+        }
+        for lang in ("en", "hk"):
+            translator = load_translator(lang)
+            try:
+                message = QCoreApplication.translate("LoginNewWidget", "图片分流已自动切换至{}").format(
                     QCoreApplication.translate("cls.obj", "分流{}").format(2)
                 )
                 self.assertEqual(message, expected[lang])

@@ -1985,14 +1985,30 @@
         <source>启动时 GET 各内置线路 /login（不带账号），若当前分流1–4不可达则切到第一条可达线路；关闭则不做探测。</source>
         <translation>啟動時 GET 各內置線路 /login（不帶帳號），若當前分流1–4不可達則切到第一條可達線路；關閉則不做探測。</translation>
     </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1525"/>
+        <source>全局超时自动切换分流</source>
+        <translation>全域逾時自動切換分流</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1528"/>
+        <source>只读页面、图片/下载图片请求超时或线路异常时，自动先试当前分流，再依次尝试分流1–4；成功后保存并提示。401/404/业务错误不切换，写操作不重放；已失败线路短时间不重复尝试。登录回退由上方开关单独控制。默认开启，即时生效。</source>
+        <translation>只讀頁面、圖片／下載圖片請求逾時或線路異常時，自動先試目前分流，再依次嘗試分流1–4；成功後儲存並提示。401/404／業務錯誤不切換，寫操作不重放；已失敗線路短時間內不重複嘗試。登入回退由上方開關單獨控制。預設開啟，即時生效。</translation>
+    </message>
 </context>
 <context>
     <name>LoginNewWidget</name>
     <message>
         <location filename="../src/view/user/login_new_widget.py" line="179"/>
-        <location filename="../src/view/user/login_new_view.py" line="147"/>
+        <location filename="../src/view/user/login_new_view.py" line="149"/>
+        <location filename="../src/view/user/login_new_view.py" line="160"/>
         <source>已自动切换至{}</source>
         <translation>已自動切換至{}</translation>
+    </message>
+    <message>
+        <location filename="../src/view/user/login_new_view.py" line="158"/>
+        <source>图片分流已自动切换至{}</source>
+        <translation>圖片分流已自動切換至{}</translation>
     </message>
 </context>
 <context>

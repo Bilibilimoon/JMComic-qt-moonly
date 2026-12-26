@@ -1985,14 +1985,30 @@
         <source>启动时 GET 各内置线路 /login（不带账号），若当前分流1–4不可达则切到第一条可达线路；关闭则不做探测。</source>
         <translation>At startup, sends GET /login to each built-in route (without an account); if the current route 1–4 is unreachable, switches to the first reachable route. No probe is performed when turned off.</translation>
     </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1525"/>
+        <source>全局超时自动切换分流</source>
+        <translation>Auto-switch routes on timeout (global)</translation>
+    </message>
+    <message>
+        <location filename="../ui/ui_login_new.ui" line="1528"/>
+        <source>只读页面、图片/下载图片请求超时或线路异常时，自动先试当前分流，再依次尝试分流1–4；成功后保存并提示。401/404/业务错误不切换，写操作不重放；已失败线路短时间不重复尝试。登录回退由上方开关单独控制。默认开启，即时生效。</source>
+        <translation>When read-only pages or images/download images time out or hit route errors, tries the current route first, then Routes 1–4 in order; on success the route is saved and shown in a message. Does not switch on 401/404 or business errors; write operations are never replayed; failed routes are skipped for a short while. Login fallback is controlled separately by the switch above. Enabled by default; takes effect immediately.</translation>
+    </message>
 </context>
 <context>
     <name>LoginNewWidget</name>
     <message>
         <location filename="../src/view/user/login_new_widget.py" line="179"/>
-        <location filename="../src/view/user/login_new_view.py" line="147"/>
+        <location filename="../src/view/user/login_new_view.py" line="149"/>
+        <location filename="../src/view/user/login_new_view.py" line="160"/>
         <source>已自动切换至{}</source>
         <translation>Automatically switched to {}</translation>
+    </message>
+    <message>
+        <location filename="../src/view/user/login_new_view.py" line="158"/>
+        <source>图片分流已自动切换至{}</source>
+        <translation>Image route auto-switched to {}</translation>
     </message>
 </context>
 <context>
